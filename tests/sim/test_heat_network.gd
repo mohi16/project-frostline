@@ -168,11 +168,7 @@ func test_building_outside_frost_line_is_unheated_and_not_in_demand() -> void:
 
 
 func test_weather_multiplies_demand() -> void:
-	var stormy: Balance = BALANCE.duplicate()
-	stormy.weather_multiplier = 2.0
-	_sim = Simulation.new(stormy)
-	_heat = _sim.heat
-	_ledger = _sim.ledger
+	_heat.demand_multiplier = 2.0
 	_fuel(10000)
 	_build("fire", CAMPFIRE, Vector2.ZERO)
 	_build("shelter", SHELTER, Vector2(2, 0))
@@ -269,3 +265,27 @@ func _build_registered(site_id: String, def: BuildingDef) -> void:
 	for resource_id: String in def.cost_milli:
 		_ledger.produce(PLAYER, resource_id, def.cost_milli[resource_id])
 		_sim.construction.deliver(site_id, PLAYER, resource_id, def.cost_milli[resource_id])
+
+
+## Overlapping zones must not count a building's demand twice or add upkeep for overlap.
+func test_overlapping_zones_count_each_demand_once() -> void:
+	_fuel(10000)
+	_build("fire_a", CAMPFIRE, Vector2.ZERO)
+	_build("fire_b", CAMPFIRE, Vector2(3, 0))
+	_build("relay_a", RELAY, Vector2(1, 4))
+	_build("relay_b", RELAY, Vector2(2, -4))
+	_build("home", SHELTER, Vector2(1.5, 0)) # inside all four zones
+	_heat.refresh()
+	assert_eq(_heat.demand, 2.0, "shelter 1 + two relays 0.5 each, overlap adds nothing")
+	assert_eq(_heat.output, 2.0)
+	assert_eq(_heat.fuel_per_minute["wood"], 3000)
+	assert_eq(_heat.capacity, 4.0, "overlapping sources keep their own capacity, no more")
+
+
+## Territory is never free from relays: full upkeep even when a relay mostly overlaps another zone.
+func test_relay_pays_full_upkeep_even_when_overlapping() -> void:
+	_fuel(10000)
+	_build("fire", CAMPFIRE, Vector2.ZERO)
+	_build("relay", RELAY, Vector2(1, 0))
+	_heat.refresh()
+	assert_eq(_heat.demand, 0.5)

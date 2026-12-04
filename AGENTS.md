@@ -40,10 +40,15 @@ Plots register their position with the network; it recomputes zones, allocation 
 
 Thawed ground (`is_point_thawed`, `is_building_operating`) is what gameplay reads; allocation (`is_point_heated`, `is_building_heated`) drives fuel. Movement speed comes only from `Simulation.movement_multiplier`.
 
+## Weather (sim/weather/weather.gd)
+
+Seeded, fixed-tick weather states with transition rules from `data/weather/`. Only `Simulation._apply_weather()` applies weather to gameplay (survival exposure, heat demand); never multiply by weather anywhere else.
+
 ## Workflow
 
 - Work one phase at a time (see [ROADMAP.md](ROADMAP.md)). Stop after each phase for approval.
-- Run `./tools/run_tests.ps1` before committing. Never claim a test passed unless it ran.
+- Verify through CI: push the phase branch and read the GitHub Actions run. Do not open local Godot windows (playtests, rendered frames) without asking the user first. Never claim a test passed unless it ran.
+- Work happens on a branch per (sub)phase; it is merged into `main` only after the user approves.
 - Commits: small, prefixed by phase (`P2: enforce backpack capacity`). Author is **mohi16** only, email `75882258+mohi16@users.noreply.github.com` (repo is public).
 - Never commit `.godot/`, build output or secrets.
 - Log decisions in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).

@@ -25,6 +25,8 @@ var clothing_id: String = ""
 var respawn_point: String = CAMPSITE
 var deaths: int = 0
 var cache_position: Vector3 = Vector3.ZERO
+## Exposure multiplier of the current weather. Set by Simulation every tick; never applied elsewhere.
+var weather_multiplier: float = 1.0
 
 var _balance: Balance
 var _ledger: ResourceLedger
@@ -63,7 +65,7 @@ func set_respawn_point(point_id: String) -> void:
 func warmth_rate() -> float:
 	match zone:
 		Zone.EXPOSED:
-			return -_balance.base_exposure * _balance.weather_multiplier * _balance.region_multiplier * insulation
+			return -_balance.base_exposure * weather_multiplier * _balance.region_multiplier * insulation
 		Zone.HEATED:
 			return _balance.warmth_recovery_heated
 		Zone.NEAR_SOURCE, Zone.SHELTER_HEATED:

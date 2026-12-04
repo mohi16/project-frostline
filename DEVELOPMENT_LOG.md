@@ -133,3 +133,19 @@
 - Falling snow around the player (world-space particles), a taller visible campfire flame with warmer, larger light, a hot spring with a mineral terrace ring and finer steam, gravel-coloured old road.
 - Checked with rendered frames (Mobile renderer, 1280x800): the thaw ground shader works on first render; frost line, fire and HUD stay readable. 136/136 tests pass locally.
 - User playtested the mood pass and asked to merge; `phase-5b` fast-forwarded into `main`.
+
+## 2026-12-05 — Phase 6A: deterministic weather simulation
+
+The user split Phase 6 into 6A (weather simulation), 6B (Cold Surge gameplay) and 6C (presentation), each stopping for approval. An earlier all-in-one Phase 6 draft was parked unmerged on the local branch `phase-6-draft`; 6A was rebuilt from `main`.
+
+**Pre-phase checks:** regression suite re-run in CI on `main` (`275d7ea`). Documentation reviewed; stale statements fixed (ECONOMY construction effects, fixed weather multiplier, fuel-less heat sources, Phase 3-only pacing note; superseded Phase 4 decisions marked; AGENTS workflow now records CI-first testing and asking before local Godot windows; roadmap split into 6A/6B/6C).
+
+**Built**
+- Data: `WeatherDef` (exposure and demand multipliers, weight, earliest time, duration bounds, allowed next states); clear, snowfall, heavy snow, blizzard, Cold Surge (weight 0). `Balance.weather_states`, `starting_weather`, `weather_seed`; the fixed `Balance.weather_multiplier` is removed.
+- Sim: `Weather` (fixed-tick, seeded, whole-tick durations, transition rules, `weather_changed` signal, read-only `state` / multipliers / `state_seconds_left` / `elapsed_seconds`, save data with seed and RNG state as strings). `Simulation._apply_weather()` is the single path into `PlayerSurvival.weather_multiplier` and `HeatNetwork.demand_multiplier`, applied every tick and after loading.
+
+**Investigation: overlapping zones.** No double counting: a building belongs to exactly one zone, each relay pays full upkeep regardless of overlap, each source contributes exactly its capacity (tests added). One open question for 6B: a lit campfire with nothing to heat holds its 8 m zone for free.
+
+**Tests added:** same seed same sequence over 4 game hours; different seed differs; every state lasts exactly its rolled duration and within bounds; transitions follow the rules and earliest times; the Cold Surge never appears at random; first 5 minutes only clear/snowfall; save/load continues identically for an hour; heat demand and warmth loss per state applied once (coat x weather counted once); blizzard empties warmth in 40 s (spec 9); recovery by a fire unaffected by weather; overlapping zones count demand once; overlapping relay pays full upkeep.
+
+**Verification:** CI only (branch `phase-6a`); see the run for actual results.

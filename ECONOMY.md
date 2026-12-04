@@ -8,7 +8,7 @@ Key invariants (enforced by tests from the phase that introduces them):
 - Transactions resolve explicitly (accepted/rejected, fulfilled/unmet); stocks are never clamped.
 - Conservation: `stored + reserved + carried + held_by_workers + dropped_caches = start + produced - consumed - documented_losses`.
 
-## Status (Phase 2)
+## Gathering and storage (Phase 2)
 
 Sim tick rate: 10 Hz. All values below live in `data/` and are initial test values.
 
@@ -28,8 +28,8 @@ Gather reach: 2 m (centre to centre). Regrowth is integer milli-units per tick w
 
 | Building | Cost | Effect now | Opens when |
 |---|---|---|---|
-| Campfire | 8 wood | Visual only (heat is Phase 5A) | New game |
-| Basic shelter | 12 wood, 4 stone | Visual only (respawn/housing are Phase 4/8) | Campfire complete |
+| Campfire | 8 wood | Heat source (Phase 5A) | New game |
+| Basic shelter | 12 wood, 4 stone | Warm respawn point (Phase 4), needs 1 heat (5A); housing in Phase 8 | Campfire complete |
 | Storage expansion | 15 wood, 5 stone | Storage +40 wood, +20 stone, +20 food | Shelter complete |
 
 - Each active site is a **reserved** ledger inventory capped at its cost. `transfer` cannot take from it; only `release` (cancel refund) and `consume` (completion) can. Over-delivery is rejected and stays with the player.
@@ -41,20 +41,20 @@ Gather reach: 2 m (centre to centre). Regrowth is integer milli-units per tick w
 
 ## Survival and death (Phase 4)
 
-Values from spec 9, all in `data/balance/default_balance.tres`. Weather is a fixed 1.0 ("normal snowfall") until Phase 6.
+Values from spec 9, all in `data/balance/default_balance.tres`. The weather multiplier comes from the current weather state (Phase 6A, below).
 
 | Zone (decided by the game from positions) | Warmth per second |
 |---|---:|
 | Exposed | -1.0 x weather x region x insulation |
-| Heated zone (campfire within 8 m) | +1 |
+| Thawed ground inside the frost line (5B) | +1 |
 | Near a heat source (stove or campfire within 3 m) | +8 |
 | Shelter, not heated | 0 |
-| Shelter inside a heated zone | +8 |
+| Shelter on thawed ground (5B) | +8 |
 
 - Unheated, normal weather, starting clothes: warmth 100 -> 0 in **100 s** (Phase 4 balance check, required 90-120 s; tested).
 - At zero warmth health drops 2/s (death about 50 s later). Out of exposure with warmth above zero, health recovers 1/s (not in the spec; added so damage is never permanent).
 - Clothing: starting clothes 1.0, winter coat 0.8, insulated coat 0.6, never below 0.4. The coats exist as data; how the player gets them arrives with equipment (Phase 12).
-- Heat sources have no fuel yet: the campsite stove (3 m, always on) and the finished campfire (3 m near, 8 m heated). Fuel and capacity come with the heat network (Phase 5A).
+- Heat sources: the campsite stove (3 m, always on, no fuel: the permanent emergency warm spot) and network sources from Phase 5A on.
 - **Death:** everything carried drops where the player fell, minus 25% per resource (integer milli-units, the remainder stays in the pack). The loss is recorded in `total_lost`. Respawn with full health and warmth at the last used warm shelter, or at the campsite before that. Storage, buildings and reserved site materials are untouched.
 - **One pack:** a new death that drops something replaces the old pack (its contents count as a documented loss). Dying empty-handed keeps the old pack.
 - **Pickup:** walk within 2 m of the pack; it follows the same no-softlock limit as gathering, and disappears once empty.
@@ -72,7 +72,9 @@ Values from spec 9, all in `data/balance/default_balance.tres`. Weather is a fix
 | Basic shelter | -1 | Residential priority. |
 | Campsite stove | - | Personal warm spot only (3 m), not part of the network. |
 
-- `demand = (connected building needs + relay upkeep) x weather` (weather fixed at 1.0 until Phase 6). Buildings outside the frost line are unheated and not counted.
+- `demand = (connected building needs + relay upkeep) x weather demand multiplier` (Phase 6A). Buildings outside the frost line are unheated and not counted.
+- Overlapping zones (checked in 6A, tested): a building's demand is counted once (it belongs to one zone), every relay pays its full upkeep even where it overlaps another zone, and each source keeps exactly its own capacity. Overlap never adds demand or capacity.
+- Open design question: a lit campfire with nothing to heat holds its 8 m zone while burning no wood, so that area is free territory. Relays are never free. Raised for the 6B decision.
 - Sources follow demand: free heat (geothermal) first, then fuel sources up to capacity. So a 3-heat camp burns 4.5 wood/min and a camp with geothermal burns none (both tested).
 - Fuel burn is integer milli-units per tick with the remainder carried: 1 heat for 1 minute burns exactly 1500 milli-wood (tested).
 - **Shortage rule:** zones are heated whole, in order of priority (residential 0, food 1, production 2, zones without buildings last), then depth (inner first), then id. A zone also needs every zone between it and its source. What does not fit stays unheated, so empty outer relay zones go first and shelters last.
@@ -85,6 +87,22 @@ Values from spec 9, all in `data/balance/default_balance.tres`. Weather is a fix
 - Thawed ground is what counts: the player's heated area, a shelter's warmth, and whether a heat-needing building works ("FROZEN - needs heat" otherwise). Fuel and allocation still follow the heat network exactly as in 5A.
 - Walking speed: deep snow **0.8x**, thawed ground **1.0x**, revealed old road on thawed ground **1.15x** (spec 2.1). `Simulation.movement_multiplier(point)` is the one place this is decided.
 - First thaw reveals, permanently: four supply caches (geothermal zone, both north relays, south relay; 13 or 24 units each) and the old road east, segment by segment as the frost line reaches each middle. Cache contents become resources when collected (counted as production), under the no-softlock limit.
+
+## Weather (Phase 6A)
+
+`sim/weather/weather.gd`, data in `data/weather/`. Seeded (`Balance.weather_seed`), fixed-tick, saved (seed and RNG state as strings).
+
+| State | Warmth loss | Heat demand | Lasts | Can follow with | Not before |
+|---|---:|---:|---|---|---|
+| Clear | 0.75x | 1.0x | 90-180 s | Snowfall | - |
+| Snowfall (start) | 1.0x | 1.0x | 90-180 s | Clear, Heavy snow | - |
+| Heavy snow | 1.5x | 1.2x | 60-120 s | Snowfall, Blizzard | 5:00 |
+| Blizzard | 2.5x | 1.5x | 45-90 s | Heavy snow | 15:00 |
+| Cold Surge | 4.5x | 2.0x | 180 s | (never random; scheduled in 6B) | - |
+
+- Warmth-loss multipliers are the spec 9 table; heat-demand multipliers for regular weather are not in the spec and are initial test values (Cold Surge 2.0 is from spec 10).
+- Durations are whole ticks rolled between the bounds; a state lasts exactly that long.
+- Weather reaches gameplay in one place only, `Simulation._apply_weather()`, which copies the current multipliers into player survival and the heat network every tick. Nothing else multiplies by weather, so effects cannot double. Recovery near fires (+8/s) is not affected by weather.
 
 ## Measured manual rates (Phase 3, bot with real movement input)
 

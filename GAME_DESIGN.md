@@ -20,13 +20,16 @@ The user shared two mood references (2026-12-04): a dark, foggy low-poly snow fo
 - **Phase 3, cancel:** full refund, storage first then backpack; refused (nothing moves) if it cannot all fit.
 - **Phase 3, no softlock:** the player never gathers what could not be delivered or stored.
 - **Phase 4, health recovery:** 1/s while not exposed and warmth > 0 (spec is silent; without it damage would be permanent).
-- **Phase 4, heat without fuel:** the campfire and campsite stove heat by distance only until the heat network (5A).
-- **Phase 4, warm shelter:** a finished shelter inside a heated zone warms like a fire (8/s) and becomes the respawn point when used; an unheated shelter only stops warmth loss.
+- **Phase 4, heat without fuel:** *superseded in 5A* (the campfire burns wood; the stove stays fuel-free as the permanent warm spot).
+- **Phase 4, warm shelter:** a warm shelter warms like a fire (8/s) and becomes the respawn point when used; an unheated shelter only stops warmth loss. *Since 5B "warm" means its ground is thawed.*
 - **Phase 4, dropped pack:** dying empty-handed keeps the existing pack; only a death that drops something replaces it.
-- **Phase 5A, plots:** geothermal station on the hot spring opens after the storage expansion; three relay plots open after geothermal (one chains off another). Free placement is still open and is needed by Phase 6 ("two extra campfires" during the Cold Surge warning).
+- **Phase 5A, plots:** geothermal station on the hot spring opens after the storage expansion; three relay plots open after geothermal (one chains off another). Free placement is still open; Phase 6B needs some way to add heating capacity ("two extra campfires" in the surge warning).
 - **Phase 5A, campfire needs stored wood to burn;** with no demand it burns nothing but still holds its zone while it has fuel.
 - **Phase 5A, fuel before construction:** the storage step keeps a 10-wood fuel reserve once a campfire stands.
 - **Phase 5B, thaw as a shrinking circle:** a zone's thawed ground is radius x thaw level, so refreezing visibly creeps in from the edge and gameplay matches what the ground shows.
 - **Phase 5B, what pauses:** only finished buildings that need heat (shelter now; production buildings later). Storage keeps working, so nothing held is ever lost to a refreeze.
 - **Phase 5B, roads:** an old road is revealed once and stays revealed, but is only faster while its ground is thawed; snow covers it again when it refreezes.
 - **Phase 4, coats:** defined as data with the insulation bound enforced; obtaining them waits for equipment (Phase 12).
+- **Phase 6A, weather transitions:** each state lists the states it may change into, so weather escalates one step at a time (clear never jumps to blizzard). Heavy snow waits until 5:00 and blizzards until 15:00, after the first Cold Surge.
+- **Phase 6A, regular-weather heat demand:** heavy snow 1.2x, blizzard 1.5x (spec gives only the Cold Surge's 2.0x).
+- **Phase 6A, movement and visibility:** weather does not change walking speed or visibility yet; 6C decides the presentation side.

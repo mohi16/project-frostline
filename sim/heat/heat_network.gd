@@ -30,6 +30,8 @@ var output: float = 0.0
 var deficit: float = 0.0
 ## Fuel burned per minute at the current output, per resource, milli-units.
 var fuel_per_minute: Dictionary[String, int] = {}
+## Weather multiplier on demand. Set by Simulation every tick; never applied elsewhere.
+var demand_multiplier: float = 1.0
 
 var _ledger: ResourceLedger
 var _construction: ConstructionLedger
@@ -227,7 +229,7 @@ func _build_zones(sources: Array[String], relays: Array[String]) -> void:
 
 func _assign_consumers(consumers: Array[String]) -> Dictionary[String, String]:
 	var zone_of: Dictionary[String, String] = {}
-	var weather: float = _balance.weather_multiplier
+	var weather: float = demand_multiplier
 	for zone_id: String in _zones:
 		var relay_radius: float = _def(zone_id).relay_radius
 		_zones[zone_id]["demand"] = relay_radius * _balance.relay_upkeep_per_metre * weather

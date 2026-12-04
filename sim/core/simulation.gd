@@ -15,6 +15,7 @@ var construction: ConstructionLedger = ConstructionLedger.new(ledger)
 var survival: PlayerSurvival
 var heat: HeatNetwork
 var discoveries: ThawDiscoveries = ThawDiscoveries.new()
+var weather: Weather
 
 var _balance: Balance
 
@@ -24,6 +25,8 @@ func _init(balance: Balance) -> void:
 	resource_nodes = ResourceNodes.new(balance.sim_tick_rate_hz)
 	survival = PlayerSurvival.new(balance, ledger)
 	heat = HeatNetwork.new(balance, ledger, construction)
+	weather = Weather.new(balance)
+	_apply_weather()
 	ledger.add_inventory(PLAYER_INVENTORY, {}, balance.backpack_capacity_milli)
 	ledger.add_inventory(STORAGE, balance.storage_capacity_milli, ResourceLedger.NO_LIMIT, balance.starting_storage_milli)
 	construction.site_completed.connect(_on_site_completed)
@@ -32,6 +35,8 @@ func _init(balance: Balance) -> void:
 ## Advances the simulation by exactly one fixed tick.
 func tick() -> void:
 	tick_count += 1
+	weather.tick()
+	_apply_weather()
 	resource_nodes.tick()
 	heat.tick()
 	discoveries.tick(heat)
@@ -48,6 +53,7 @@ func to_save_data() -> Dictionary:
 		"survival": survival.to_save_data(),
 		"heat": heat.to_save_data(),
 		"discoveries": discoveries.to_save_data(),
+		"weather": weather.to_save_data(),
 	}
 
 
@@ -60,6 +66,8 @@ func load_save_data(data: Dictionary) -> void:
 	survival.load_save_data(data.get("survival", {}))
 	heat.load_save_data(data.get("heat", {}))
 	discoveries.load_save_data(data.get("discoveries", {}))
+	weather.load_save_data(data.get("weather", {}))
+	_apply_weather()
 
 
 ## Speed multiplier for walking at a ground point (spec 2.1): revealed road on thawed ground,
@@ -70,6 +78,12 @@ func movement_multiplier(point: Vector2) -> float:
 	if discoveries.is_on_revealed_road(point, _balance.road_width):
 		return _balance.path_speed_multiplier
 	return _balance.thawed_speed_multiplier
+
+
+# The one place weather reaches gameplay (spec 10): player exposure and settlement heat demand.
+func _apply_weather() -> void:
+	survival.weather_multiplier = weather.exposure_multiplier()
+	heat.demand_multiplier = weather.demand_multiplier()
 
 
 func _on_site_completed(site_id: String) -> void:

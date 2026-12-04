@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeatherDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/weather/weather_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "blizzard"
+display_name = "Blizzard"
+exposure_multiplier = 2.5
+demand_multiplier = 1.5
+weight = 1
+allowed_after_seconds = 900
+min_seconds = 45
+max_seconds = 90
+next_states = PackedStringArray("heavy_snow")

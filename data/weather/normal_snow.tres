@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeatherDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/weather/weather_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "normal_snow"
+display_name = "Snowfall"
+exposure_multiplier = 1.0
+demand_multiplier = 1.0
+weight = 4
+allowed_after_seconds = 0
+min_seconds = 90
+max_seconds = 180
+next_states = PackedStringArray("clear", "heavy_snow")

@@ -32,8 +32,6 @@ extends Resource
 @export var max_warmth: float = 100.0
 ## Warmth lost per second while exposed, before multipliers.
 @export var base_exposure: float = 1.0
-## shortcut: fixed "normal snowfall" until weather states exist (Phase 6).
-@export var weather_multiplier: float = 1.0
 @export var region_multiplier: float = 1.0
 ## Insulation multiplier can never go below this, whatever is worn.
 @export var min_insulation: float = 0.4
@@ -60,6 +58,13 @@ extends Resource
 @export var relay_upkeep_per_metre: float = 0.05
 ## Wood the storage step always leaves in storage as fuel, milli-units. Construction gets the rest.
 @export var fuel_reserve_milli: int = 10000
+
+@export_group("Weather (spec 10)")
+## Every WeatherDef in the game, including the Cold Surge (weight 0). Untyped array keeps the .tres simple.
+@export var weather_states: Array = []
+@export var starting_weather: WeatherDef
+## Seed of the weather sequence for a new game.
+@export var weather_seed: int = 7
 
 @export_group("Frost line (spec 2.1)")
 ## Seconds for a newly heated zone to thaw from frozen to fully thawed.
