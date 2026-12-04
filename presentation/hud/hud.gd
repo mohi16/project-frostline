@@ -50,6 +50,7 @@ const OBJECTIVES: Dictionary[String, String] = {
 @onready var _heat_label: Label = %HeatLabel
 @onready var _toast_label: Label = %ToastLabel
 @onready var _surge_label: Label = %SurgeLabel
+@onready var _weather_label: Label = %WeatherLabel
 
 var _death_message_until_msec: int = 0
 var _toast_until_msec: int = 0
@@ -72,6 +73,7 @@ func _process(_delta: float) -> void:
 	_refresh_survival()
 	_refresh_heat()
 	_refresh_surge()
+	_refresh_weather()
 	var wave: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * PULSE_SPEED)
 	_status_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
 	_warning_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
@@ -150,6 +152,12 @@ func _refresh_heat() -> void:
 		warn = true
 	_heat_label.text = "\n".join(lines)
 	_heat_label.self_modulate = DANGER_COLOR if warn else NORMAL_COLOR
+
+
+func _refresh_weather() -> void:
+	var weather: WeatherDef = Sim.simulation.weather.state
+	_weather_label.text = "Weather: %s%s" % [weather.display_name, " - wind slows walking" if weather.movement_multiplier < 1.0 else ""]
+	_weather_label.self_modulate = COLD_COLOR if weather.storm_edge_intensity > 0.0 else NORMAL_COLOR
 
 
 func _refresh_surge() -> void:

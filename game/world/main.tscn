@@ -1,4 +1,4 @@
-[gd_scene load_steps=34 format=3]
+[gd_scene load_steps=36 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -23,6 +23,8 @@
 [ext_resource type="Resource" path="res://data/discoveries/large_supply_cache.tres" id="21"]
 [ext_resource type="Script" path="res://game/world/old_road.gd" id="22"]
 [ext_resource type="Script" path="res://presentation/vfx/snowfall.gd" id="23"]
+[ext_resource type="Script" path="res://presentation/vfx/weather_presentation.gd" id="24"]
+[ext_resource type="Script" path="res://presentation/audio/weather_audio.gd" id="25"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -194,3 +196,13 @@ player = NodePath("../Player")
 camera = NodePath("../Camera")
 
 [node name="HUD" parent="." instance=ExtResource("5")]
+
+[node name="WeatherPresentation" type="Node" parent="." node_paths=PackedStringArray("world_environment", "moon", "snow", "storm_veil")]
+script = ExtResource("24")
+world_environment = NodePath("../WorldEnvironment")
+moon = NodePath("../Moon")
+snow = NodePath("../Snowfall")
+storm_veil = NodePath("../HUD/StormVeil")
+
+[node name="WeatherAudio" type="Node" parent="."]
+script = ExtResource("25")

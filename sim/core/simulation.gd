@@ -19,6 +19,7 @@ var weather: Weather
 var cold_surge: ColdSurge
 
 var _balance: Balance
+var _weather_movement_multiplier: float = 1.0
 
 
 func _init(balance: Balance) -> void:
@@ -78,13 +79,14 @@ func load_save_data(data: Dictionary) -> void:
 
 
 ## Speed multiplier for walking at a ground point (spec 2.1): revealed road on thawed ground,
-## thawed ground, or deep snow. Shared by the player now and workers and the headless sim later.
+## thawed ground, or deep snow, times the current weather's wind penalty (spec 10).
+## Shared by the player now and workers and the headless sim later.
 func movement_multiplier(point: Vector2) -> float:
 	if not heat.is_point_thawed(point):
-		return _balance.snow_speed_multiplier
+		return _balance.snow_speed_multiplier * _weather_movement_multiplier
 	if discoveries.is_on_revealed_road(point, _balance.road_width):
-		return _balance.path_speed_multiplier
-	return _balance.thawed_speed_multiplier
+		return _balance.path_speed_multiplier * _weather_movement_multiplier
+	return _balance.thawed_speed_multiplier * _weather_movement_multiplier
 
 
 ## Wood kept for fuel instead of handed out for construction, in milli-units.
@@ -94,10 +96,11 @@ func fuel_reserve_milli(resource_id: String) -> int:
 	return _balance.surge_fuel_reserve_milli if cold_surge.warning or cold_surge.active else _balance.fuel_reserve_milli
 
 
-# The one place weather reaches gameplay (spec 10): player exposure and settlement heat demand.
+# The one place weather reaches gameplay (spec 10): exposure, heat demand and movement.
 func _apply_weather() -> void:
 	survival.weather_multiplier = weather.exposure_multiplier()
 	heat.demand_multiplier = weather.demand_multiplier()
+	_weather_movement_multiplier = weather.state.movement_multiplier
 
 
 func _on_site_completed(site_id: String) -> void:

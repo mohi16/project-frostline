@@ -142,6 +142,21 @@ func test_blizzard_empties_warmth_in_forty_seconds() -> void:
 	assert_almost_eq(ticks / float(HZ), 40.0, 0.2, "spec 9: blizzard ~40 s")
 
 
+func test_weather_slows_snow_thaw_and_roads_once_and_load_restores_it() -> void:
+	_sim.ledger.produce(Simulation.STORAGE, "wood", 30000)
+	_build("fire", CAMPFIRE, Vector2.ZERO)
+	_sim.discoveries.register_road_segment("road", Vector2(-6, 0), Vector2(6, 0))
+	for i: int in ceili((BALANCE.thaw_seconds + 0.2) * HZ):
+		_sim.heat.tick()
+		_sim.discoveries.tick(_sim.heat)
+	for id: String in ["clear", "normal_snow", "heavy_snow", "blizzard", "cold_surge"]:
+		_force(id)
+		var wind: float = _def(id).movement_multiplier
+		assert_almost_eq(_sim.movement_multiplier(Vector2(30, 0)), BALANCE.snow_speed_multiplier * wind, 0.0001, id + " snow")
+		assert_almost_eq(_sim.movement_multiplier(Vector2(2, 3)), BALANCE.thawed_speed_multiplier * wind, 0.0001, id + " thaw")
+		assert_almost_eq(_sim.movement_multiplier(Vector2(2, 0)), BALANCE.path_speed_multiplier * wind, 0.0001, id + " road")
+
+
 func test_recovery_is_not_slowed_by_weather() -> void:
 	_force("blizzard")
 	_sim.survival.warmth = 0.0

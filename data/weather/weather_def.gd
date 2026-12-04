@@ -17,3 +17,19 @@ extends Resource
 @export var max_seconds: float = 180.0
 ## Ids this state may change into; empty = any state. Keeps weather from jumping clear -> blizzard.
 @export var next_states: PackedStringArray = PackedStringArray()
+
+## Applied once by Simulation, together with the ground multiplier (spec 10).
+@export var movement_multiplier: float = 1.0
+
+@export_group("Presentation")
+## 0 = clear, 1 = ordinary snow, 2 = both particle layers at full strength.
+@export_range(0.0, 2.0) var snow_intensity: float = 1.0
+## Horizontal drift, metres per second. Rendering only; never moves the player.
+@export var snow_wind: Vector3 = Vector3(0.15, 0.0, 0.1)
+@export var fog_density: float = 0.016
+@export var fog_color: Color = Color(0.2, 0.25, 0.36)
+@export var ambient_energy: float = 0.4
+@export var moon_energy: float = 0.7
+@export_range(0.0, 0.4) var storm_edge_intensity: float = 0.0
+@export var wind_volume_db: float = -34.0
+@export var wind_pitch: float = 1.0

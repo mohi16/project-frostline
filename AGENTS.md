@@ -42,7 +42,7 @@ Thawed ground (`is_point_thawed`, `is_building_operating`) is what gameplay read
 
 ## Weather (sim/weather/weather.gd)
 
-Seeded, fixed-tick weather states with transition rules from `data/weather/`. Only `Simulation._apply_weather()` applies weather to gameplay (survival exposure, heat demand); never multiply by weather anywhere else.
+Seeded, fixed-tick weather states with transition rules from `data/weather/`. Only `Simulation._apply_weather()` applies weather to gameplay (survival exposure, heat demand, cached movement multiplier); never multiply by weather anywhere else. Movement still comes only from `Simulation.movement_multiplier`. Presentation reads weather definitions and must not change simulation state.
 
 ## Workflow
 
