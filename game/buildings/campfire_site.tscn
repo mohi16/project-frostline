@@ -1,7 +1,8 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://game/buildings/construction_site.gd" id="1"]
 [ext_resource type="Resource" path="res://data/buildings/campfire.tres" id="2"]
+[ext_resource type="Script" path="res://game/world/heat_source.gd" id="3"]
 
 [sub_resource type="StandardMaterial3D" id="mat_plot"]
 transparency = 1
@@ -117,3 +118,7 @@ font_size = 40
 outline_size = 12
 modulate = Color(1, 0.95, 0.85, 1)
 outline_modulate = Color(0.05, 0.08, 0.12, 1)
+
+[node name="HeatSource" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0, 0)
+script = ExtResource("3")

@@ -1,0 +1,75 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://game/world/heat_source.gd" id="1"]
+[ext_resource type="Resource" path="res://data/heat/campsite_stove.tres" id="2"]
+
+[sub_resource type="BoxShape3D" id="stove_shape"]
+size = Vector3(0.8, 1, 0.8)
+
+[sub_resource type="StandardMaterial3D" id="iron"]
+albedo_color = Color(0.22, 0.22, 0.24, 1)
+roughness = 0.7
+metallic = 0.4
+
+[sub_resource type="BoxMesh" id="body_mesh"]
+material = SubResource("iron")
+size = Vector3(0.8, 0.75, 0.8)
+
+[sub_resource type="CylinderMesh" id="pipe_mesh"]
+material = SubResource("iron")
+top_radius = 0.08
+bottom_radius = 0.08
+height = 1.2
+radial_segments = 6
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="ember"]
+albedo_color = Color(1, 0.4, 0.1, 1)
+emission_enabled = true
+emission = Color(1, 0.35, 0.05, 1)
+emission_energy_multiplier = 1.5
+shading_mode = 0
+
+[sub_resource type="BoxMesh" id="ember_mesh"]
+material = SubResource("ember")
+size = Vector3(0.4, 0.22, 0.04)
+
+[sub_resource type="StandardMaterial3D" id="snowcap"]
+albedo_color = Color(0.92, 0.95, 1, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="snow_mesh"]
+material = SubResource("snowcap")
+size = Vector3(0.84, 0.06, 0.84)
+
+[node name="CampsiteStove" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("stove_shape")
+
+[node name="Body" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.375, 0)
+mesh = SubResource("body_mesh")
+
+[node name="Snow" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+mesh = SubResource("snow_mesh")
+
+[node name="Pipe" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.22, 1.2, -0.22)
+mesh = SubResource("pipe_mesh")
+
+[node name="Ember" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0.41)
+mesh = SubResource("ember_mesh")
+
+[node name="Glow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0.7)
+light_color = Color(1, 0.5, 0.2, 1)
+light_energy = 0.8
+omni_range = 3.5
+
+[node name="HeatSource" type="Node3D" parent="."]
+script = ExtResource("1")
+def = ExtResource("2")

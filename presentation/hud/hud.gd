@@ -8,6 +8,19 @@ const BLOCKED_COLOR: Color = Color(1.0, 0.35, 0.3)
 ## Pulse speed of the status message, radians per second.
 const PULSE_SPEED: float = 6.0
 const PULSE_MIN_ALPHA: float = 0.55
+## Frost creeps in from this warmth down; full strength at zero.
+const VIGNETTE_START_WARMTH: float = 50.0
+const VIGNETTE_MAX: float = 0.85
+const COLD_COLOR: Color = Color(0.65, 0.85, 1.0)
+const DANGER_COLOR: Color = Color(1.0, 0.35, 0.3)
+const DEATH_FADE_SECONDS: float = 1.5
+const DEATH_MESSAGE_SECONDS: float = 6.0
+const ZONE_TEXT: Dictionary[int, String] = {
+	PlayerSurvival.Zone.NEAR_SOURCE: "By the fire - warming up fast",
+	PlayerSurvival.Zone.HEATED: "Heated area - warming slowly",
+	PlayerSurvival.Zone.SHELTER: "Sheltered - not losing warmth",
+	PlayerSurvival.Zone.SHELTER_HEATED: "Warm shelter - warming up fast",
+}
 const OBJECTIVES: Dictionary[String, String] = {
 	"gather_wood": "Goal: walk up to a tree to gather wood",
 	"build_campfire": "Goal: bring wood to the campfire plot",
@@ -22,6 +35,16 @@ const OBJECTIVES: Dictionary[String, String] = {
 @onready var _status_label: Label = %StatusLabel
 @onready var _objective_label: Label = %ObjectiveLabel
 @onready var _blocked_label: Label = %BlockedLabel
+@onready var _pack_label: Label = %PackLabel
+@onready var _zone_label: Label = %ZoneLabel
+@onready var _warmth_bar: ProgressBar = %WarmthBar
+@onready var _health_bar: ProgressBar = %HealthBar
+@onready var _warning_label: Label = %WarningLabel
+@onready var _death_message: Label = %DeathMessage
+@onready var _death_fade: ColorRect = %DeathFade
+@onready var _vignette: ShaderMaterial = (%FrostVignette as ColorRect).material
+
+var _death_message_until_msec: int = 0
 
 
 func _ready() -> void:
@@ -29,13 +52,60 @@ func _ready() -> void:
 	ledger.changed.connect(_on_ledger_changed)
 	ledger.capacity_changed.connect(_refresh.unbind(1))
 	Sim.simulation.construction.site_completed.connect(_refresh.unbind(1))
+	Sim.simulation.survival.died.connect(_on_died.unbind(1))
+	_warmth_bar.max_value = Sim.balance.max_warmth
+	_health_bar.max_value = Sim.balance.max_health
 	_refresh()
 
 
 func _process(_delta: float) -> void:
 	_refresh_blocked()
+	_refresh_survival()
 	var wave: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * PULSE_SPEED)
 	_status_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
+	_warning_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
+	_death_message.visible = Time.get_ticks_msec() < _death_message_until_msec
+	# Empty lines would leave gaps in the column.
+	for label: Label in [_blocked_label, _status_label, _pack_label]:
+		label.visible = not label.text.is_empty()
+
+
+# Polled every frame: survival values change every tick.
+func _refresh_survival() -> void:
+	var survival: PlayerSurvival = Sim.simulation.survival
+	_warmth_bar.value = survival.warmth
+	_health_bar.value = survival.health
+	var exposed: bool = survival.zone == PlayerSurvival.Zone.EXPOSED
+	if exposed:
+		_zone_label.text = "Exposed - about %d s of warmth left" % ceili(survival.seconds_of_warmth_left()) if survival.warmth > 0.0 else "Exposed - no warmth left"
+	else:
+		_zone_label.text = ZONE_TEXT.get(survival.zone, "")
+	_zone_label.self_modulate = COLD_COLOR if exposed else NORMAL_COLOR
+	if survival.warmth <= 0.0:
+		_warning_label.text = "FREEZING - you are losing health! Get to a fire"
+		_warning_label.self_modulate = DANGER_COLOR
+	elif exposed and survival.warmth <= Sim.balance.warmth_critical:
+		_warning_label.text = "Getting cold - head back to a fire"
+		_warning_label.self_modulate = COLD_COLOR
+	else:
+		_warning_label.text = ""
+	_vignette.set_shader_parameter(&"intensity", clampf((VIGNETTE_START_WARMTH - survival.warmth) / VIGNETTE_START_WARMTH, 0.0, 1.0) * VIGNETTE_MAX)
+	var player: Node3D = get_tree().get_first_node_in_group(&"player")
+	if survival.has_cache() and player != null:
+		var offset: Vector3 = survival.cache_position - player.global_position
+		_pack_label.text = "Dropped pack: %d m away (follow the light beam)" % roundi(Vector2(offset.x, offset.z).length())
+	else:
+		_pack_label.text = ""
+
+
+func _on_died() -> void:
+	_death_fade.color.a = 1.0
+	create_tween().tween_property(_death_fade, "color:a", 0.0, DEATH_FADE_SECONDS)
+	var text: String = "You collapsed from the cold and woke up at your last safe place."
+	if Sim.simulation.survival.has_cache():
+		text += "\nYour pack lies where you fell - a quarter of it was lost."
+	_death_message.text = text
+	_death_message_until_msec = Time.get_ticks_msec() + int(DEATH_MESSAGE_SECONDS * 1000.0)
 
 
 func _on_ledger_changed(_inventory_id: String, _resource_id: String, _amount: int) -> void:

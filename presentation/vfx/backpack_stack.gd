@@ -15,6 +15,7 @@ const FLY_ARC_HEIGHT: float = 1.6
 ## Height above a storage or site origin where flying blocks land or start.
 const POINT_HEIGHT: float = 0.8
 const DEPOSIT_GROUP: StringName = &"deposit_points"
+const CACHE_GROUP: StringName = &"death_cache_marker"
 
 var _items: Array[MeshInstance3D] = []
 var _item_resources: Array[String] = []
@@ -114,6 +115,8 @@ func _point_for(inventory_id: String) -> Node3D:
 		return null
 	if inventory_id == Simulation.STORAGE:
 		return _nearest(get_tree().get_nodes_in_group(DEPOSIT_GROUP))
+	if inventory_id == PlayerSurvival.CACHE:
+		return get_tree().get_first_node_in_group(CACHE_GROUP)
 	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
 		if (node as ConstructionSite).site_id == inventory_id:
 			return node

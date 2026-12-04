@@ -26,6 +26,10 @@ const BURST_SPEED: float = 5.0
 const BURST_HEIGHT: float = 1.0
 const BURST_COLOR: Color = Color(1.0, 0.7, 0.3)
 const DEPOSIT_GROUP: StringName = &"deposit_points"
+## Heartbeat interval while health drains at zero warmth.
+const HEARTBEAT_SECONDS: float = 0.9
+const DEATH_RUMBLE_STRONG: float = 0.8
+const DEATH_RUMBLE_SECONDS: float = 0.6
 
 @export var player: Node3D
 @export var camera: FollowCamera
@@ -41,6 +45,11 @@ var _deliver_sound: AudioStreamWAV = PlaceholderSfx.make(220.0, 160.0, 0.1, 0.35
 var _complete_sound: AudioStreamWAV = PlaceholderSfx.make(523.0, 1047.0, 0.45, 0.0, 3.0)
 var _cancel_sound: AudioStreamWAV = PlaceholderSfx.make(600.0, 200.0, 0.3, 0.1, 3.0)
 var _open_sound: AudioStreamWAV = PlaceholderSfx.make(400.0, 600.0, 0.2, 0.0, 4.0)
+var _death_sound: AudioStreamWAV = PlaceholderSfx.make(500.0, 90.0, 1.2, 0.3, 2.0)
+var _heartbeat_sound: AudioStreamWAV = PlaceholderSfx.make(70.0, 50.0, 0.18, 0.1, 8.0)
+var _cold_sound: AudioStreamWAV = PlaceholderSfx.make(1400.0, 1100.0, 0.25, 0.2, 5.0)
+var _next_heartbeat_msec: int = 0
+var _was_cold: bool = false
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
 var _streak: int = 0
@@ -63,6 +72,24 @@ func _ready() -> void:
 	construction.site_cancelled.connect(_on_site_cancelled)
 	construction.site_started.connect(_on_site_started)
 	_interaction.hit.connect(_on_hit)
+	Sim.simulation.survival.died.connect(_on_died.unbind(1))
+
+
+func _process(_delta: float) -> void:
+	var survival: PlayerSurvival = Sim.simulation.survival
+	var cold: bool = survival.zone == PlayerSurvival.Zone.EXPOSED and survival.warmth <= Sim.balance.warmth_critical
+	if cold and not _was_cold:
+		_play(_cold_sound, 1.0)
+	_was_cold = cold
+	if survival.warmth <= 0.0 and Time.get_ticks_msec() >= _next_heartbeat_msec:
+		_next_heartbeat_msec = Time.get_ticks_msec() + int(HEARTBEAT_SECONDS * 1000.0)
+		_play(_heartbeat_sound, 1.0)
+		_impact(0.0, RUMBLE_WEAK, 0.0, RUMBLE_SECONDS)
+
+
+func _on_died() -> void:
+	_play(_death_sound, 1.0)
+	_impact(0.0, 0.0, DEATH_RUMBLE_STRONG, DEATH_RUMBLE_SECONDS)
 
 
 func _on_hit(target: GatherNode) -> void:
@@ -77,7 +104,7 @@ func _on_produced(inventory_id: String, _resource_id: String, _amount: int) -> v
 
 
 func _on_transferred(from_id: String, to_id: String, _resource_id: String, _amount: int) -> void:
-	if from_id == STORAGE and to_id == PLAYER:
+	if (from_id == STORAGE or from_id == PlayerSurvival.CACHE) and to_id == PLAYER:
 		_play(_pickup_sound, _streak_pitch())
 	elif from_id == PLAYER and to_id == STORAGE:
 		_play(_deposit_sound, _streak_pitch())
@@ -106,7 +133,8 @@ func _on_site_started(_site_id: String) -> void:
 
 
 func _impact(punch: float, weak: float, strong: float, seconds: float) -> void:
-	camera.punch(punch)
+	if punch > 0.0:
+		camera.punch(punch)
 	for device: int in Input.get_connected_joypads():
 		Input.start_joy_vibration(device, weak, strong, seconds)
 

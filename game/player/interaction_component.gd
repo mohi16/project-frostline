@@ -4,8 +4,9 @@ extends Node
 ## frame by fixed priority, so overlapping reaches behave predictably:
 ##   1. CANCEL  - cancel input held at a site in reach that has materials delivered
 ##   2. DELIVER - an active site in reach needs a resource the player carries
-##   3. STORAGE - at storage: deposit what construction does not need, pick up what it does
-##   4. GATHER  - a node in reach whose resource has somewhere to go (keeps the current node while valid)
+##   3. PICKUP  - the dropped pack (after death) is in reach and has something the player may take
+##   4. STORAGE - at storage: deposit what construction does not need, pick up what it does
+##   5. GATHER  - a node in reach whose resource has somewhere to go (keeps the current node while valid)
 ## No-softlock rule: the player never picks up more of a resource than active sites still need
 ## plus free storage for it, so everything carried can always be delivered or deposited.
 ## Within one kind the nearest wins. Switching action or target restarts that action's timer.
@@ -14,7 +15,7 @@ extends Node
 ## A swing landed on target. The last swing of a cycle is the one that gathers.
 signal hit(target: GatherNode)
 
-enum Action { NONE, CANCEL, DELIVER, STORAGE, GATHER }
+enum Action { NONE, CANCEL, DELIVER, PICKUP, STORAGE, GATHER }
 
 ## Swings per gather cycle; feel only, the cycle length comes from data.
 const SWINGS_PER_CYCLE: int = 2
@@ -61,6 +62,8 @@ func _physics_process(delta: float) -> void:
 			_step_cancel(delta)
 		Action.DELIVER:
 			_step_units(delta, balance.deliver_seconds_per_unit, _deliver_one)
+		Action.PICKUP:
+			_step_units(delta, balance.cache_seconds_per_unit, _pickup_one.bind(true))
 		Action.STORAGE:
 			_step_units(delta, balance.deposit_seconds_per_unit, _storage_one.bind(true))
 		Action.GATHER:
@@ -74,6 +77,9 @@ func _choose(site: ConstructionSite, balance: Balance) -> Array:
 		return [Action.CANCEL, site]
 	if site != null and _site_need_carried(site) != "":
 		return [Action.DELIVER, site]
+	var survival: PlayerSurvival = Sim.simulation.survival
+	if survival.has_cache() and _flat_distance(survival.cache_position) <= balance.cache_pickup_range and _pickup_one(false):
+		return [Action.PICKUP, null]
 	var depot: Node3D = _nearest_in_group(DEPOSIT_GROUP, balance.deposit_range)
 	if depot != null and _storage_one(false):
 		return [Action.STORAGE, depot]
@@ -125,6 +131,17 @@ func _deliver_one() -> bool:
 	var construction: ConstructionLedger = Sim.simulation.construction
 	var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, mini(ledger.get_amount(PLAYER, resource_id), construction.get_remaining(site.site_id, resource_id)))
 	return construction.deliver(site.site_id, PLAYER, resource_id, amount).ok
+
+
+## One unit from the dropped pack, under the same no-softlock limit as gathering.
+## With execute = false it only reports whether a step is possible.
+func _pickup_one(execute: bool) -> bool:
+	var ledger: ResourceLedger = Sim.simulation.ledger
+	for resource_id: String in ledger.get_resources(PlayerSurvival.CACHE):
+		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, mini(ledger.get_amount(PlayerSurvival.CACHE, resource_id), _room_for(resource_id)))
+		if amount > 0 and ledger.get_free_capacity(PLAYER, resource_id) > 0:
+			return not execute or Sim.simulation.survival.collect_cache(resource_id, amount).ok
+	return false
 
 
 ## One storage step: deposit one unit beyond what active sites still need, else pick up one unit

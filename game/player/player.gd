@@ -4,6 +4,10 @@ extends CharacterBody3D
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 
+func _ready() -> void:
+	Sim.simulation.survival.died.connect(_on_died)
+
+
 func _physics_process(delta: float) -> void:
 	var balance: Balance = Sim.balance
 	var direction: Vector3 = _camera_relative(MovementInput.get_vector())
@@ -26,3 +30,18 @@ func _camera_relative(input: Vector2) -> Vector3:
 	var right: Vector3 = Vector3(camera.global_basis.x.x, 0.0, camera.global_basis.x.z).normalized()
 	var back: Vector3 = Vector3(camera.global_basis.z.x, 0.0, camera.global_basis.z.z).normalized()
 	return right * input.x + back * input.y
+
+
+# Death is resolved in the simulation (pack dropped, vitals restored); here the body moves.
+func _on_died(point_id: String) -> void:
+	var target: RespawnPoint = null
+	for node: Node in get_tree().get_nodes_in_group(RespawnPoint.GROUP):
+		var point: RespawnPoint = node
+		if point.point_id == point_id or (target == null and point.point_id == PlayerSurvival.CAMPSITE):
+			target = point
+	if target == null:
+		push_error("No respawn point for " + point_id)
+		return
+	global_position = target.global_position
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
