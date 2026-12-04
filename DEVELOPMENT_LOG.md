@@ -132,3 +132,4 @@
 - Faceted low-poly pines with stacked tiers and snow on each tier, one shared mesh with vertex colours (one draw call per crown, same as before).
 - Falling snow around the player (world-space particles), a taller visible campfire flame with warmer, larger light, a hot spring with a mineral terrace ring and finer steam, gravel-coloured old road.
 - Checked with rendered frames (Mobile renderer, 1280x800): the thaw ground shader works on first render; frost line, fire and HUD stay readable. 136/136 tests pass locally.
+- User playtested the mood pass and asked to merge; `phase-5b` fast-forwarded into `main`.
