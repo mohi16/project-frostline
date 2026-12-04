@@ -59,7 +59,7 @@ func test_new_game_to_finished_campsite() -> void:
 		if not _warm_up_step() and not _fuel_step():
 			_build_step(active[0])
 		await _tick()
-	var report: String = "first resource %.1fs, campfire %.1fs, shelter %.1fs, storage expansion %.1fs, geothermal %.1fs, all relays %.1fs, %.1fs spent warming up, %d deaths, %.1f wood burned as fuel" % [
+	var report: String = "first resource %.1fs, campfire %.1fs, shelter %.1fs, storage expansion %.1fs, geothermal %.1fs, all plots %.1fs, %.1fs spent warming up, %d deaths, %.1f wood burned as fuel" % [
 		first_resource, completed.get("bld_campfire", -1.0), completed.get("bld_shelter", -1.0), completed.get("bld_storage_expansion", -1.0),
 		completed.get("bld_geothermal", -1.0), _clock, _warming_seconds, _sim.survival.deaths, _fuel_burned() / 1000.0]
 	print("PLAYTHROUGH: ", report)
@@ -68,6 +68,30 @@ func test_new_game_to_finished_campsite() -> void:
 	assert_eq(_sim.survival.deaths, 0, "a careful player never freezes")
 	assert_between(first_resource, 0.0, 10.0, "first resource < 10 s")
 	assert_between(completed.get("bld_campfire", INF), 0.0, 60.0, "first construction < 1 min")
+	_assert_conserved()
+
+
+func test_warning_allows_manual_fuel_stockpile_and_both_reserve_fires() -> void:
+	_finish_campsite_by_command(false)
+	while _sim.tick_count < roundi(Sim.balance.first_cold_surge_seconds * Sim.balance.sim_tick_rate_hz) - roundi(Sim.balance.cold_surge_warning_seconds * Sim.balance.sim_tick_rate_hz):
+		_sim.tick()
+	while _clock < Sim.balance.cold_surge_warning_seconds:
+		var ready: bool = _sim.construction.get_state("bld_reserve_fire_north") == ConstructionLedger.COMPLETE \
+			and _sim.construction.get_state("bld_reserve_fire_south") == ConstructionLedger.COMPLETE \
+			and _sim.ledger.get_amount(STORAGE, "wood") >= Sim.balance.surge_fuel_reserve_milli
+		if ready:
+			break
+		if not _warm_up_step() and not _fuel_step():
+			var active: Array[String] = _sim.construction.get_active_sites()
+			if not active.is_empty():
+				_build_step(active[0])
+		await _tick()
+	print("SURGE PREPARATION: %.1fs for 30 stored wood and both reserve fires, %d deaths" % [_clock, _sim.survival.deaths])
+	assert_lt(_clock, Sim.balance.cold_surge_warning_seconds, "all preparation fits inside the warning")
+	assert_eq(_sim.construction.get_state("bld_reserve_fire_north"), ConstructionLedger.COMPLETE)
+	assert_eq(_sim.construction.get_state("bld_reserve_fire_south"), ConstructionLedger.COMPLETE)
+	assert_gte(_sim.ledger.get_amount(STORAGE, "wood"), Sim.balance.surge_fuel_reserve_milli)
+	assert_eq(_sim.survival.deaths, 0)
 	_assert_conserved()
 
 
@@ -178,8 +202,10 @@ func _nearest_node(resource_id: String) -> GatherNode:
 	return best
 
 
-func _finish_campsite_by_command() -> void:
+func _finish_campsite_by_command(include_reserves: bool = true) -> void:
 	for site_id: String in SITES:
+		if not include_reserves and site_id.begins_with("bld_reserve_fire"):
+			continue
 		var def: BuildingDef = _sim.construction.get_def(site_id)
 		for resource_id: String in def.cost_milli:
 			var amount: int = _sim.construction.get_remaining(site_id, resource_id)

@@ -141,7 +141,11 @@ func test_warning_active_and_chilled_json_round_trips_continue_identically() -> 
 			sim.tick()
 			restored.tick()
 			if sim.to_save_data() != restored.to_save_data():
-				fail_test("save at %s s diverged after %d ticks" % [seconds, i])
+				var original: Dictionary = sim.to_save_data()
+				var loaded: Dictionary = restored.to_save_data()
+				for key: String in original:
+					if original[key] != loaded[key]:
+						fail_test("save at %s s diverged after %d ticks in %s: %s vs %s" % [seconds, i, key, original[key], loaded[key]])
 				return
 	pass_test("schedule, weather RNG, fuel, thaw and recovery continue identically")
 

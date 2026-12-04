@@ -101,7 +101,11 @@ func load_save_data(data: Dictionary) -> void:
 	_elapsed_ticks = int(data.get("elapsed_ticks", _elapsed_ticks))
 	_state_ticks = int(data.get("state_ticks", _state_ticks))
 	_state_ticks_left = int(data.get("state_ticks_left", _state_ticks_left))
-	_suspended = data.get("suspended", {}).duplicate(true)
+	_suspended.clear()
+	var suspended: Dictionary = data.get("suspended", {})
+	if not suspended.is_empty():
+		# JSON returns floats: restore integer tick counters just like the active state.
+		_suspended = {"state": str(suspended["state"]), "ticks": int(suspended["ticks"]), "left": int(suspended["left"])}
 	_rng.seed = str(data.get("rng_seed", str(_rng.seed))).to_int()
 	_rng.state = str(data.get("rng_state", str(_rng.state))).to_int()
 
