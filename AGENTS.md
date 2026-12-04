@@ -24,6 +24,10 @@ Read this before changing anything. The spec ([PROJECT_FROSTLINE_SPEC.md](PROJEC
 - Resource amounts: integer milli-units. Entity IDs: strings. Saves: JSON only, never `load()` a player file.
 - Every stateful sim system has `to_save_data()` / `load_save_data()`.
 
+## Player interactions (game/player/interaction_component.gd)
+
+One automatic action at a time, by fixed priority: cancel (held input at a site with materials) > deliver to a site in reach > storage step (deposit unneeded, pick up needed) > gather. Nearest wins within a kind. Never pick up what has nowhere to go (see ECONOMY.md).
+
 ## Workflow
 
 - Work one phase at a time (see [ROADMAP.md](ROADMAP.md)). Stop after each phase for approval.
@@ -35,8 +39,8 @@ Read this before changing anything. The spec ([PROJECT_FROSTLINE_SPEC.md](PROJEC
 ## Commands
 
 ```powershell
-# Import + all tests (headless)
+# Import + compile check + all tests (headless, --fixed-fps 60 so game time is deterministic)
 ./tools/run_tests.ps1
 # One test script
-& "D:\Tools\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe" --headless --path . -s addons/gut/gut_cmdln.gd -gselect=test_simulation
+& "D:\Tools\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe" --headless --path . --fixed-fps 60 -s addons/gut/gut_cmdln.gd -gselect=test_simulation
 ```

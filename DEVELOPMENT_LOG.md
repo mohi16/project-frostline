@@ -52,3 +52,28 @@
 - 37/37 tests pass headless, including conservation over 2000 random commands, partial accept/reject, regrowth exactness, JSON round trips, and scene-level gather/interrupt/full-backpack/deposit/full-storage tests.
 - A real windowed frame (Mobile renderer, 1280×800) was rendered and checked: HUD readable, stack visible, warning shown.
 - Not verified by hand: how it feels to play, sound mix, gamepad rumble on real hardware.
+
+## 2026-12-04 — Phase 3: construction and first steps
+
+**Pre-phase regression check:** 37/37 tests passed on `3d57aea`. Review found three things Phase 3 had to change: depositing dumped construction materials; blocks always flew to the depot; tests ran against real time.
+
+**Built**
+- Sim: `ResourceLedger` gained reserved inventories (`release`, `consume`, `remove_inventory`, `add_capacity`, `plan_split`, `total_consumed`); signals now fire after all state of a command changed. `ConstructionLedger` (sites, deliver, complete, cancel, outstanding need, save data). `Tutorial` objectives derived from state. `ResourceNodes.gather` takes an optional limit.
+- Data: `BuildingDef` + campfire, basic shelter, storage expansion. Balance: `site_range`, `deliver_seconds_per_unit`.
+- Game: `ConstructionSite` plots with staged buildings (3-4 stages; last only on completion), plot ring, billboard label with remaining materials and hints. `InteractionComponent` replaces `GatheringComponent` (renamed with history) and adds priorities, delivery, storage step, hold-to-cancel and the no-softlock gather limit. Input action `cancel_build` (C / gamepad B).
+- Presentation: blocks fly between backpack and the actual storage or site; delivery thunks with rising pitch, swing, camera punch, rumble; completion chime, big punch, strong rumble, particle burst; open and cancel sounds; HUD goal line and "storage full" blocker message.
+- Tests: `--fixed-fps 60` locally and in CI. New sim tests (reservations, consume, plan split, construction edge cases, random-command conservation, save round trip) and scene tests (delivery, stages, label, interruption, hold-cancel, blocked cancel, priorities, unlock order, no-softlock gather, storage step) plus a bot playthrough and round-trip measurement.
+
+**Bugs found and fixed during the phase (each has a test)**
+- A blocked cancel's "No room to refund" hint was overwritten in the same frame.
+- A plot opened when its required site *started* instead of when it *completed* (found by rendering a frame).
+- Softlock: a full backpack of a resource with full storage and no construction need could block all progress. Fixed by the no-softlock gather rule.
+- Bot timing: one awaited GUT physics frame can span two engine frames; the bot clock now reads `Engine.get_physics_frames()`.
+
+**Decisions:** see GAME_DESIGN.md decisions log and ECONOMY.md construction section. Buildings have no collision yet (the player can stand inside a plot); revisit when the shelter gets an interior in Phase 4.
+
+**Verification**
+- 76/76 tests pass headless with fixed fps; deterministic results across runs.
+- Measured pacing and round trips are in ECONOMY.md: first resource and first construction meet targets; shelter and wood round trips are faster than spec (deferred to Phase 7 tuning).
+- Rendered frames checked: only the next plot is open, label readable at 1280x800, stages match delivered share, completed campfire glows.
+- Needs manual verification: feel of delivery/completion feedback, sound mix, hold-to-cancel discoverability, gamepad B and rumble on real hardware, human pacing.
