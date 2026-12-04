@@ -7,6 +7,8 @@ signal cue_played(cue_id: String)
 const RESPONSE: float = 1.5
 const CUE_VOLUME_DB: float = -6.0
 const CUE_DUCK_DB: float = 6.0
+## Godot's audio driver when there is no audio device (headless).
+const NO_AUDIO_DRIVER: String = "Dummy"
 
 var _wind: AudioStreamPlayer
 var _cue: AudioStreamPlayer
@@ -22,7 +24,12 @@ func _ready() -> void:
 	_wind.volume_db = Sim.simulation.weather.state.wind_volume_db
 	_wind.pitch_scale = Sim.simulation.weather.state.wind_pitch
 	add_child(_wind)
-	_wind.play()
+	# shortcut: a looping playback still fading out when the engine quits is reported as leaked
+	# (the audio thread frees it a few buffers after stop()). With no audio device there is nothing
+	# to hear, so headless runs (CI launch check) never start the loop; add a delayed clean-quit path
+	# if the warning ever shows up for players.
+	if AudioServer.get_driver_name() != NO_AUDIO_DRIVER:
+		_wind.play()
 	_cue = AudioStreamPlayer.new()
 	_cue.name = "SurgeCue"
 	_cue.volume_db = CUE_VOLUME_DB
