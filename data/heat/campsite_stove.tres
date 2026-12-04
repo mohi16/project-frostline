@@ -7,3 +7,6 @@ script = ExtResource("1")
 id = "campsite_stove"
 near_radius = 3.0
 heated_radius = 0.0
+capacity = 0.0
+fuel_resource_id = ""
+fuel_per_heat_per_minute_milli = 0

@@ -38,3 +38,5 @@ warmth_critical = 25.0
 death_cache_loss_percent = 25
 cache_pickup_range = 2.0
 cache_seconds_per_unit = 0.08
+relay_upkeep_per_metre = 0.05
+fuel_reserve_milli = 10000

@@ -13,11 +13,13 @@ var ledger: ResourceLedger = ResourceLedger.new()
 var resource_nodes: ResourceNodes
 var construction: ConstructionLedger = ConstructionLedger.new(ledger)
 var survival: PlayerSurvival
+var heat: HeatNetwork
 
 
 func _init(balance: Balance) -> void:
 	resource_nodes = ResourceNodes.new(balance.sim_tick_rate_hz)
 	survival = PlayerSurvival.new(balance, ledger)
+	heat = HeatNetwork.new(balance, ledger, construction)
 	ledger.add_inventory(PLAYER_INVENTORY, {}, balance.backpack_capacity_milli)
 	ledger.add_inventory(STORAGE, balance.storage_capacity_milli, ResourceLedger.NO_LIMIT, balance.starting_storage_milli)
 	construction.site_completed.connect(_on_site_completed)
@@ -27,6 +29,7 @@ func _init(balance: Balance) -> void:
 func tick() -> void:
 	tick_count += 1
 	resource_nodes.tick()
+	heat.tick()
 	survival.tick()
 	ticked.emit(tick_count)
 
@@ -38,6 +41,7 @@ func to_save_data() -> Dictionary:
 		"resource_nodes": resource_nodes.to_save_data(),
 		"construction": construction.to_save_data(),
 		"survival": survival.to_save_data(),
+		"heat": heat.to_save_data(),
 	}
 
 
@@ -48,6 +52,7 @@ func load_save_data(data: Dictionary) -> void:
 	resource_nodes.load_save_data(data.get("resource_nodes", {}))
 	construction.load_save_data(data.get("construction", {}))
 	survival.load_save_data(data.get("survival", {}))
+	heat.load_save_data(data.get("heat", {}))
 
 
 func _on_site_completed(site_id: String) -> void:

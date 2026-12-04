@@ -5,7 +5,8 @@ extends Node
 ##   1. CANCEL  - cancel input held at a site in reach that has materials delivered
 ##   2. DELIVER - an active site in reach needs a resource the player carries
 ##   3. PICKUP  - the dropped pack (after death) is in reach and has something the player may take
-##   4. STORAGE - at storage: deposit what construction does not need, pick up what it does
+##   4. STORAGE - at storage: top up the fuel reserve, deposit what construction does not need,
+##                pick up what it does (never taking storage below the fuel reserve)
 ##   5. GATHER  - a node in reach whose resource has somewhere to go (keeps the current node while valid)
 ## No-softlock rule: the player never picks up more of a resource than active sites still need
 ## plus free storage for it, so everything carried can always be delivered or deposited.
@@ -150,16 +151,24 @@ func _storage_one(execute: bool) -> bool:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	var construction: ConstructionLedger = Sim.simulation.construction
 	for resource_id: String in ledger.get_resources(PLAYER):
-		var excess: int = ledger.get_amount(PLAYER, resource_id) - construction.get_outstanding(resource_id)
+		# Heat before construction: fuel below the reserve gets topped up even with needed wood.
+		var fuel_short: int = _fuel_reserve(resource_id) - ledger.get_amount(STORAGE, resource_id)
+		var excess: int = maxi(ledger.get_amount(PLAYER, resource_id) - construction.get_outstanding(resource_id), mini(fuel_short, ledger.get_amount(PLAYER, resource_id)))
 		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, excess)
 		if excess > 0 and ledger.get_free_capacity(STORAGE, resource_id) > 0:
 			return not execute or ledger.transfer(PLAYER, STORAGE, resource_id, amount).ok
 	for resource_id: String in _needed_resources(construction):
 		var missing: int = construction.get_outstanding(resource_id) - ledger.get_amount(PLAYER, resource_id)
-		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, missing)
-		if missing > 0 and ledger.get_amount(STORAGE, resource_id) > 0 and ledger.get_free_capacity(PLAYER, resource_id) > 0:
+		var spare: int = ledger.get_amount(STORAGE, resource_id) - _fuel_reserve(resource_id)
+		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, mini(missing, spare))
+		if amount > 0 and ledger.get_free_capacity(PLAYER, resource_id) > 0:
 			return not execute or ledger.transfer(STORAGE, PLAYER, resource_id, amount).ok
 	return false
+
+
+## Milli-units of a resource the storage step leaves in storage as fuel (0 if nothing burns it).
+func _fuel_reserve(resource_id: String) -> int:
+	return Sim.balance.fuel_reserve_milli if Sim.simulation.heat.is_fuel(resource_id) else 0
 
 
 ## First resource (sorted) the site still needs and the player carries, or "".

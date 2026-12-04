@@ -29,6 +29,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	var construction: ConstructionLedger = Sim.simulation.construction
 	construction.register_site(site_id, def)
+	Sim.simulation.heat.register_site(site_id, def, Vector2(global_position.x, global_position.z))
 	construction.site_started.connect(_on_site_event)
 	construction.site_completed.connect(_on_site_event)
 	construction.site_completed.connect(_on_site_completed)

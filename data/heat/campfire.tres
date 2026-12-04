@@ -7,3 +7,6 @@ script = ExtResource("1")
 id = "campfire"
 near_radius = 3.0
 heated_radius = 8.0
+capacity = 2.0
+fuel_resource_id = "wood"
+fuel_per_heat_per_minute_milli = 1500

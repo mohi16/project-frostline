@@ -19,4 +19,7 @@ Full design: [PROJECT_FROSTLINE_SPEC.md](PROJECT_FROSTLINE_SPEC.md), sections 0â
 - **Phase 4, heat without fuel:** the campfire and campsite stove heat by distance only until the heat network (5A).
 - **Phase 4, warm shelter:** a finished shelter inside a heated zone warms like a fire (8/s) and becomes the respawn point when used; an unheated shelter only stops warmth loss.
 - **Phase 4, dropped pack:** dying empty-handed keeps the existing pack; only a death that drops something replaces it.
+- **Phase 5A, plots:** geothermal station on the hot spring opens after the storage expansion; three relay plots open after geothermal (one chains off another). Free placement is still open and is needed by Phase 6 ("two extra campfires" during the Cold Surge warning).
+- **Phase 5A, campfire needs stored wood to burn;** with no demand it burns nothing but still holds its zone while it has fuel.
+- **Phase 5A, fuel before construction:** the storage step keeps a 10-wood fuel reserve once a campfire stands.
 - **Phase 4, coats:** defined as data with the insulation bound enforced; obtaining them waits for equipment (Phase 12).

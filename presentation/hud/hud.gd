@@ -8,6 +8,8 @@ const BLOCKED_COLOR: Color = Color(1.0, 0.35, 0.3)
 ## Pulse speed of the status message, radians per second.
 const PULSE_SPEED: float = 6.0
 const PULSE_MIN_ALPHA: float = 0.55
+## Fuel warning below this many minutes of stored fuel.
+const LOW_FUEL_MINUTES: float = 2.0
 ## Frost creeps in from this warmth down; full strength at zero.
 const VIGNETTE_START_WARMTH: float = 50.0
 const VIGNETTE_MAX: float = 0.85
@@ -26,6 +28,7 @@ const OBJECTIVES: Dictionary[String, String] = {
 	"build_campfire": "Goal: bring wood to the campfire plot",
 	"build_shelter": "Goal: build the shelter",
 	"build_storage": "Goal: expand your storage",
+	"build_geothermal": "Goal: build the geothermal station on the hot spring",
 	"": "Campsite established!",
 }
 
@@ -43,6 +46,7 @@ const OBJECTIVES: Dictionary[String, String] = {
 @onready var _death_message: Label = %DeathMessage
 @onready var _death_fade: ColorRect = %DeathFade
 @onready var _vignette: ShaderMaterial = (%FrostVignette as ColorRect).material
+@onready var _heat_label: Label = %HeatLabel
 
 var _death_message_until_msec: int = 0
 
@@ -61,6 +65,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_refresh_blocked()
 	_refresh_survival()
+	_refresh_heat()
 	var wave: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * PULSE_SPEED)
 	_status_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
 	_warning_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
@@ -96,6 +101,37 @@ func _refresh_survival() -> void:
 		_pack_label.text = "Dropped pack: %d m away (follow the light beam)" % roundi(Vector2(offset.x, offset.z).length())
 	else:
 		_pack_label.text = ""
+
+
+# Polled: heat output and fuel change every tick.
+func _refresh_heat() -> void:
+	var heat: HeatNetwork = Sim.simulation.heat
+	var construction: ConstructionLedger = Sim.simulation.construction
+	if heat.get_zones().is_empty() and not construction.is_building_complete("campfire"):
+		_heat_label.text = ""
+		return
+	var lines: PackedStringArray = ["Heat: %.1f used of %.1f   (demand %.1f)" % [heat.output, heat.capacity, heat.demand]]
+	var wood_per_minute: float = heat.fuel_per_minute.get("wood", 0) / float(ResourceLedger.MILLI_PER_UNIT)
+	var minutes: float = heat.fuel_minutes_left(Simulation.STORAGE)
+	lines.append("Fuel: %.1f wood/min%s" % [wood_per_minute, "" if minutes == INF else " - lasts %d min" % floori(minutes)])
+	var warn: bool = false
+	if construction.is_building_complete("campfire") and Sim.simulation.ledger.get_amount(Simulation.STORAGE, "wood") == 0:
+		lines.append("Campfire out - store wood to fuel it")
+		warn = true
+	elif minutes < LOW_FUEL_MINUTES:
+		lines.append("Fuel running low")
+		warn = true
+	if heat.deficit > 0.0:
+		lines.append("Short by %.1f heat" % heat.deficit)
+		warn = true
+	var unheated: PackedStringArray = []
+	for site_id: String in heat.get_unheated_buildings():
+		unheated.append(construction.get_def(site_id).display_name)
+	if not unheated.is_empty():
+		lines.append("Unheated: " + ", ".join(unheated))
+		warn = true
+	_heat_label.text = "\n".join(lines)
+	_heat_label.self_modulate = DANGER_COLOR if warn else NORMAL_COLOR
 
 
 func _on_died() -> void:

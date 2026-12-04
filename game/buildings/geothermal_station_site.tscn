@@ -1,0 +1,137 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://game/buildings/construction_site.gd" id="1"]
+[ext_resource type="Resource" path="res://data/buildings/geothermal_station.tres" id="2"]
+[ext_resource type="Script" path="res://game/world/heat_source.gd" id="3"]
+
+[sub_resource type="StandardMaterial3D" id="mat_plot"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.6, 0.2, 0.35)
+
+[sub_resource type="CylinderMesh" id="mesh_0"]
+material = SubResource("mat_plot")
+top_radius = 2.0
+bottom_radius = 2.0
+height = 0.03
+radial_segments = 24
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_stone"]
+albedo_color = Color(0.5, 0.53, 0.57, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="mesh_1"]
+material = SubResource("mat_stone")
+top_radius = 1.4
+bottom_radius = 1.5
+height = 0.3
+radial_segments = 10
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_iron"]
+albedo_color = Color(0.3, 0.32, 0.35, 1)
+roughness = 0.6
+metallic = 0.5
+
+[sub_resource type="CylinderMesh" id="mesh_2"]
+material = SubResource("mat_iron")
+top_radius = 0.12
+bottom_radius = 0.12
+height = 1.8
+radial_segments = 6
+rings = 1
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+material = SubResource("mat_iron")
+size = Vector3(1.6, 1.4, 1.6)
+
+[sub_resource type="StandardMaterial3D" id="mat_snow_roof"]
+albedo_color = Color(0.9, 0.93, 0.97, 1)
+roughness = 1.0
+
+[sub_resource type="PrismMesh" id="mesh_4"]
+material = SubResource("mat_snow_roof")
+size = Vector3(1.9, 0.6, 1.9)
+
+[sub_resource type="StandardMaterial3D" id="mat_steam"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.95, 0.97, 1, 0.55)
+
+[sub_resource type="CylinderMesh" id="mesh_5"]
+material = SubResource("mat_steam")
+top_radius = 0.3
+bottom_radius = 0.25
+height = 1.2
+radial_segments = 8
+rings = 1
+
+[node name="GeothermalStationSite" type="Node3D"]
+script = ExtResource("1")
+def = ExtResource("2")
+
+[node name="Plot" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("mesh_0")
+
+[node name="Stages" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Foundation" type="Node3D" parent="Stages"]
+
+[node name="Ring" type="MeshInstance3D" parent="Stages/Foundation"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("mesh_1")
+
+[node name="Pipes" type="Node3D" parent="Stages"]
+
+[node name="Pipe0" type="MeshInstance3D" parent="Stages/Pipes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0.8598, 1, 0.266)
+mesh = SubResource("mesh_2")
+
+[node name="Pipe1" type="MeshInstance3D" parent="Stages/Pipes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -0.6637, 1, 0.6079)
+mesh = SubResource("mesh_2")
+
+[node name="Pipe2" type="MeshInstance3D" parent="Stages/Pipes"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -0.1897, 1, -0.8798)
+mesh = SubResource("mesh_2")
+
+[node name="Housing" type="Node3D" parent="Stages"]
+
+[node name="Body" type="MeshInstance3D" parent="Stages/Housing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1, 0)
+mesh = SubResource("mesh_3")
+
+[node name="Roof" type="MeshInstance3D" parent="Stages/Housing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 2, 0)
+mesh = SubResource("mesh_4")
+
+[node name="Label" type="Label3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.6, 0)
+pixel_size = 0.0085
+billboard = 1
+no_depth_test = true
+font_size = 40
+outline_size = 12
+modulate = Color(1, 0.95, 0.85, 1)
+outline_modulate = Color(0.05, 0.08, 0.12, 1)
+
+[node name="HeatSource" type="Node3D" parent="." node_paths=PackedStringArray("lit_visual")]
+script = ExtResource("3")
+lit_visual = NodePath("Lit")
+
+[node name="Lit" type="Node3D" parent="HeatSource"]
+
+[node name="Vent" type="MeshInstance3D" parent="HeatSource/Lit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 2.8, 0)
+mesh = SubResource("mesh_5")
+
+[node name="Light" type="OmniLight3D" parent="HeatSource/Lit"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1, 1.2)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 2.0
+omni_range = 7.0

@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="HeatSourceDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/heat/heat_source_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "geothermal_station"
+near_radius = 3.0
+heated_radius = 10.0
+capacity = 6.0
+fuel_resource_id = ""
+fuel_per_heat_per_minute_milli = 0

@@ -1,0 +1,109 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://game/buildings/construction_site.gd" id="1"]
+[ext_resource type="Resource" path="res://data/buildings/heat_relay.tres" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="mat_plot"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.6, 0.2, 0.35)
+
+[sub_resource type="CylinderMesh" id="mesh_0"]
+material = SubResource("mat_plot")
+top_radius = 1.2
+bottom_radius = 1.2
+height = 0.03
+radial_segments = 24
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_stone"]
+albedo_color = Color(0.5, 0.53, 0.57, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="mesh_1"]
+material = SubResource("mat_stone")
+top_radius = 0.6
+bottom_radius = 0.7
+height = 0.3
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_iron"]
+albedo_color = Color(0.3, 0.32, 0.35, 1)
+roughness = 0.6
+metallic = 0.5
+
+[sub_resource type="CylinderMesh" id="mesh_2"]
+material = SubResource("mat_iron")
+top_radius = 0.12
+bottom_radius = 0.15
+height = 2.6
+radial_segments = 6
+rings = 1
+
+[sub_resource type="CylinderMesh" id="mesh_3"]
+material = SubResource("mat_iron")
+top_radius = 0.45
+bottom_radius = 0.25
+height = 0.4
+radial_segments = 8
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_glow"]
+albedo_color = Color(1, 0.6, 0.25, 1)
+emission_enabled = true
+emission = Color(1, 0.5, 0.15, 1)
+emission_energy_multiplier = 1.5
+
+[sub_resource type="CylinderMesh" id="mesh_4"]
+material = SubResource("mat_glow")
+top_radius = 0.3
+bottom_radius = 0.3
+height = 0.12
+radial_segments = 8
+rings = 1
+
+[node name="HeatRelaySite" type="Node3D"]
+script = ExtResource("1")
+def = ExtResource("2")
+
+[node name="Plot" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("mesh_0")
+
+[node name="Stages" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Footing" type="Node3D" parent="Stages"]
+
+[node name="Base" type="MeshInstance3D" parent="Stages/Footing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.15, 0)
+mesh = SubResource("mesh_1")
+
+[node name="Mast" type="Node3D" parent="Stages"]
+
+[node name="Pole" type="MeshInstance3D" parent="Stages/Mast"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1.6, 0)
+mesh = SubResource("mesh_2")
+
+[node name="Head" type="Node3D" parent="Stages"]
+
+[node name="Brazier" type="MeshInstance3D" parent="Stages/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3, 0)
+mesh = SubResource("mesh_3")
+
+[node name="Coil" type="MeshInstance3D" parent="Stages/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.22, 0)
+mesh = SubResource("mesh_4")
+
+[node name="Label" type="Label3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 3.8, 0)
+pixel_size = 0.0085
+billboard = 1
+no_depth_test = true
+font_size = 40
+outline_size = 12
+modulate = Color(1, 0.95, 0.85, 1)
+outline_modulate = Color(0.05, 0.08, 0.12, 1)

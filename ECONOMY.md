@@ -60,6 +60,25 @@ Values from spec 9, all in `data/balance/default_balance.tres`. Weather is a fix
 - **Pickup:** walk within 2 m of the pack; it follows the same no-softlock limit as gathering, and disappears once empty.
 - Conservation now reads `stored + reserved + carried + dropped pack = start + produced - consumed - documented losses`.
 
+## Heat network (Phase 5A)
+
+`sim/heat/heat_network.gd`, recomputed every tick from finished buildings (spec 11 formulas).
+
+| Building | Heat | Notes |
+|---|---:|---|
+| Campfire | +2 capacity | Burns 1.5 wood per heat of actual output per minute from storage; out while storage has no wood. Zone 8 m. |
+| Geothermal station | +6 capacity | No fuel; on the hot spring. Zone 10 m. |
+| Heat relay | -0.5 | Upkeep 0.05 heat per metre of radius (10 m). Extends the frost line when its centre is inside a heated zone. |
+| Basic shelter | -1 | Residential priority. |
+| Campsite stove | - | Personal warm spot only (3 m), not part of the network. |
+
+- `demand = (connected building needs + relay upkeep) x weather` (weather fixed at 1.0 until Phase 6). Buildings outside the frost line are unheated and not counted.
+- Sources follow demand: free heat (geothermal) first, then fuel sources up to capacity. So a 3-heat camp burns 4.5 wood/min and a camp with geothermal burns none (both tested).
+- Fuel burn is integer milli-units per tick with the remainder carried: 1 heat for 1 minute burns exactly 1500 milli-wood (tested).
+- **Shortage rule:** zones are heated whole, in order of priority (residential 0, food 1, production 2, zones without buildings last), then depth (inner first), then id. A zone also needs every zone between it and its source. What does not fit stays unheated, so empty outer relay zones go first and shelters last.
+- **Fuel reserve:** once a fuel-burning source is built, the storage step tops storage up to 10 wood before anything else and never hands construction wood below it.
+- Player warmth reads the network: heated = inside a heated zone; near = within 3 m of a lit source or the stove; a shelter is warm only if the network heats it.
+
 ## Measured manual rates (Phase 3, bot with real movement input)
 
 From `tests/game/test_campsite_playthrough.gd`: a bot plays the real scene through the movement actions, at fixed 60 fps. It is an optimal player (straight lines, no hesitation), so humans will be slower.

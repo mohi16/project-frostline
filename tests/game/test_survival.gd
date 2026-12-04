@@ -6,6 +6,8 @@ const Zone = PlayerSurvival.Zone
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const PHYSICS_HZ: int = 60
 const FAR_AWAY: Vector3 = Vector3(0, 0, -30)
+## Enough physics frames for at least one 10 Hz simulation tick (heat network refresh).
+const SIM_TICK_FRAMES: int = 8
 
 var _main: Node3D
 var _player: CharacterBody3D
@@ -36,17 +38,28 @@ func test_campfire_heats_only_once_built() -> void:
 	var campfire: Node3D = _site("bld_campfire")
 	var spot: Vector3 = campfire.global_position + Vector3(0, 0, 6.0)
 	_teleport(spot)
-	await wait_physics_frames(3)
+	_fuel()
+	await wait_physics_frames(SIM_TICK_FRAMES)
 	assert_eq(_sim.survival.zone, Zone.EXPOSED)
 	_complete("bld_campfire")
-	await wait_physics_frames(3)
+	await wait_physics_frames(SIM_TICK_FRAMES)
 	assert_eq(_sim.survival.zone, Zone.HEATED)
 	_teleport(campfire.global_position + Vector3(1.5, 0, 0))
-	await wait_physics_frames(3)
+	await wait_physics_frames(SIM_TICK_FRAMES)
 	assert_eq(_sim.survival.zone, Zone.NEAR_SOURCE)
 
 
+func test_campfire_without_fuel_gives_no_warmth() -> void:
+	var campfire: Node3D = _site("bld_campfire")
+	_complete("bld_campfire")
+	_teleport(campfire.global_position + Vector3(1.5, 0, 0))
+	await wait_physics_frames(SIM_TICK_FRAMES)
+	assert_eq(_sim.survival.zone, Zone.EXPOSED, "an unfuelled campfire is out")
+	assert_false((campfire.get_node("HeatSource/Lit") as Node3D).visible, "no flame")
+
+
 func test_warm_shelter_recovers_and_becomes_respawn_point() -> void:
+	_fuel()
 	_complete("bld_campfire")
 	_complete("bld_shelter")
 	_teleport(_site("bld_shelter").global_position)
@@ -72,10 +85,11 @@ func test_death_drops_pack_at_death_site_and_respawns_at_campsite() -> void:
 
 
 func test_respawn_in_last_used_warm_shelter() -> void:
+	_fuel()
 	_complete("bld_campfire")
 	_complete("bld_shelter")
 	_teleport(_site("bld_shelter").global_position)
-	await wait_physics_frames(3)
+	await wait_physics_frames(SIM_TICK_FRAMES)
 	_teleport(FAR_AWAY)
 	await _kill()
 	assert_lt(_flat(_player.global_position - _site("bld_shelter").global_position), 1.5)
@@ -109,6 +123,10 @@ func test_start_area_is_always_recoverable() -> void:
 	await _kill()
 	await wait_physics_frames(3)
 	assert_eq(_sim.survival.zone, Zone.NEAR_SOURCE, "respawn at the stove that never goes out")
+
+
+func _fuel() -> void:
+	_sim.ledger.produce(Simulation.STORAGE, "wood", 20000)
 
 
 func _kill() -> void:

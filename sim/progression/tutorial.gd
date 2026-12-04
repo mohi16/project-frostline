@@ -8,6 +8,7 @@ const STEPS: Array[Dictionary] = [
 	{"id": "build_campfire", "building": "campfire"},
 	{"id": "build_shelter", "building": "basic_shelter"},
 	{"id": "build_storage", "building": "storage_expansion"},
+	{"id": "build_geothermal", "building": "geothermal_station"},
 ]
 
 

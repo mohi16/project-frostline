@@ -32,6 +32,10 @@ One automatic action at a time, by fixed priority: cancel (held input at a site 
 
 The game (`game/player/exposure_sensor.gd`) decides the player's zone from heat sources and shelters and reports it with the position each physics frame. The sim applies warmth/health per tick, resolves death (drops the pack, records the loss), then emits `died`; the player node only moves the body.
 
+## Heat (sim/heat/heat_network.gd)
+
+Plots register their position with the network; it recomputes zones, allocation and fuel every tick. Read it through `is_point_heated`, `is_building_heated`, `is_source_lit`, `get_zones`, `demand/capacity/output/deficit`, `fuel_per_minute`. Never compute heat in the game layer.
+
 ## Workflow
 
 - Work one phase at a time (see [ROADMAP.md](ROADMAP.md)). Stop after each phase for approval.

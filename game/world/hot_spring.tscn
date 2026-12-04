@@ -1,0 +1,69 @@
+[gd_scene load_steps=8 format=3]
+
+[sub_resource type="StandardMaterial3D" id="water"]
+transparency = 1
+albedo_color = Color(0.35, 0.75, 0.8, 0.85)
+emission_enabled = true
+emission = Color(0.2, 0.55, 0.6, 1)
+emission_energy_multiplier = 0.4
+roughness = 0.2
+
+[sub_resource type="CylinderMesh" id="pool_mesh"]
+material = SubResource("water")
+top_radius = 1.5
+bottom_radius = 1.5
+height = 0.04
+radial_segments = 20
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="rock"]
+albedo_color = Color(0.42, 0.44, 0.47, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="rim_mesh"]
+material = SubResource("rock")
+top_radius = 1.75
+bottom_radius = 1.85
+height = 0.12
+radial_segments = 10
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="steam"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.95, 0.97, 1, 0.35)
+
+[sub_resource type="SphereMesh" id="puff"]
+material = SubResource("steam")
+radius = 0.25
+height = 0.5
+radial_segments = 6
+rings = 3
+
+[sub_resource type="Curve" id="fade"]
+_data = [Vector2(0, 0.5), 0.0, 0.0, 0, 0, Vector2(1, 1.6), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[node name="HotSpring" type="Node3D"]
+
+[node name="Rim" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+mesh = SubResource("rim_mesh")
+
+[node name="Pool" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.11, 0)
+mesh = SubResource("pool_mesh")
+
+[node name="Steam" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+amount = 14
+lifetime = 2.5
+mesh = SubResource("puff")
+emission_shape = 1
+emission_sphere_radius = 1.1
+direction = Vector3(0, 1, 0)
+spread = 10.0
+gravity = Vector3(0, 0, 0)
+initial_velocity_min = 0.4
+initial_velocity_max = 0.8
+scale_amount_curve = SubResource("fade")

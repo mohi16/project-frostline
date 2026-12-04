@@ -1,20 +1,21 @@
 class_name HeatSource
 extends Node3D
-## Warmth around a point (spec 9). Active always, or, under a construction site, once it is complete.
-## Draws its zones on the ground so the player can see where warmth is.
-## shortcut: geometry only, no fuel or capacity; the heat network replaces this in Phase 5A.
+## Warmth around a point (spec 9). Standalone (the campsite stove) it is always on; under a building
+## plot it is on while the heat network says that source is lit (built and fuelled).
+## Shows its fast-warming zone on the ground and toggles its flame visuals.
 
 const GROUP: StringName = &"heat_sources"
-const DISC_HEIGHT: float = 0.03
+const DISC_HEIGHT: float = 0.06
 const DISC_SEGMENTS: int = 32
 const NEAR_COLOR: Color = Color(1.0, 0.62, 0.25, 0.22)
-const HEATED_COLOR: Color = Color(1.0, 0.7, 0.4, 0.1)
 
 ## Leave empty under a construction site to use its building's heat source.
 @export var def: HeatSourceDef
+## Shown only while lit (flame, light). Optional.
+@export var lit_visual: Node3D
 
 var _site: ConstructionSite
-var _discs: Array[MeshInstance3D] = []
+var _disc: MeshInstance3D
 
 
 func _ready() -> void:
@@ -22,19 +23,18 @@ func _ready() -> void:
 	_site = get_parent() as ConstructionSite
 	if def == null and _site != null:
 		def = _site.def.heat_source
-	_discs.append(_disc(def.near_radius, NEAR_COLOR, DISC_HEIGHT * 2.0))
-	if def.heated_radius > 0.0:
-		_discs.append(_disc(def.heated_radius, HEATED_COLOR, DISC_HEIGHT))
+	_disc = _make_disc(def.near_radius, NEAR_COLOR)
 
 
 func _process(_delta: float) -> void:
 	var active: bool = is_active()
-	for disc: MeshInstance3D in _discs:
-		disc.visible = active
+	_disc.visible = active
+	if lit_visual != null:
+		lit_visual.visible = active
 
 
 func is_active() -> bool:
-	return _site == null or _site.get_state() == ConstructionLedger.COMPLETE
+	return _site == null or Sim.simulation.heat.is_source_lit(_site.site_id)
 
 
 ## Horizontal distance from this source to a point.
@@ -42,7 +42,7 @@ func distance_to(point: Vector3) -> float:
 	return Vector2(point.x - global_position.x, point.z - global_position.z).length()
 
 
-func _disc(radius: float, color: Color, height: float) -> MeshInstance3D:
+func _make_disc(radius: float, color: Color) -> MeshInstance3D:
 	var mesh: CylinderMesh = CylinderMesh.new()
 	mesh.top_radius = radius
 	mesh.bottom_radius = radius
@@ -59,5 +59,5 @@ func _disc(radius: float, color: Color, height: float) -> MeshInstance3D:
 	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	disc.top_level = true
 	add_child(disc)
-	disc.global_position = Vector3(global_position.x, height, global_position.z)
+	disc.global_position = Vector3(global_position.x, DISC_HEIGHT, global_position.z)
 	return disc

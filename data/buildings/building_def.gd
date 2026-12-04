@@ -12,3 +12,9 @@ extends Resource
 @export var heat_source: HeatSourceDef
 ## Radius (metres) of the sheltered interior once complete; 0 = not a shelter.
 @export var shelter_radius: float = 0.0
+## Heat units the finished building needs while inside the frost line (spec 13); 0 = none.
+@export var heat_demand: float = 0.0
+## Who gets heat first when supply is short (spec 11): 0 residential, 1 food, 2 other production.
+@export var heat_priority: int = 2
+## Heated radius (metres) of a heat relay; 0 = not a relay. Upkeep scales with it (Balance).
+@export var relay_radius: float = 0.0

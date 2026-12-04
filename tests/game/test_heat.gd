@@ -1,0 +1,98 @@
+extends GutTest
+## Heat network through the real scene: plot order, the frost line around the player, fuel reserve.
+
+const MAIN_SCENE: PackedScene = preload("res://game/world/main.tscn")
+const Zone = PlayerSurvival.Zone
+const PLAYER: String = Simulation.PLAYER_INVENTORY
+const STORAGE: String = Simulation.STORAGE
+const PHYSICS_HZ: int = 60
+const SIM_TICK_FRAMES: int = 8
+
+var _main: Node3D
+var _player: CharacterBody3D
+var _sim: Simulation
+
+
+func before_each() -> void:
+	Sim.reset()
+	_main = MAIN_SCENE.instantiate()
+	add_child_autofree(_main)
+	_player = _main.get_node("Player")
+	_sim = Sim.simulation
+	_sim.ledger.add_capacity(STORAGE, "wood", 1000000)
+	_sim.ledger.add_capacity(STORAGE, "stone", 1000000)
+	_teleport(Vector3(0, 0, -30))
+	await wait_physics_frames(2)
+
+
+func test_geothermal_opens_after_storage_and_relays_after_geothermal() -> void:
+	for site_id: String in ["bld_campfire", "bld_shelter"]:
+		_complete(site_id)
+	assert_eq(_sim.construction.get_state("bld_geothermal"), "")
+	_complete("bld_storage_expansion")
+	assert_eq(_sim.construction.get_state("bld_geothermal"), ConstructionLedger.ACTIVE)
+	assert_eq(_sim.construction.get_state("bld_relay_1"), "")
+	_complete("bld_geothermal")
+	assert_eq(_sim.construction.get_state("bld_relay_1"), ConstructionLedger.ACTIVE)
+	assert_eq(_sim.construction.get_state("bld_relay_3"), ConstructionLedger.ACTIVE)
+	assert_eq(_sim.construction.get_state("bld_relay_2"), "")
+
+
+func test_relays_extend_where_the_player_stays_warm() -> void:
+	_sim.ledger.produce(STORAGE, "wood", 30000)
+	for site_id: String in ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_2"]:
+		_complete(site_id)
+	var far_north: Node3D = _site("bld_relay_2")
+	_teleport(far_north.global_position + Vector3(6, 0, 0))
+	await wait_physics_frames(SIM_TICK_FRAMES)
+	assert_eq(_sim.survival.zone, Zone.HEATED)
+	assert_eq(_sim.heat.fuel_per_minute.get("wood", 0), 0, "geothermal covers shelter + relays")
+
+
+func test_storage_step_keeps_fuel_reserve_once_campfire_burns() -> void:
+	_complete("bld_campfire")
+	_sim.ledger.produce(STORAGE, "wood", 4000)
+	_sim.ledger.produce(PLAYER, "wood", 12000)
+	_place_at(_main.get_node("StorageDepot"))
+	await wait_physics_frames(ceili(1.5 * PHYSICS_HZ))
+	# The shelter (now open) needs 12 wood, but storage below the 10-wood reserve is topped up first.
+	assert_eq(_sim.ledger.get_amount(STORAGE, "wood"), Sim.balance.fuel_reserve_milli)
+	assert_eq(_sim.ledger.get_amount(PLAYER, "wood"), 12000 + 4000 - Sim.balance.fuel_reserve_milli, "nothing taken below the reserve")
+
+
+func test_hud_reports_campfire_out_of_fuel() -> void:
+	_complete("bld_campfire")
+	_complete("bld_shelter")
+	await wait_physics_frames(SIM_TICK_FRAMES)
+	var text: String = (_main.get_node("HUD").get_node("%HeatLabel") as Label).text
+	assert_string_contains(text, "Campfire out")
+	assert_string_contains(text, "Unheated: Basic Shelter")
+
+
+func _complete(site_id: String) -> void:
+	var def: BuildingDef = _sim.construction.get_def(site_id)
+	for resource_id: String in def.cost_milli:
+		var amount: int = _sim.construction.get_remaining(site_id, resource_id)
+		while amount > 0:
+			var chunk: int = mini(amount, Sim.balance.backpack_capacity_milli)
+			_sim.ledger.produce(PLAYER, resource_id, chunk)
+			_sim.construction.deliver(site_id, PLAYER, resource_id, chunk)
+			amount -= chunk
+
+
+func _site(site_id: String) -> Node3D:
+	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		if (node as ConstructionSite).site_id == site_id:
+			return node
+	return null
+
+
+func _place_at(target: Node3D) -> void:
+	var away: Vector3 = -target.global_position
+	away.y = 0.0
+	_teleport(target.global_position + away.normalized() * 1.5)
+
+
+func _teleport(pos: Vector3) -> void:
+	_player.global_position = Vector3(pos.x, 0.0, pos.z)
+	_player.reset_physics_interpolation()

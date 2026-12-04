@@ -96,3 +96,18 @@
 - Rendered frame checked: warning, seconds left, bars, frost vignette at the edges, death message, pack beacon, label and distance line.
 - Finding: in fixed normal weather on the placeholder map, warmth never forces the bot back to a fire; trips cost about 20-36% warmth. Recorded in ECONOMY.md; weather (Phase 6) and deep snow (5B) supply the pressure.
 - Needs manual verification: whether the cold warnings and vignette feel right, death pacing and message clarity, whether players find their pack, heartbeat/rumble on real hardware.
+
+## 2026-12-04 — Phase 5A: heat network and calculations
+
+**Pre-phase regression check:** 100/100 tests passed on `bd203cb`, clean tree.
+
+**Built**
+- Sim: `HeatNetwork` (lit sources, relay zones with breadth-first connection, consumer assignment, priority/depth zone allocation with parent chains, demand-following output with free heat first, integer fuel burn with remainder, fuel minutes left, change signal, save data). Ticks between resource nodes and survival.
+- Data: `HeatSourceDef` gains capacity and fuel; geothermal station and heat relay buildings; shelter heat demand and priority; relay upkeep and fuel reserve in `Balance`.
+- Game: plots register with the network; hot spring; geothermal and three relay plots; campfire flame/light only while lit; exposure reads the frost line; storage step keeps the fuel reserve; tutorial step for geothermal.
+- Presentation: heat panel (used/capacity/demand, wood per minute, minutes of fuel, campfire out, shortage, unheated buildings) and a debug frost-line outline (warm = heated zone, red = cut).
+
+**Verification**
+- Heat sim tests (18 + 1) ran and passed locally before local runs were paused.
+- At the user's request (local Godot windows interrupt their game), the remaining checks run in CI only: compile check, all scene tests (heat, updated survival), and the bot playthrough through geothermal and relays. See the CI run on branch `phase-5a`.
+- Not rendered: the heat panel and frost-line outline have not been looked at yet.

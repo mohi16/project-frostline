@@ -54,3 +54,9 @@ extends Resource
 @export var cache_pickup_range: float = 2.0
 ## Seconds between single-unit pickups from a dropped pack.
 @export var cache_seconds_per_unit: float = 0.08
+
+@export_group("Heat (spec 11)")
+## Relay upkeep in heat units per metre of heated radius (10 m relay = 0.5 heat).
+@export var relay_upkeep_per_metre: float = 0.05
+## Wood the storage step always leaves in storage as fuel, milli-units. Construction gets the rest.
+@export var fuel_reserve_milli: int = 10000

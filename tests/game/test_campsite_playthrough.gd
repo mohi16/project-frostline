@@ -12,7 +12,7 @@ const STEP: float = 1.0 / PHYSICS_HZ
 ## Stop this far inside a reach so standing still is never on the edge.
 const REACH_MARGIN: float = 0.5
 ## Generous upper bound: failing it means a softlock, not slow play.
-const PLAYTHROUGH_LIMIT_SECONDS: float = 600.0
+const PLAYTHROUGH_LIMIT_SECONDS: float = 1200.0
 const ROUND_TRIPS: int = 3
 ## Like a careful player: head back to a fire at this warmth, leave once warmed to WARM_ENOUGH.
 const COLD_THRESHOLD: float = 35.0
@@ -26,6 +26,7 @@ var _clock: float = 0.0
 var _start_frame: int = 0
 var _warming: bool = false
 var _warming_seconds: float = 0.0
+var _refueling: bool = false
 
 
 func before_each() -> void:
@@ -54,15 +55,15 @@ func test_new_game_to_finished_campsite() -> void:
 		var active: Array[String] = _sim.construction.get_active_sites()
 		if active.is_empty():
 			break
-		if not _warm_up_step():
+		if not _warm_up_step() and not _fuel_step():
 			_build_step(active[0])
 		await _tick()
-	var report: String = "first resource %.1fs, campfire %.1fs, shelter %.1fs, storage expansion %.1fs, %.1fs spent warming up, %d deaths" % [
+	var report: String = "first resource %.1fs, campfire %.1fs, shelter %.1fs, storage expansion %.1fs, geothermal %.1fs, all relays %.1fs, %.1fs spent warming up, %d deaths, %.1f wood burned as fuel" % [
 		first_resource, completed.get("bld_campfire", -1.0), completed.get("bld_shelter", -1.0), completed.get("bld_storage_expansion", -1.0),
-		_warming_seconds, _sim.survival.deaths]
+		completed.get("bld_geothermal", -1.0), _clock, _warming_seconds, _sim.survival.deaths, _fuel_burned() / 1000.0]
 	print("PLAYTHROUGH: ", report)
 	gut.p(report)
-	assert_eq(completed.size(), 3, "all campsite buildings complete (no softlock)")
+	assert_eq(completed.size(), 7, "campsite, geothermal and all relays complete (no softlock)")
 	assert_eq(_sim.survival.deaths, 0, "a careful player never freezes")
 	assert_between(first_resource, 0.0, 10.0, "first resource < 10 s")
 	assert_between(completed.get("bld_campfire", INF), 0.0, 60.0, "first construction < 1 min")
@@ -113,6 +114,34 @@ func _warm_up_step() -> bool:
 	return true
 
 
+## Keeps the campfire fuelled like a player reading the heat panel: once stored fuel falls below
+## half the reserve, fetch wood and unload it until the reserve is full. Returns true while doing so.
+func _fuel_step() -> bool:
+	var reserve: int = Sim.balance.fuel_reserve_milli
+	var stored: int = _sim.ledger.get_amount(STORAGE, "wood")
+	if not _sim.heat.is_fuel("wood") or _sim.construction.is_building_complete("geothermal_station"):
+		return false
+	if stored < reserve * 0.5:
+		_refueling = true
+	elif stored >= reserve:
+		_refueling = false
+	if not _refueling:
+		return false
+	if _sim.ledger.get_amount(PLAYER, "wood") >= reserve - _sim.ledger.get_amount(STORAGE, "wood") or _sim.ledger.get_free_capacity(PLAYER, "wood") == 0:
+		_pilot.call(&"go_to", _depot().global_position, Sim.balance.deposit_range - REACH_MARGIN, STEP)
+	else:
+		_gather_step("wood")
+	return true
+
+
+func _fuel_burned() -> int:
+	var construction_wood: int = 0
+	for site_id: String in ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_2", "bld_relay_3"]:
+		if _sim.construction.get_state(site_id) == ConstructionLedger.COMPLETE:
+			construction_wood += _sim.construction.get_def(site_id).cost_milli.get("wood", 0)
+	return _sim.ledger.total_consumed.get("wood", 0) - construction_wood
+
+
 func _build_step(site_id: String) -> void:
 	var def: BuildingDef = _sim.construction.get_def(site_id)
 	var lacking: String = ""
@@ -149,7 +178,7 @@ func _nearest_node(resource_id: String) -> GatherNode:
 
 
 func _finish_campsite_by_command() -> void:
-	for site_id: String in ["bld_campfire", "bld_shelter", "bld_storage_expansion"]:
+	for site_id: String in ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2"]:
 		var def: BuildingDef = _sim.construction.get_def(site_id)
 		for resource_id: String in def.cost_milli:
 			var amount: int = _sim.construction.get_remaining(site_id, resource_id)
