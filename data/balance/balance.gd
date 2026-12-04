@@ -1,6 +1,6 @@
 class_name Balance
 extends Resource
-## Global balance values. Read-only at runtime (spec 5.3, 16.2 rule 11).
+## Global balance values. Read-only at runtime (spec 5.3, 16.2 rule 11). Amounts in milli-units.
 
 ## Fixed simulation tick rate in Hz.
 @export var sim_tick_rate_hz: int = 10
@@ -10,3 +10,15 @@ extends Resource
 @export var player_acceleration: float = 40.0
 ## How quickly the player stops when input is released, metres per second squared.
 @export var player_deceleration: float = 50.0
+## Backpack limit across all resources.
+@export var backpack_capacity_milli: int = 12000
+## Central storage limit per resource. Key order is the HUD display order.
+@export var storage_capacity_milli: Dictionary[String, int] = {}
+## Stock in central storage at the start of a new game.
+@export var starting_storage_milli: Dictionary[String, int] = {}
+## Horizontal distance (centre to centre, metres) within which the player gathers from a node.
+@export var gather_range: float = 2.0
+## Horizontal distance (metres) from a storage point within which the player deposits.
+@export var deposit_range: float = 2.5
+## Seconds between single-unit deposits while at storage.
+@export var deposit_seconds_per_unit: float = 0.08

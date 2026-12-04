@@ -5,8 +5,8 @@ extends Node
 const MAX_TICKS_PER_FRAME: int = 10
 const BALANCE: Balance = preload("res://data/balance/default_balance.tres")
 
-var simulation: Simulation = Simulation.new()
 var balance: Balance = BALANCE
+var simulation: Simulation = Simulation.new(BALANCE)
 
 var _accumulator: float = 0.0
 
@@ -21,3 +21,9 @@ func _process(delta: float) -> void:
 		ticks += 1
 	if ticks == MAX_TICKS_PER_FRAME:
 		_accumulator = 0.0
+
+
+## Starts a fresh simulation (new game). Nodes connected to the old one must reconnect.
+func reset() -> void:
+	simulation = Simulation.new(balance)
+	_accumulator = 0.0
