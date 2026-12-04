@@ -21,6 +21,7 @@ var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _elapsed_ticks: int = 0
 var _state_ticks: int = 0
 var _state_ticks_left: int = 0
+var _suspended: Dictionary = {}
 
 
 func _init(balance: Balance) -> void:
@@ -56,9 +57,29 @@ func state_seconds_left() -> float:
 ## One fixed tick: counts down the current state and moves on when it is over.
 func tick() -> void:
 	_elapsed_ticks += 1
+	if not _suspended.is_empty():
+		return
 	_state_ticks_left -= 1
 	if _state_ticks_left <= 0:
 		_enter(_pick_next())
+
+
+## Temporarily replaces regular weather; its timer and RNG resume after the surge.
+## seconds_left is the event clock's countdown, so there is only one surge timer.
+func apply_cold_surge(active: bool, seconds_left: float) -> void:
+	if active:
+		if _suspended.is_empty():
+			_suspended = {"state": state.id, "ticks": _state_ticks, "left": _state_ticks_left}
+			state = _states["cold_surge"]
+			_state_ticks = roundi(state.min_seconds * _hz)
+			weather_changed.emit(state.id)
+		_state_ticks_left = roundi(seconds_left * _hz)
+	elif not _suspended.is_empty():
+		state = _states[_suspended["state"]]
+		_state_ticks = int(_suspended["ticks"])
+		_state_ticks_left = int(_suspended["left"])
+		_suspended.clear()
+		weather_changed.emit(state.id)
 
 
 func to_save_data() -> Dictionary:
@@ -67,6 +88,7 @@ func to_save_data() -> Dictionary:
 		"elapsed_ticks": _elapsed_ticks,
 		"state_ticks": _state_ticks,
 		"state_ticks_left": _state_ticks_left,
+		"suspended": _suspended.duplicate(true),
 		# 64-bit values as strings: JSON numbers are exact only up to 2^53 (spec 5.3).
 		"rng_seed": str(_rng.seed),
 		"rng_state": str(_rng.state),
@@ -79,6 +101,7 @@ func load_save_data(data: Dictionary) -> void:
 	_elapsed_ticks = int(data.get("elapsed_ticks", _elapsed_ticks))
 	_state_ticks = int(data.get("state_ticks", _state_ticks))
 	_state_ticks_left = int(data.get("state_ticks_left", _state_ticks_left))
+	_suspended = data.get("suspended", {}).duplicate(true)
 	_rng.seed = str(data.get("rng_seed", str(_rng.seed))).to_int()
 	_rng.state = str(data.get("rng_state", str(_rng.state))).to_int()
 

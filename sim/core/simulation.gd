@@ -16,6 +16,7 @@ var survival: PlayerSurvival
 var heat: HeatNetwork
 var discoveries: ThawDiscoveries = ThawDiscoveries.new()
 var weather: Weather
+var cold_surge: ColdSurge
 
 var _balance: Balance
 
@@ -26,6 +27,7 @@ func _init(balance: Balance) -> void:
 	survival = PlayerSurvival.new(balance, ledger)
 	heat = HeatNetwork.new(balance, ledger, construction)
 	weather = Weather.new(balance)
+	cold_surge = ColdSurge.new(balance)
 	_apply_weather()
 	ledger.add_inventory(PLAYER_INVENTORY, {}, balance.backpack_capacity_milli)
 	ledger.add_inventory(STORAGE, balance.storage_capacity_milli, ResourceLedger.NO_LIMIT, balance.starting_storage_milli)
@@ -35,10 +37,13 @@ func _init(balance: Balance) -> void:
 ## Advances the simulation by exactly one fixed tick.
 func tick() -> void:
 	tick_count += 1
+	cold_surge.tick()
+	weather.apply_cold_surge(cold_surge.active, cold_surge.seconds_left())
 	weather.tick()
 	_apply_weather()
 	resource_nodes.tick()
 	heat.tick()
+	cold_surge.observe_heat(heat)
 	discoveries.tick(heat)
 	survival.tick()
 	ticked.emit(tick_count)
@@ -54,6 +59,7 @@ func to_save_data() -> Dictionary:
 		"heat": heat.to_save_data(),
 		"discoveries": discoveries.to_save_data(),
 		"weather": weather.to_save_data(),
+		"cold_surge": cold_surge.to_save_data(),
 	}
 
 
@@ -67,6 +73,7 @@ func load_save_data(data: Dictionary) -> void:
 	heat.load_save_data(data.get("heat", {}))
 	discoveries.load_save_data(data.get("discoveries", {}))
 	weather.load_save_data(data.get("weather", {}))
+	cold_surge.load_save_data(data.get("cold_surge", {}))
 	_apply_weather()
 
 
@@ -78,6 +85,13 @@ func movement_multiplier(point: Vector2) -> float:
 	if discoveries.is_on_revealed_road(point, _balance.road_width):
 		return _balance.path_speed_multiplier
 	return _balance.thawed_speed_multiplier
+
+
+## Wood kept for fuel instead of handed out for construction, in milli-units.
+func fuel_reserve_milli(resource_id: String) -> int:
+	if not heat.is_fuel(resource_id):
+		return 0
+	return _balance.surge_fuel_reserve_milli if cold_surge.warning or cold_surge.active else _balance.fuel_reserve_milli
 
 
 # The one place weather reaches gameplay (spec 10): player exposure and settlement heat demand.

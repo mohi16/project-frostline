@@ -197,7 +197,7 @@ func _storage_one(execute: bool) -> bool:
 
 ## Milli-units of a resource the storage step leaves in storage as fuel (0 if nothing burns it).
 func _fuel_reserve(resource_id: String) -> int:
-	return Sim.balance.fuel_reserve_milli if Sim.simulation.heat.is_fuel(resource_id) else 0
+	return Sim.simulation.fuel_reserve_milli(resource_id)
 
 
 ## First resource (sorted) the site still needs and the player carries, or "".

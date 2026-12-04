@@ -65,6 +65,14 @@ extends Resource
 @export var starting_weather: WeatherDef
 ## Seed of the weather sequence for a new game.
 @export var weather_seed: int = 7
+@export var cold_surge_weather: WeatherDef
+@export var first_cold_surge_seconds: float = 600.0
+@export var cold_surge_warning_seconds: float = 180.0
+## shortcut: fixed recurrence until progression milestones exist in Phase 8.
+@export var cold_surge_interval_seconds: float = 1200.0
+@export var chilled_seconds: float = 120.0
+@export var chilled_productivity_multiplier: float = 0.5
+@export var surge_fuel_reserve_milli: int = 30000
 
 @export_group("Frost line (spec 2.1)")
 ## Seconds for a newly heated zone to thaw from frozen to fully thawed.

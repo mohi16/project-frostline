@@ -49,6 +49,7 @@ const OBJECTIVES: Dictionary[String, String] = {
 @onready var _vignette: ShaderMaterial = (%FrostVignette as ColorRect).material
 @onready var _heat_label: Label = %HeatLabel
 @onready var _toast_label: Label = %ToastLabel
+@onready var _surge_label: Label = %SurgeLabel
 
 var _death_message_until_msec: int = 0
 var _toast_until_msec: int = 0
@@ -70,6 +71,7 @@ func _process(_delta: float) -> void:
 	_refresh_blocked()
 	_refresh_survival()
 	_refresh_heat()
+	_refresh_surge()
 	var wave: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * PULSE_SPEED)
 	_status_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
 	_warning_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
@@ -148,6 +150,35 @@ func _refresh_heat() -> void:
 		warn = true
 	_heat_label.text = "\n".join(lines)
 	_heat_label.self_modulate = DANGER_COLOR if warn else NORMAL_COLOR
+
+
+func _refresh_surge() -> void:
+	var surge: ColdSurge = Sim.simulation.cold_surge
+	_surge_label.self_modulate = NORMAL_COLOR
+	if surge.active:
+		_surge_label.text = "COLD SURGE - %s left\nStay near heat. Keep wood in storage." % _clock_text(surge.seconds_left())
+		_surge_label.self_modulate = DANGER_COLOR
+	elif surge.warning:
+		var fuel: int = floori(Sim.balance.surge_fuel_reserve_milli / float(ResourceLedger.MILLI_PER_UNIT))
+		_surge_label.text = "COLD SURGE in %s - heat demand doubles\nStore %d wood. Expanding? Build the reserve campfires." % [_clock_text(surge.seconds_until_start()), fuel]
+		_surge_label.self_modulate = FULL_COLOR
+	elif surge.completed_count > 0:
+		if surge.affected_buildings.is_empty():
+			_surge_label.text = "Cold Surge survived - the frost line held."
+		else:
+			_surge_label.text = "Surge over: %d buildings froze. Add heat / fuel to thaw." % surge.affected_buildings.size()
+			if surge.chilled_seconds_left() > 0.0:
+				_surge_label.text += "\nSettlement chilled - %s to recover" % _clock_text(surge.chilled_seconds_left())
+	else:
+		_surge_label.text = ""
+	_surge_label.visible = not _surge_label.text.is_empty()
+
+
+func _clock_text(seconds: float) -> String:
+	var whole: int = ceili(seconds)
+	@warning_ignore("integer_division") # display whole minutes and remaining seconds
+	var minutes: int = whole / 60
+	return "%d:%02d" % [minutes, whole % 60]
 
 
 func _on_revealed(discovery_id: String) -> void:

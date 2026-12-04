@@ -14,6 +14,7 @@ const REACH_MARGIN: float = 0.5
 ## Generous upper bound: failing it means a softlock, not slow play.
 const PLAYTHROUGH_LIMIT_SECONDS: float = 1200.0
 const ROUND_TRIPS: int = 3
+const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_reserve_fire_north", "bld_reserve_fire_south", "bld_outpost_north", "bld_outpost_south"]
 ## Like a careful player: head back to a fire at this warmth, leave once warmed to WARM_ENOUGH.
 const COLD_THRESHOLD: float = 35.0
 const WARM_ENOUGH: float = 95.0
@@ -63,7 +64,7 @@ func test_new_game_to_finished_campsite() -> void:
 		completed.get("bld_geothermal", -1.0), _clock, _warming_seconds, _sim.survival.deaths, _fuel_burned() / 1000.0]
 	print("PLAYTHROUGH: ", report)
 	gut.p(report)
-	assert_eq(completed.size(), 7, "campsite, geothermal and all relays complete (no softlock)")
+	assert_eq(completed.size(), SITES.size(), "campsite, relays, outposts and reserve fires complete (no softlock)")
 	assert_eq(_sim.survival.deaths, 0, "a careful player never freezes")
 	assert_between(first_resource, 0.0, 10.0, "first resource < 10 s")
 	assert_between(completed.get("bld_campfire", INF), 0.0, 60.0, "first construction < 1 min")
@@ -117,9 +118,9 @@ func _warm_up_step() -> bool:
 ## Keeps the campfire fuelled like a player reading the heat panel: once stored fuel falls below
 ## half the reserve, fetch wood and unload it until the reserve is full. Returns true while doing so.
 func _fuel_step() -> bool:
-	var reserve: int = Sim.balance.fuel_reserve_milli
+	var reserve: int = _sim.fuel_reserve_milli("wood")
 	var stored: int = _sim.ledger.get_amount(STORAGE, "wood")
-	if not _sim.heat.is_fuel("wood") or _sim.construction.is_building_complete("geothermal_station"):
+	if not _sim.heat.is_fuel("wood"):
 		return false
 	if stored < reserve * 0.5:
 		_refueling = true
@@ -136,7 +137,7 @@ func _fuel_step() -> bool:
 
 func _fuel_burned() -> int:
 	var construction_wood: int = 0
-	for site_id: String in ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_2", "bld_relay_3"]:
+	for site_id: String in SITES:
 		if _sim.construction.get_state(site_id) == ConstructionLedger.COMPLETE:
 			construction_wood += _sim.construction.get_def(site_id).cost_milli.get("wood", 0)
 	return _sim.ledger.total_consumed.get("wood", 0) - construction_wood
@@ -178,7 +179,7 @@ func _nearest_node(resource_id: String) -> GatherNode:
 
 
 func _finish_campsite_by_command() -> void:
-	for site_id: String in ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2"]:
+	for site_id: String in SITES:
 		var def: BuildingDef = _sim.construction.get_def(site_id)
 		for resource_id: String in def.cost_milli:
 			var amount: int = _sim.construction.get_remaining(site_id, resource_id)
