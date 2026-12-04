@@ -1,20 +1,30 @@
 extends Node
-## Game feel (spec Phase 2): sounds, swings, camera punch and rumble in reaction to
-## simulation events and gathering hits. Never changes game state.
+## Game feel: sounds, swings, camera punch, rumble and bursts in reaction to simulation events
+## and interaction hits. Never changes game state.
 
 const PLAYER: String = Simulation.PLAYER_INVENTORY
-const VOICES: int = 8
+const STORAGE: String = Simulation.STORAGE
+const VOICES: int = 10
 const SWING_ANGLE: float = -0.35
 const SWING_SECONDS: float = 0.16
 const DEPOSIT_PUNCH: float = 0.012
-const DEPOSIT_PITCH_STEP: float = 0.04
-const DEPOSIT_PITCH_MAX: float = 1.6
-## A pause longer than this restarts the rising deposit pitch.
-const DEPOSIT_STREAK_SECONDS: float = 0.5
+const DELIVER_PUNCH: float = 0.018
+const COMPLETE_PUNCH: float = 0.06
+const PITCH_STEP: float = 0.04
+const PITCH_MAX: float = 1.6
+## A pause longer than this restarts the rising pitch of a deposit/delivery streak.
+const STREAK_SECONDS: float = 0.5
 const RUMBLE_WEAK: float = 0.25
 const RUMBLE_SECONDS: float = 0.06
+const COMPLETE_RUMBLE_STRONG: float = 0.6
+const COMPLETE_RUMBLE_SECONDS: float = 0.3
 const DEPOT_SQUASH: Vector3 = Vector3(1.06, 0.92, 1.06)
 const DEPOT_SQUASH_SECONDS: float = 0.12
+const BURST_AMOUNT: int = 48
+const BURST_LIFETIME: float = 0.9
+const BURST_SPEED: float = 5.0
+const BURST_HEIGHT: float = 1.0
+const BURST_COLOR: Color = Color(1.0, 0.7, 0.3)
 const DEPOSIT_GROUP: StringName = &"deposit_points"
 
 @export var player: Node3D
@@ -27,12 +37,16 @@ var _hit_sounds: Dictionary[String, AudioStreamWAV] = {
 }
 var _pickup_sound: AudioStreamWAV = PlaceholderSfx.make(520.0, 1040.0, 0.09, 0.0, 4.0)
 var _deposit_sound: AudioStreamWAV = PlaceholderSfx.make(660.0, 880.0, 0.07, 0.0, 5.0)
+var _deliver_sound: AudioStreamWAV = PlaceholderSfx.make(220.0, 160.0, 0.1, 0.35, 6.0)
+var _complete_sound: AudioStreamWAV = PlaceholderSfx.make(523.0, 1047.0, 0.45, 0.0, 3.0)
+var _cancel_sound: AudioStreamWAV = PlaceholderSfx.make(600.0, 200.0, 0.3, 0.1, 3.0)
+var _open_sound: AudioStreamWAV = PlaceholderSfx.make(400.0, 600.0, 0.2, 0.0, 4.0)
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
-var _deposit_streak: int = 0
-var _last_deposit_time: float = -INF
+var _streak: int = 0
+var _last_streak_msec: int = -1000000
 
-@onready var _gathering: GatheringComponent = player.get_node("GatheringComponent")
+@onready var _interaction: InteractionComponent = player.get_node("InteractionComponent")
 @onready var _body: Node3D = player.get_node("Body")
 
 
@@ -44,15 +58,17 @@ func _ready() -> void:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	ledger.produced.connect(_on_produced)
 	ledger.transferred.connect(_on_transferred)
-	_gathering.hit.connect(_on_hit)
+	var construction: ConstructionLedger = Sim.simulation.construction
+	construction.site_completed.connect(_on_site_completed)
+	construction.site_cancelled.connect(_on_site_cancelled)
+	construction.site_started.connect(_on_site_started)
+	_interaction.hit.connect(_on_hit)
 
 
 func _on_hit(target: GatherNode) -> void:
 	_play(_hit_sounds.get(target.def.resource_id, _pickup_sound), randf_range(0.9, 1.1))
 	target.shake()
-	var tween: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
-	tween.tween_property(_body, "rotation:x", SWING_ANGLE, SWING_SECONDS * 0.4)
-	tween.tween_property(_body, "rotation:x", 0.0, SWING_SECONDS * 0.6)
+	_swing()
 
 
 func _on_produced(inventory_id: String, _resource_id: String, _amount: int) -> void:
@@ -61,16 +77,76 @@ func _on_produced(inventory_id: String, _resource_id: String, _amount: int) -> v
 
 
 func _on_transferred(from_id: String, to_id: String, _resource_id: String, _amount: int) -> void:
-	if from_id != PLAYER or to_id != Simulation.STORAGE:
-		return
-	var now: float = Time.get_ticks_msec() / 1000.0
-	_deposit_streak = _deposit_streak + 1 if now - _last_deposit_time < DEPOSIT_STREAK_SECONDS else 0
-	_last_deposit_time = now
-	_play(_deposit_sound, minf(1.0 + _deposit_streak * DEPOSIT_PITCH_STEP, DEPOSIT_PITCH_MAX))
-	camera.punch(DEPOSIT_PUNCH)
+	if from_id == STORAGE and to_id == PLAYER:
+		_play(_pickup_sound, _streak_pitch())
+	elif from_id == PLAYER and to_id == STORAGE:
+		_play(_deposit_sound, _streak_pitch())
+		_impact(DEPOSIT_PUNCH, RUMBLE_WEAK, 0.0, RUMBLE_SECONDS)
+		_squash_depot()
+	elif from_id == PLAYER:
+		_play(_deliver_sound, _streak_pitch())
+		_impact(DELIVER_PUNCH, RUMBLE_WEAK, 0.0, RUMBLE_SECONDS)
+		_swing()
+
+
+func _on_site_completed(site_id: String) -> void:
+	_play(_complete_sound, 1.0)
+	_impact(COMPLETE_PUNCH, RUMBLE_WEAK, COMPLETE_RUMBLE_STRONG, COMPLETE_RUMBLE_SECONDS)
+	var site: Node3D = _site(site_id)
+	if site != null:
+		_burst(site.global_position + Vector3.UP * BURST_HEIGHT)
+
+
+func _on_site_cancelled(_site_id: String) -> void:
+	_play(_cancel_sound, 1.0)
+
+
+func _on_site_started(_site_id: String) -> void:
+	_play(_open_sound, 1.0)
+
+
+func _impact(punch: float, weak: float, strong: float, seconds: float) -> void:
+	camera.punch(punch)
 	for device: int in Input.get_connected_joypads():
-		Input.start_joy_vibration(device, RUMBLE_WEAK, 0.0, RUMBLE_SECONDS)
-	_squash_depot()
+		Input.start_joy_vibration(device, weak, strong, seconds)
+
+
+func _swing() -> void:
+	var tween: Tween = create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tween.tween_property(_body, "rotation:x", SWING_ANGLE, SWING_SECONDS * 0.4)
+	tween.tween_property(_body, "rotation:x", 0.0, SWING_SECONDS * 0.6)
+
+
+func _streak_pitch() -> float:
+	var now: int = Time.get_ticks_msec()
+	_streak = _streak + 1 if now - _last_streak_msec < STREAK_SECONDS * 1000.0 else 0
+	_last_streak_msec = now
+	return minf(1.0 + _streak * PITCH_STEP, PITCH_MAX)
+
+
+func _burst(at: Vector3) -> void:
+	var particles: CPUParticles3D = CPUParticles3D.new()
+	var mesh: BoxMesh = BoxMesh.new()
+	mesh.size = Vector3.ONE * 0.12
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = BURST_COLOR
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mesh.material = material
+	particles.mesh = mesh
+	particles.amount = BURST_AMOUNT
+	particles.lifetime = BURST_LIFETIME
+	particles.one_shot = true
+	particles.explosiveness = 1.0
+	particles.direction = Vector3.UP
+	particles.spread = 60.0
+	particles.initial_velocity_min = BURST_SPEED * 0.5
+	particles.initial_velocity_max = BURST_SPEED
+	particles.scale_amount_min = 0.5
+	particles.scale_amount_max = 1.2
+	add_child(particles)
+	particles.global_position = at
+	particles.emitting = true
+	particles.finished.connect(particles.queue_free)
 
 
 func _squash_depot() -> void:
@@ -80,6 +156,13 @@ func _squash_depot() -> void:
 	var visual: Node3D = depots[0].get_node("Visual")
 	visual.scale = DEPOT_SQUASH
 	create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS).tween_property(visual, "scale", Vector3.ONE, DEPOT_SQUASH_SECONDS).set_trans(Tween.TRANS_BACK)
+
+
+func _site(site_id: String) -> Node3D:
+	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		if (node as ConstructionSite).site_id == site_id:
+			return node
+	return null
 
 
 func _play(stream: AudioStream, pitch: float) -> void:

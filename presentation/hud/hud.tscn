@@ -12,13 +12,19 @@ script = ExtResource("1")
 
 [node name="Margin" type="MarginContainer" parent="."]
 offset_right = 640.0
-offset_bottom = 200.0
+offset_bottom = 240.0
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_top = 20
 
 [node name="Rows" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 theme_override_constants/separation = 6
+
+[node name="ObjectiveLabel" type="Label" parent="Margin/Rows"]
+unique_name_in_owner = true
+modulate = Color(1, 0.85, 0.55, 1)
+layout_mode = 2
+label_settings = SubResource("text")
 
 [node name="StorageLabel" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
@@ -36,6 +42,12 @@ custom_minimum_size = Vector2(260, 14)
 layout_mode = 2
 size_flags_horizontal = 0
 show_percentage = false
+
+[node name="BlockedLabel" type="Label" parent="Margin/Rows"]
+unique_name_in_owner = true
+self_modulate = Color(1, 0.35, 0.3, 1)
+layout_mode = 2
+label_settings = SubResource("text")
 
 [node name="StatusLabel" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true

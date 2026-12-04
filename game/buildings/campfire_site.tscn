@@ -1,0 +1,119 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://game/buildings/construction_site.gd" id="1"]
+[ext_resource type="Resource" path="res://data/buildings/campfire.tres" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="mat_plot"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.6, 0.2, 0.35)
+
+[sub_resource type="CylinderMesh" id="mesh_0"]
+material = SubResource("mat_plot")
+top_radius = 1.3
+bottom_radius = 1.3
+height = 0.03
+radial_segments = 24
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_wood"]
+albedo_color = Color(0.55, 0.36, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+material = SubResource("mat_wood")
+size = Vector3(1.1, 0.16, 0.18)
+
+[sub_resource type="StandardMaterial3D" id="mat_stone"]
+albedo_color = Color(0.5, 0.53, 0.57, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="mesh_2"]
+material = SubResource("mat_stone")
+top_radius = 0.6
+bottom_radius = 0.65
+height = 0.06
+radial_segments = 10
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_dark_wood"]
+albedo_color = Color(0.38, 0.25, 0.15, 1)
+roughness = 1.0
+
+[sub_resource type="CylinderMesh" id="mesh_3"]
+material = SubResource("mat_dark_wood")
+top_radius = 0.04
+bottom_radius = 0.5
+height = 0.9
+radial_segments = 5
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_fire"]
+albedo_color = Color(1, 0.55, 0.12, 1)
+emission_enabled = true
+emission = Color(1, 0.45, 0.08, 1)
+emission_energy_multiplier = 2.5
+shading_mode = 0
+
+[sub_resource type="CylinderMesh" id="mesh_4"]
+material = SubResource("mat_fire")
+top_radius = 0.0
+bottom_radius = 0.32
+height = 0.8
+radial_segments = 6
+rings = 1
+
+[node name="CampfireSite" type="Node3D"]
+script = ExtResource("1")
+def = ExtResource("2")
+
+[node name="Plot" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("mesh_0")
+
+[node name="Stages" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Base" type="Node3D" parent="Stages"]
+
+[node name="LogA" type="MeshInstance3D" parent="Stages/Base"]
+transform = Transform3D(0.8253, 0, 0.5646, 0, 1, 0, -0.5646, 0, 0.8253, 0, 0.08, 0)
+mesh = SubResource("mesh_1")
+
+[node name="LogB" type="MeshInstance3D" parent="Stages/Base"]
+transform = Transform3D(0.8253, 0, -0.5646, 0, 1, 0, 0.5646, 0, 0.8253, 0, 0.08, 0)
+mesh = SubResource("mesh_1")
+
+[node name="Ring" type="MeshInstance3D" parent="Stages/Base"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.03, 0)
+mesh = SubResource("mesh_2")
+
+[node name="Teepee" type="Node3D" parent="Stages"]
+
+[node name="Logs" type="MeshInstance3D" parent="Stages/Teepee"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.5, 0)
+mesh = SubResource("mesh_3")
+
+[node name="Fire" type="Node3D" parent="Stages"]
+
+[node name="Flame" type="MeshInstance3D" parent="Stages/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.55, 0)
+mesh = SubResource("mesh_4")
+
+[node name="Light" type="OmniLight3D" parent="Stages/Fire"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1.2, 0)
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 2.0
+omni_range = 7.0
+
+[node name="Label" type="Label3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 2.2, 0)
+pixel_size = 0.0085
+billboard = 1
+no_depth_test = true
+font_size = 40
+outline_size = 12
+modulate = Color(1, 0.95, 0.85, 1)
+outline_modulate = Color(0.05, 0.08, 0.12, 1)

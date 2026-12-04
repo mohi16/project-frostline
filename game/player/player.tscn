@@ -1,7 +1,7 @@
 [gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://game/player/player.gd" id="1"]
-[ext_resource type="Script" path="res://game/player/gathering_component.gd" id="2"]
+[ext_resource type="Script" path="res://game/player/interaction_component.gd" id="2"]
 [ext_resource type="Script" path="res://presentation/vfx/backpack_stack.gd" id="3"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
@@ -42,7 +42,7 @@ mesh = SubResource("body_mesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0.5)
 mesh = SubResource("pack_mesh")
 
-[node name="GatheringComponent" type="Node" parent="."]
+[node name="InteractionComponent" type="Node" parent="." groups=["player_interaction"]]
 script = ExtResource("2")
 
 [node name="BackpackStack" type="Node3D" parent="."]

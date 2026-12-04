@@ -59,26 +59,56 @@ func test_full_backpack_stops_gathering() -> void:
 	assert_eq(tree.get_remaining(), tree.def.capacity_milli)
 
 
-func test_deposit_moves_backpack_into_storage() -> void:
+func test_deposit_moves_unneeded_resources_into_storage() -> void:
 	_teleport(IDLE_SPOT)
-	_ledger.produce(PLAYER, "wood", 4000)
 	_ledger.produce(PLAYER, "stone", 2000)
+	_ledger.produce(PLAYER, "food", 2000)
 	_place_beside(_depot())
-	await wait_physics_frames(_frames(Sim.balance.deposit_seconds_per_unit * 6 + 0.2))
+	await wait_physics_frames(_frames(Sim.balance.deposit_seconds_per_unit * 4 + 0.2))
 	assert_eq(_ledger.get_inventory_total(PLAYER), 0)
-	assert_eq(_ledger.get_amount(STORAGE, "wood"), 4000)
 	assert_eq(_ledger.get_amount(STORAGE, "stone"), 2000)
+	assert_eq(_ledger.get_amount(STORAGE, "food"), 22000)
+
+
+func test_deposit_keeps_what_construction_still_needs() -> void:
+	_teleport(IDLE_SPOT)
+	_ledger.produce(PLAYER, "wood", 12000)
+	_place_beside(_depot())
+	await wait_physics_frames(_frames(1.0))
+	assert_eq(_ledger.get_amount(PLAYER, "wood"), 8000, "campfire still needs 8 wood")
+	assert_eq(_ledger.get_amount(STORAGE, "wood"), 4000)
+
+
+func test_storage_hands_out_what_construction_needs() -> void:
+	_teleport(IDLE_SPOT)
+	_ledger.produce(STORAGE, "wood", 20000)
+	_place_beside(_depot())
+	await wait_physics_frames(_frames(1.5))
+	assert_eq(_ledger.get_amount(PLAYER, "wood"), 8000)
+	assert_eq(_ledger.get_amount(STORAGE, "wood"), 12000)
 
 
 func test_full_storage_keeps_items_in_backpack() -> void:
 	_teleport(IDLE_SPOT)
-	var wood_cap: int = _ledger.get_capacity(STORAGE, "wood")
-	_ledger.produce(STORAGE, "wood", wood_cap)
-	_ledger.produce(PLAYER, "wood", 2000)
+	var stone_cap: int = _ledger.get_capacity(STORAGE, "stone")
+	_ledger.produce(STORAGE, "stone", stone_cap)
+	_ledger.produce(PLAYER, "stone", 2000)
 	_place_beside(_depot())
 	await wait_physics_frames(_frames(1.0))
-	assert_eq(_ledger.get_amount(PLAYER, "wood"), 2000)
-	assert_eq(_ledger.get_amount(STORAGE, "wood"), wood_cap)
+	assert_eq(_ledger.get_amount(PLAYER, "stone"), 2000)
+	assert_eq(_ledger.get_amount(STORAGE, "stone"), stone_cap)
+
+
+func test_never_gathers_what_has_nowhere_to_go() -> void:
+	var food_cap: int = _ledger.get_capacity(STORAGE, "food")
+	_ledger.produce(STORAGE, "food", food_cap - _ledger.get_amount(STORAGE, "food") - 1000)
+	var bush: GatherNode = _node_of("food")
+	_place_beside(bush)
+	await wait_physics_frames(_frames(bush.def.cycle_seconds * 3.0))
+	assert_eq(_ledger.get_amount(PLAYER, "food"), 1000, "only the one unit storage can still take")
+	var interaction: InteractionComponent = _player.get_node("InteractionComponent")
+	assert_eq(interaction.blocked_resource, "food")
+	assert_lt(_ledger.get_inventory_total(PLAYER), Sim.balance.backpack_capacity_milli, "backpack never fills with stuck food")
 
 
 func test_backpack_stack_shows_one_block_per_unit() -> void:
