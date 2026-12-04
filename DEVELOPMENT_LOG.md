@@ -28,3 +28,27 @@
 
 - `.github/workflows/ci.yml`: Ubuntu, Godot 4.7.2 Linux binary verified against the pinned SHA512 from the official `SHA512-SUMS.txt`, cached; import, compile check, GUT tests. Actions pinned to commit SHAs, `permissions: contents: read`, no secrets used.
 - **LFS in CI:** checkout uses `lfs: true`. The only LFS files are GUT's fonts/icons; pointer files would break the headless import.
+
+## 2026-12-04 — Phase 2: resource gathering and core feel
+
+**Built**
+- `sim/economy/resource_ledger.gd`: central ledger, integer milli-units, explicit accepted/rejected results (`TransactionResult`), signals `changed` / `produced` / `transferred`, save data.
+- `sim/economy/resource_nodes.gd`: trees, rocks and forage bushes as sim data; gathering, exact integer regrowth, sorted-id tick order, save data.
+- `data/gather_nodes/*.tres`: node definitions. `Balance` gained backpack, storage, reach and deposit values.
+- Game: `GatherNode` (tree/rock/bush scenes; visual shrinks as it empties), storage depot at the campsite, `GatheringComponent` on the player (automatic proximity gathering in swings, interrupted by leaving reach, automatic one-unit-at-a-time deposit).
+- World: guaranteed trees/rocks/bushes near the campsite plus 15 scattered bushes; ids from spawn order.
+- Presentation: backpack block stack (drop-in pop with squash, blocks fly in an arc to storage), HUD (storage, backpack bar, pulsing "Backpack full" / "Storage full" messages), procedural placeholder sounds, swing animation, node shake, camera punch and gamepad rumble on deposit.
+- `Sim.reset()` starts a fresh simulation (used by tests; later by "new game").
+
+**Decisions**
+- Node definitions in `data/gather_nodes/` (not in the spec's folder list): they are neither resources nor buildings.
+- Node contents are not stock; gathering is production. Regrowth is capped at node capacity (a node limit, not a ledger clamp).
+- Gather cooldown runs on physics frames in the game layer; the sim only receives the completed-cycle command. The headless sim (Phase 7) models gathering time directly.
+- Sounds are generated in code, so there are no audio files or licences yet.
+- Camera view size 22 → 16 m so props and the backpack stack read clearly.
+- `node_changed` fires only on whole-unit changes, so 100 nodes regrowing cost almost nothing.
+
+**Verification**
+- 37/37 tests pass headless, including conservation over 2000 random commands, partial accept/reject, regrowth exactness, JSON round trips, and scene-level gather/interrupt/full-backpack/deposit/full-storage tests.
+- A real windowed frame (Mobile renderer, 1280×800) was rendered and checked: HUD readable, stack visible, warning shown.
+- Not verified by hand: how it feels to play, sound mix, gamepad rumble on real hardware.

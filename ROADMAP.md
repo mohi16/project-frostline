@@ -4,9 +4,9 @@ Phases from spec section 18. Each phase stops for approval before the next.
 
 | Phase | Name | Status |
 |---|---|---|
-| 1 | Technical foundation | Done, awaiting approval |
-| 1B | CI | Done, awaiting approval |
-| 2 | Resource gathering and core feel | Not started |
+| 1 | Technical foundation | Done |
+| 1B | CI | Done |
+| 2 | Resource gathering and core feel | Done, awaiting approval |
 | 3 | Construction and first steps | Not started |
 | 4 | Personal survival | Not started |
 | 5A | Heat network and calculations | Not started |

@@ -16,7 +16,7 @@ Install tools per [docs/SETUP.md](docs/SETUP.md), then:
 
 Open the project in the Godot 4.7.2 editor and press F5 to play.
 
-Controls: WASD / arrow keys or gamepad left stick.
+Controls: WASD / arrow keys or gamepad left stick. Walk up to trees, rocks or berry bushes to gather automatically; walk to the storage depot (orange flag) to unload.
 
 ## Docs
 
