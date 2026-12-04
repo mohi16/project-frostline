@@ -74,7 +74,7 @@ Values from spec 9, all in `data/balance/default_balance.tres`. The weather mult
 
 - `demand = (connected building needs + relay upkeep) x weather demand multiplier` (Phase 6A). Buildings outside the frost line are unheated and not counted.
 - Overlapping zones (checked in 6A, tested): a building's demand is counted once (it belongs to one zone), every relay pays its full upkeep even where it overlaps another zone, and each source keeps exactly its own capacity. Overlap never adds demand or capacity.
-- Open design question: a lit campfire with nothing to heat holds its 8 m zone while burning no wood, so that area is free territory. Relays are never free. Raised for the 6B decision.
+- A lit campfire with nothing to heat holds its 8 m zone while burning no wood. Phase 6B retains this demand-based fuel rule (spec 11), with no idle burn. Relays always pay upkeep. Additional campfires also cost construction materials and only light while storage has fuel.
 - Sources follow demand: free heat (geothermal) first, then fuel sources up to capacity. So a 3-heat camp burns 4.5 wood/min and a camp with geothermal burns none (both tested).
 - Fuel burn is integer milli-units per tick with the remainder carried: 1 heat for 1 minute burns exactly 1500 milli-wood (tested).
 - **Shortage rule:** zones are heated whole, in order of priority (residential 0, food 1, production 2, zones without buildings last), then depth (inner first), then id. A zone also needs every zone between it and its source. What does not fit stays unheated, so empty outer relay zones go first and shelters last.
@@ -98,11 +98,22 @@ Values from spec 9, all in `data/balance/default_balance.tres`. The weather mult
 | Snowfall (start) | 1.0x | 1.0x | 90-180 s | Clear, Heavy snow | - |
 | Heavy snow | 1.5x | 1.2x | 60-120 s | Snowfall, Blizzard | 5:00 |
 | Blizzard | 2.5x | 1.5x | 45-90 s | Heavy snow | 15:00 |
-| Cold Surge | 4.5x | 2.0x | 180 s | (never random; scheduled in 6B) | - |
+| Cold Surge | 4.5x | 2.0x | 180 s | Interrupted regular weather resumes | Scheduled at 10:00 |
 
 - Warmth-loss multipliers are the spec 9 table; heat-demand multipliers for regular weather are not in the spec and are initial test values (Cold Surge 2.0 is from spec 10).
 - Durations are whole ticks rolled between the bounds; a state lasts exactly that long.
 - Weather reaches gameplay in one place only, `Simulation._apply_weather()`, which copies the current multipliers into player survival and the heat network every tick. Nothing else multiplies by weather, so effects cannot double. Recovery near fires (+8/s) is not affected by weather.
+
+## Cold Surge preparation and recovery (Phase 6B)
+
+- `ColdSurge` advances only on sim ticks: first warning at 420 s, arrival at 600 s, end at 780 s. Later arrivals are 1200 s apart until progression can set intervals. The weather definition supplies duration and multipliers; balance supplies warning, arrival, recurrence and chilled values.
+- During warning and event, the storage step deposits fuel up to **30 wood** and only withdraws construction wood above that reserve. Backpack deliveries still work directly. The ordinary **10-wood** reserve returns after the event.
+- Two reserve campfires (8 wood each) open after storage expansion. North and south outpost shelters (12 wood + 4 stone each) open after their relay. The fully expanded map needs **4.5 heat normally / 9 during the surge**. Campfire + geothermal provide 8 capacity; both reserve fires raise it to 12. Geothermal remains free and supplies output first.
+- The warning recommends fuel and reserve fires for expansion. Actual demand and capacity stay visible in the heat panel. A small settlement with geothermal can already withstand the event; Phase 7 owns the pressure/pacing calibration.
+- Actual frozen consumers and zones that lose thawed ground are recorded once each during the surge. After a surge that froze consumers, settlement recovery productivity is **0.5 for exactly 120 s**. This hook applies to future workers in Phase 8, not the player. A prepared settlement incurs no chilled penalty; losing empty territory alone also incurs none. The last affected-building/zone count stays visible with instructions to add heat/fuel; normal heat and gradual thaw restore buildings automatically.
+- No resources or buildings are deleted by the event. Ordinary exposure/death rules still apply to a player who stays outside; the fuel-free campsite stove and shelters remain emergency refuge. Survivor retreat and survivor safety are implemented with population in Phase 8; equipment repair waits for Phase 12.
+- Tests cover a 3-heat representative settlement and the actual expanded map, including preparation, shortage/refreeze, refuelling, automatic thaw, resource conservation and saves made during warning, surge and chilled recovery. Human preparation speed remains a Phase 7 playtest check.
+- CI movement bot: from an already expanded camp with zero stored wood at the warning, manual gathering, carrying and delivery stockpiled 30 wood and completed both reserve fires in **98.0 s**, with **zero deaths** (180 s available). This is an efficient bot, not a human pacing result.
 
 ## Measured manual rates (Phase 3, bot with real movement input)
 
