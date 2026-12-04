@@ -8,3 +8,7 @@ extends Resource
 @export var cost_milli: Dictionary[String, int] = {}
 ## Extra central storage capacity per resource once complete.
 @export var storage_bonus_milli: Dictionary[String, int] = {}
+## Heat the finished building gives off, or null.
+@export var heat_source: HeatSourceDef
+## Radius (metres) of the sheltered interior once complete; 0 = not a shelter.
+@export var shelter_radius: float = 0.0

@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="Balance" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="Balance" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://data/balance/balance.gd" id="1"]
+[ext_resource type="Resource" path="res://data/clothing/starting_clothes.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -22,3 +23,18 @@ deposit_range = 2.5
 deposit_seconds_per_unit = 0.08
 site_range = 2.5
 deliver_seconds_per_unit = 0.1
+max_health = 100.0
+max_warmth = 100.0
+base_exposure = 1.0
+weather_multiplier = 1.0
+region_multiplier = 1.0
+min_insulation = 0.4
+starting_clothing = ExtResource("2")
+health_loss_at_zero_warmth = 2.0
+health_recovery_per_second = 1.0
+warmth_recovery_near_source = 8.0
+warmth_recovery_heated = 1.0
+warmth_critical = 25.0
+death_cache_loss_percent = 25
+cache_pickup_range = 2.0
+cache_seconds_per_unit = 0.08

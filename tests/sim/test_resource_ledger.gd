@@ -167,3 +167,11 @@ func test_signals_fire_after_state_changed() -> void:
 		seen.append(_ledger.get_amount(STORE, "wood")))
 	_ledger.transfer(BAG, STORE, "wood", 2000)
 	assert_eq(seen, [0, 2000] as Array[int], "both sides already updated when transferred fires")
+
+
+func test_lose_is_a_documented_loss() -> void:
+	_ledger.produce(BAG, "wood", 3000)
+	var result: TransactionResult = _ledger.lose(BAG, "wood", 4000)
+	assert_eq(result.accepted, 3000)
+	assert_eq(_ledger.total_lost["wood"], 3000)
+	assert_eq(_ledger.get_resource_total("wood"), _ledger.total_produced["wood"] - _ledger.total_lost["wood"])

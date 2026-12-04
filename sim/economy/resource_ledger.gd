@@ -8,6 +8,7 @@ signal changed(inventory_id: String, resource_id: String, amount: int)
 signal produced(inventory_id: String, resource_id: String, amount: int)
 signal transferred(from_id: String, to_id: String, resource_id: String, amount: int)
 signal consumed(inventory_id: String, resource_id: String, amount: int)
+signal lost(inventory_id: String, resource_id: String, amount: int)
 signal capacity_changed(inventory_id: String)
 
 const MILLI_PER_UNIT: int = 1000
@@ -16,6 +17,8 @@ const NO_LIMIT: int = -1
 var starting_stock: Dictionary[String, int] = {}
 var total_produced: Dictionary[String, int] = {}
 var total_consumed: Dictionary[String, int] = {}
+## Only losses the spec states as rules (e.g. the 25% death-cache loss). Part of the conservation check.
+var total_lost: Dictionary[String, int] = {}
 
 var _stock: Dictionary[String, Dictionary] = {}
 var _caps: Dictionary[String, Dictionary] = {}
@@ -166,6 +169,20 @@ func consume(inventory_id: String, resource_id: String, amount: int) -> Transact
 	return TransactionResult.new(fulfilled, amount - fulfilled, "" if fulfilled == amount else "unmet")
 
 
+## Destroys resources under a documented rule (spec 12 documented_losses). Reports what was lost.
+func lose(inventory_id: String, resource_id: String, amount: int) -> TransactionResult:
+	if amount <= 0:
+		return TransactionResult.rejection(amount, "invalid_amount")
+	var taken: int = mini(amount, get_amount(inventory_id, resource_id))
+	if taken == 0:
+		return TransactionResult.rejection(amount, "source_empty")
+	_store(inventory_id, resource_id, get_amount(inventory_id, resource_id) - taken)
+	total_lost[resource_id] = total_lost.get(resource_id, 0) + taken
+	lost.emit(inventory_id, resource_id, taken)
+	changed.emit(inventory_id, resource_id, get_amount(inventory_id, resource_id))
+	return TransactionResult.new(taken, amount - taken, "" if taken == amount else "source_empty")
+
+
 ## Splits amounts over targets in order, each taking what it can (greedy, sorted resource ids).
 ## Returns {target_id: {resource_id: amount}} plus "leftover": total milli-units no target can take.
 func plan_split(amounts: Dictionary[String, int], targets: Array[String]) -> Dictionary:
@@ -199,6 +216,7 @@ func to_save_data() -> Dictionary:
 		"starting_stock": starting_stock.duplicate(),
 		"total_produced": total_produced.duplicate(),
 		"total_consumed": total_consumed.duplicate(),
+		"total_lost": total_lost.duplicate(),
 	}
 
 
@@ -217,6 +235,7 @@ func load_save_data(data: Dictionary) -> void:
 	starting_stock = _to_int_dict(data.get("starting_stock", {}))
 	total_produced = _to_int_dict(data.get("total_produced", {}))
 	total_consumed = _to_int_dict(data.get("total_consumed", {}))
+	total_lost = _to_int_dict(data.get("total_lost", {}))
 
 
 func _move(from_id: String, to_id: String, resource_id: String, amount: int) -> TransactionResult:

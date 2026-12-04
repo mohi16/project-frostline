@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://data/buildings/building_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/heat/campfire.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -8,3 +9,4 @@ id = "campfire"
 display_name = "Campfire"
 cost_milli = Dictionary[String, int]({"wood": 8000})
 storage_bonus_milli = Dictionary[String, int]({})
+heat_source = ExtResource("2")

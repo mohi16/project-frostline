@@ -26,3 +26,31 @@ extends Resource
 @export var site_range: float = 2.5
 ## Seconds between single-unit deliveries to a construction site.
 @export var deliver_seconds_per_unit: float = 0.1
+
+@export_group("Survival (spec 9)")
+@export var max_health: float = 100.0
+@export var max_warmth: float = 100.0
+## Warmth lost per second while exposed, before multipliers.
+@export var base_exposure: float = 1.0
+## shortcut: fixed "normal snowfall" until weather states exist (Phase 6).
+@export var weather_multiplier: float = 1.0
+@export var region_multiplier: float = 1.0
+## Insulation multiplier can never go below this, whatever is worn.
+@export var min_insulation: float = 0.4
+@export var starting_clothing: ClothingDef
+## Health lost per second while warmth is zero.
+@export var health_loss_at_zero_warmth: float = 2.0
+## Health regained per second while not exposed and warmth is above zero.
+@export var health_recovery_per_second: float = 1.0
+## Warmth regained per second near a heat source or in a heated shelter.
+@export var warmth_recovery_near_source: float = 8.0
+## Warmth regained per second in a heated zone away from the source.
+@export var warmth_recovery_heated: float = 1.0
+## Warmth at or below which the HUD warns the player.
+@export var warmth_critical: float = 25.0
+## Share of the carried resources lost when they drop at death, percent.
+@export var death_cache_loss_percent: int = 25
+## Horizontal distance (metres) within which the player collects a dropped pack.
+@export var cache_pickup_range: float = 2.0
+## Seconds between single-unit pickups from a dropped pack.
+@export var cache_seconds_per_unit: float = 0.08

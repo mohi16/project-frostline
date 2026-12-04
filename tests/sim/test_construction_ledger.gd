@@ -213,5 +213,5 @@ func test_tutorial_follows_campsite_order() -> void:
 
 func _assert_conserved() -> void:
 	for resource_id: String in ["wood", "stone", "food"]:
-		var expected: int = _ledger.starting_stock.get(resource_id, 0) + _ledger.total_produced.get(resource_id, 0) - _ledger.total_consumed.get(resource_id, 0)
+		var expected: int = _ledger.starting_stock.get(resource_id, 0) + _ledger.total_produced.get(resource_id, 0) - _ledger.total_consumed.get(resource_id, 0) - _ledger.total_lost.get(resource_id, 0)
 		assert_eq(_ledger.get_resource_total(resource_id), expected, "conservation for " + resource_id)
