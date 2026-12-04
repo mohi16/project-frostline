@@ -33,6 +33,16 @@ func _ready() -> void:
 	surge.ended.connect(_on_recovery)
 
 
+func _exit_tree() -> void:
+	# Stop ambience when this scene leaves the tree.
+	if is_instance_valid(_wind):
+		_wind.stop()
+		_wind.stream = null
+	if is_instance_valid(_cue):
+		_cue.stop()
+		_cue.stream = null
+
+
 func _process(delta: float) -> void:
 	var def: WeatherDef = Sim.simulation.weather.state
 	var weight: float = 1.0 - exp(-RESPONSE * delta)

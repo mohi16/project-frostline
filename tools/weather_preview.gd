@@ -4,6 +4,7 @@ extends Node
 
 const OUTPUT_DIR: String = "res://.godot/weather_qa"
 const SETTLE_FRAMES: int = 240
+const CAPTURE_SIZE: Vector2i = Vector2i(1280, 800)
 const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_outpost_north", "bld_outpost_south", "bld_reserve_fire_north", "bld_reserve_fire_south"]
 
 @export var player: CharacterBody3D
@@ -16,6 +17,12 @@ func _ready() -> void:
 		return
 	Sim.set_process(false)
 	player.process_mode = Node.PROCESS_MODE_DISABLED
+	get_window().mode = Window.MODE_WINDOWED
+	get_window().size = CAPTURE_SIZE
+	await get_tree().process_frame
+	# Fixture construction must not trigger controller rumble or camera punches.
+	get_parent().get_node("Feedback").free()
+	player.get_node("BackpackStack").free()
 	player.global_position = Vector3(3, 0, 5)
 	player.reset_physics_interpolation()
 	_build_camp()
@@ -24,12 +31,15 @@ func _ready() -> void:
 		push_error("Could not create weather QA output directory.")
 		get_tree().quit(1)
 		return
-	await _capture("01_clear", "clear", false, false)
-	await _capture("02_snowfall", "normal_snow", false, false)
-	await _capture("03_heavy_snow", "heavy_snow", false, false)
-	await _capture("04_blizzard", "blizzard", false, false)
+	var quick: bool = OS.get_cmdline_user_args().has("--quick")
+	if not quick:
+		await _capture("01_clear", "clear", false, false)
+		await _capture("02_snowfall", "normal_snow", false, false)
+		await _capture("03_heavy_snow", "heavy_snow", false, false)
+		await _capture("04_blizzard", "blizzard", false, false)
 	await _capture("05_warning", "normal_snow", true, false)
-	await _capture("06_cold_surge", "cold_surge", false, true)
+	if not quick:
+		await _capture("06_cold_surge", "cold_surge", false, true)
 	Sim.simulation.survival.report(PlayerSurvival.Zone.EXPOSED, player.global_position)
 	Sim.simulation.survival.warmth = Sim.balance.warmth_critical
 	await _capture("07_critical_hud", "cold_surge", false, true)

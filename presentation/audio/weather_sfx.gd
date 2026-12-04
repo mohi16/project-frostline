@@ -1,3 +1,5 @@
+# Let the script release its cached loop during shutdown instead of keeping it alive indefinitely.
+@static_unload
 class_name WeatherSfx
 extends RefCounted
 ## Original, filtered-noise wind placeholder. Cached once; no assets or external dependencies.

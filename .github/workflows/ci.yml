@@ -45,3 +45,11 @@ jobs:
 
       - name: GUT tests and architecture check
         run: ~/godot/godot --headless --fixed-fps 60 --path . -s addons/gut/gut_cmdln.gd
+
+      - name: Main scene launch and clean shutdown
+        run: |
+          ~/godot/godot --headless --fixed-fps 60 --path . --quit-after 10 > "$RUNNER_TEMP/frostline-launch.log" 2>&1
+          cat "$RUNNER_TEMP/frostline-launch.log"
+          if grep -E '^(WARNING:|ERROR:|SCRIPT ERROR:)' "$RUNNER_TEMP/frostline-launch.log"; then
+            exit 1
+          fi

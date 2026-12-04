@@ -8,6 +8,8 @@ const BLOCKED_COLOR: Color = Color(1.0, 0.35, 0.3)
 ## Pulse speed of the status message, radians per second.
 const PULSE_SPEED: float = 6.0
 const PULSE_MIN_ALPHA: float = 0.55
+## A safety warning must remain legible against storm fog even at the pulse's dimmest point.
+const WARNING_MIN_ALPHA: float = 0.85
 ## Fuel warning below this many minutes of stored fuel.
 const LOW_FUEL_MINUTES: float = 2.0
 ## Frost creeps in from this warmth down; full strength at zero.
@@ -76,7 +78,7 @@ func _process(_delta: float) -> void:
 	_refresh_weather()
 	var wave: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * PULSE_SPEED)
 	_status_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
-	_warning_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
+	_warning_label.modulate.a = lerpf(WARNING_MIN_ALPHA, 1.0, wave)
 	_death_message.visible = Time.get_ticks_msec() < _death_message_until_msec
 	_toast_label.visible = Time.get_ticks_msec() < _toast_until_msec
 	# Empty lines would leave gaps in the column.
