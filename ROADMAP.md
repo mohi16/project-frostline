@@ -12,8 +12,8 @@ Phases from spec section 18. Each phase stops for approval before the next.
 | 5A | Heat network and calculations | Done (playtested, merged) |
 | 5B | Frost line visuals and thaw rewards | Done (playtested, mood pass, merged) |
 | 6A | Deterministic weather simulation | Done; CI 149/149, merged with approval |
-| 6B | Cold Surge gameplay | Done on `codex/phase-6b`; CI 164/164, awaiting approval (manual QA pending) |
-| 6C | Weather presentation and game feel | Not started |
+| 6B | Cold Surge gameplay | Done; CI 164/164, merged with approval (manual QA pending) |
+| 6C | Weather presentation and game feel | Implemented on `codex/phase-6c`; CI 171/171, rendered QA pending |
 | 7 | Vertical slice and playtest gate | Not started |
 | 8 | Survivors and worker automation | Not started |
 | 9 | Full economy simulation | Not started |

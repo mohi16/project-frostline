@@ -85,7 +85,7 @@ Values from spec 9, all in `data/balance/default_balance.tres`. The weather mult
 
 - Every heated zone has a thaw level 0..1: it rises over **8 s** while heated and falls over **20 s** (spec: about 20 s) while cut or after its source goes out. Its thawed ground is the circle of radius x level, so lost ground shrinks back toward the zone centre and returns the same way when heat comes back.
 - Thawed ground is what counts: the player's heated area, a shelter's warmth, and whether a heat-needing building works ("FROZEN - needs heat" otherwise). Fuel and allocation still follow the heat network exactly as in 5A.
-- Walking speed: deep snow **0.8x**, thawed ground **1.0x**, revealed old road on thawed ground **1.15x** (spec 2.1). `Simulation.movement_multiplier(point)` is the one place this is decided.
+- Walking speed by terrain: deep snow **0.8x**, thawed ground **1.0x**, revealed old road on thawed ground **1.15x** (spec 2.1), multiplied once by current weather's movement factor (6C). `Simulation.movement_multiplier(point)` is the one place this is decided.
 - First thaw reveals, permanently: four supply caches (geothermal zone, both north relays, south relay; 13 or 24 units each) and the old road east, segment by segment as the frost line reaches each middle. Cache contents become resources when collected (counted as production), under the no-softlock limit.
 
 ## Weather (Phase 6A)
@@ -102,7 +102,22 @@ Values from spec 9, all in `data/balance/default_balance.tres`. The weather mult
 
 - Warmth-loss multipliers are the spec 9 table; heat-demand multipliers for regular weather are not in the spec and are initial test values (Cold Surge 2.0 is from spec 10).
 - Durations are whole ticks rolled between the bounds; a state lasts exactly that long.
-- Weather reaches gameplay in one place only, `Simulation._apply_weather()`, which copies the current multipliers into player survival and the heat network every tick. Nothing else multiplies by weather, so effects cannot double. Recovery near fires (+8/s) is not affected by weather.
+- Weather reaches gameplay in one place only, `Simulation._apply_weather()`, which copies current exposure/heat multipliers and caches the movement factor every tick and after loading. Movement is terrain x cached weather, only in `Simulation.movement_multiplier`. Nothing else multiplies by weather, so effects cannot double. Recovery near fires (+8/s) is not affected by weather.
+
+## Weather presentation and wind (Phase 6C)
+
+| State | Movement factor | Snow intensity (0..2) | Fog density | Wind bed (dB) |
+|---|---:|---:|---:|---:|
+| Clear | 1.0 | 0.0 | 0.010 | -80 (silent) |
+| Snowfall | 1.0 | 1.0 | 0.016 | -34 |
+| Heavy snow | 0.95 | 1.45 | 0.024 | -27 |
+| Blizzard | 0.90 | 1.85 | 0.032 | -22 |
+| Cold Surge | 0.85 | 2.0 | 0.038 | -19 |
+
+- Values live in `data/weather/*.tres`. Fog, wind and snow are presentation only. The wind movement factor is separate from exposure and demand and is applied once; deep snow in a surge is 0.8 x 0.85 = **0.68x** base speed. Clothing and warmth do not change this factor.
+- Two fixed particle pools cap falling snow at 1000 flakes. Weather fades their material opacity and drift; it does not repeatedly rebuild the pools. Each scene gets its own fog/overlay resources so presentation cannot modify shared definitions or another instance.
+- Procedural wind uses one cached PCM loop with a blended seam. Cue playback ducks wind by 6 dB. Audio cues follow warning/start/end signals; loading a snapshot does not recreate old events. Real audio balance still requires listening.
+- CI after 6C movement changes: all 11 plots in **837.0 s**, zero deaths; warning-only stockpile plus both reserve fires still **98.0 s**, zero deaths. This is a bot result; human pacing belongs to Phase 7.
 
 ## Cold Surge preparation and recovery (Phase 6B)
 
