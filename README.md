@@ -1,0 +1,30 @@
+# Project Frostline
+
+Single-player 3D survival settlement builder. **Push the frost line back.**
+
+- Engine: **Godot 4.7.2 stable, standard (non-.NET)**, Mobile renderer, GDScript only.
+- Tests: GUT 9.7.1 (`addons/gut/`).
+- Full design and rules: [PROJECT_FROSTLINE_SPEC.md](PROJECT_FROSTLINE_SPEC.md) (source of truth).
+
+## Quick start
+
+Install tools per [docs/SETUP.md](docs/SETUP.md), then:
+
+```powershell
+./tools/run_tests.ps1
+```
+
+Open the project in the Godot 4.7.2 editor and press F5 to play.
+
+Controls: WASD / arrow keys or gamepad left stick.
+
+## Docs
+
+| File | Purpose |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Rules for anyone (human or AI) changing code |
+| [GAME_DESIGN.md](GAME_DESIGN.md) | Design summary |
+| [ECONOMY.md](ECONOMY.md) | Economy rules and calibration log |
+| [ROADMAP.md](ROADMAP.md) | Phase status |
+| [ASSETS.md](ASSETS.md) | Asset licensing register |
+| [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) | Decisions and phase reports |

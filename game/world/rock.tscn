@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[sub_resource type="SphereShape3D" id="rock_shape"]
+radius = 0.7
+
+[sub_resource type="StandardMaterial3D" id="stone"]
+albedo_color = Color(0.48, 0.52, 0.56, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="rock_mesh"]
+material = SubResource("stone")
+radius = 0.7
+height = 1.0
+radial_segments = 7
+rings = 3
+
+[node name="Rock" type="StaticBody3D"]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+shape = SubResource("rock_shape")
+
+[node name="Mesh" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+mesh = SubResource("rock_mesh")

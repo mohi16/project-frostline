@@ -1,0 +1,42 @@
+# AGENTS.md
+
+Read this before changing anything. The spec ([PROJECT_FROSTLINE_SPEC.md](PROJECT_FROSTLINE_SPEC.md)) wins on any conflict.
+
+## Pinned toolchain
+
+- Godot **4.7.2 stable**, standard build (`4.7.2.stable.official.ed1daf0bf`). Never beta/RC/dev. Upgrade only at a phase boundary on a branch.
+- GUT **9.7.1** in `addons/gut/`.
+- GDScript only, statically typed. `untyped_declaration` is an **error**. No C#.
+
+## Layers (spec 16)
+
+| Folder | Layer | May depend on |
+|---|---|---|
+| `data/` | Definitions and balance (`.tres`), read-only at runtime | nothing |
+| `sim/` | Plain `RefCounted` simulation, deterministic | data |
+| `game/` | Nodes: player, world, buildings, input, the `Sim` autoload | data, sim |
+| `presentation/` | Visuals, camera, HUD, audio; never changes state | everything, read-only |
+
+- `sim/` never extends `Node`, calls `get_tree()`, uses `Input`, rendering/physics servers, `.tscn` files or `res://game/` / `res://presentation/` paths. `tests/test_architecture.gd` enforces this.
+- One autoload only: `Sim` (`game/core/sim.gd`). It owns the `Simulation` and runs the fixed tick (rate in `data/balance/default_balance.tres`).
+- Commands in, state changes inside the sim, signals out.
+- All balance values in `data/`. Other fixed values are named constants.
+- Resource amounts: integer milli-units. Entity IDs: strings. Saves: JSON only, never `load()` a player file.
+- Every stateful sim system has `to_save_data()` / `load_save_data()`.
+
+## Workflow
+
+- Work one phase at a time (see [ROADMAP.md](ROADMAP.md)). Stop after each phase for approval.
+- Run `./tools/run_tests.ps1` before committing. Never claim a test passed unless it ran.
+- Commits: small, prefixed by phase (`P2: enforce backpack capacity`). Author is **mohi16** only.
+- Never commit `.godot/`, build output or secrets.
+- Log decisions in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
+
+## Commands
+
+```powershell
+# Import + all tests (headless)
+./tools/run_tests.ps1
+# One test script
+& "D:\Tools\Godot\4.7.2\Godot_v4.7.2-stable_win64_console.exe" --headless --path . -s addons/gut/gut_cmdln.gd -gselect=test_simulation
+```

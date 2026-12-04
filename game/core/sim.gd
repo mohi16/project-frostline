@@ -1,0 +1,23 @@
+extends Node
+## The single autoload (spec 16.2 rule 9): owns the Simulation and drives its fixed tick.
+
+## Upper bound on ticks per frame so a long stall cannot freeze the game catching up.
+const MAX_TICKS_PER_FRAME: int = 10
+const BALANCE: Balance = preload("res://data/balance/default_balance.tres")
+
+var simulation: Simulation = Simulation.new()
+var balance: Balance = BALANCE
+
+var _accumulator: float = 0.0
+
+
+func _process(delta: float) -> void:
+	var step: float = 1.0 / balance.sim_tick_rate_hz
+	_accumulator += delta
+	var ticks: int = 0
+	while _accumulator >= step and ticks < MAX_TICKS_PER_FRAME:
+		simulation.tick()
+		_accumulator -= step
+		ticks += 1
+	if ticks == MAX_TICKS_PER_FRAME:
+		_accumulator = 0.0
