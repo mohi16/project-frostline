@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
+  # From the official SHA512-SUMS.txt of the 4.7.2-stable release (spec 17.2).
+  GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-${{ env.GODOT_SHA512 }}
+
+      - name: Download and verify Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL -o "$GODOT_ZIP" "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  $GODOT_ZIP" | sha512sum -c -
+          unzip -q "$GODOT_ZIP" && rm "$GODOT_ZIP"
+          mv Godot_v4.7.2-stable_linux.x86_64 godot && chmod +x godot
+
+      - name: Import project
+        run: ~/godot/godot --headless --path . --import
+
+      - name: Compile check
+        run: ~/godot/godot --headless --path . -s res://tools/compile_check.gd
+
+      - name: GUT tests and architecture check
+        run: ~/godot/godot --headless --path . -s addons/gut/gut_cmdln.gd
