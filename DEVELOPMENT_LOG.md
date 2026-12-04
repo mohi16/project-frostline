@@ -110,4 +110,5 @@
 **Verification**
 - Heat sim tests (18 + 1) ran and passed locally before local runs were paused.
 - At the user's request (local Godot windows interrupt their game), the remaining checks run in CI only: compile check, all scene tests (heat, updated survival), and the bot playthrough through geothermal and relays. See the CI run on branch `phase-5a`.
-- Not rendered: the heat panel and frost-line outline have not been looked at yet.
+- CI on `phase-5a` (`be421b5`): 124/124 tests passed, including the bot playthrough through geothermal and all relays.
+- User playtested the branch and asked to merge; fast-forwarded into `main` and the branch was deleted.
