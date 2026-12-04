@@ -1,0 +1,159 @@
+extends GutTest
+## A bot plays through the real scene with real movement input: new game to finished campsite,
+## then measures manual round trips. Times are game seconds (physics frames / 60).
+## Results are printed for ECONOMY.md; assertions guard the pacing targets and softlocks.
+
+const MAIN_SCENE: PackedScene = preload("res://game/world/main.tscn")
+const Autopilot: GDScript = preload("res://tests/support/autopilot.gd")
+const PLAYER: String = Simulation.PLAYER_INVENTORY
+const STORAGE: String = Simulation.STORAGE
+const PHYSICS_HZ: float = 60.0
+const STEP: float = 1.0 / PHYSICS_HZ
+## Stop this far inside a reach so standing still is never on the edge.
+const REACH_MARGIN: float = 0.5
+## Generous upper bound: failing it means a softlock, not slow play.
+const PLAYTHROUGH_LIMIT_SECONDS: float = 600.0
+const ROUND_TRIPS: int = 3
+
+var _main: Node3D
+var _player: CharacterBody3D
+var _pilot: RefCounted
+var _sim: Simulation
+var _clock: float = 0.0
+var _start_frame: int = 0
+
+
+func before_each() -> void:
+	Sim.reset()
+	_main = MAIN_SCENE.instantiate()
+	add_child_autofree(_main)
+	_player = _main.get_node("Player")
+	_pilot = Autopilot.new(_player, _main.get_node("Camera"))
+	_sim = Sim.simulation
+	await wait_physics_frames(2)
+	_start_frame = Engine.get_physics_frames()
+	_clock = 0.0
+
+
+func after_each() -> void:
+	_pilot.call(&"release")
+
+
+func test_new_game_to_finished_campsite() -> void:
+	var first_resource: float = -1.0
+	var completed: Dictionary[String, float] = {}
+	_sim.construction.site_completed.connect(func(site_id: String) -> void: completed[site_id] = _clock)
+	while _clock < PLAYTHROUGH_LIMIT_SECONDS:
+		if first_resource < 0.0 and _sim.ledger.get_inventory_total(PLAYER) > 0:
+			first_resource = _clock
+		var active: Array[String] = _sim.construction.get_active_sites()
+		if active.is_empty():
+			break
+		_build_step(active[0])
+		await _tick()
+	var report: String = "first resource %.1fs, campfire %.1fs, shelter %.1fs, storage expansion %.1fs" % [
+		first_resource, completed.get("bld_campfire", -1.0), completed.get("bld_shelter", -1.0), completed.get("bld_storage_expansion", -1.0)]
+	print("PLAYTHROUGH: ", report)
+	gut.p(report)
+	assert_eq(completed.size(), 3, "all campsite buildings complete (no softlock)")
+	assert_between(first_resource, 0.0, 10.0, "first resource < 10 s")
+	assert_between(completed.get("bld_campfire", INF), 0.0, 60.0, "first construction < 1 min")
+	_assert_conserved()
+
+
+func test_manual_round_trip_rates() -> void:
+	_finish_campsite_by_command()
+	for resource_id: String in ["wood", "stone"]:
+		var delivered_before: int = _sim.ledger.get_amount(STORAGE, resource_id)
+		var start: float = _clock
+		var trips: PackedStringArray = []
+		for trip: int in ROUND_TRIPS:
+			var trip_start: float = _clock
+			while _sim.ledger.get_free_capacity(PLAYER, resource_id) > 0 and _clock - start < PLAYTHROUGH_LIMIT_SECONDS:
+				_gather_step(resource_id)
+				await _tick()
+			while _sim.ledger.get_inventory_total(PLAYER) > 0 and _clock - start < PLAYTHROUGH_LIMIT_SECONDS:
+				_pilot.call(&"go_to", _depot().global_position, Sim.balance.deposit_range - REACH_MARGIN, STEP)
+				await _tick()
+			trips.append("%.1fs" % (_clock - trip_start))
+		var units: float = (_sim.ledger.get_amount(STORAGE, resource_id) - delivered_before) / float(ResourceLedger.MILLI_PER_UNIT)
+		var rate: float = units / (_clock - start) * 60.0
+		var report: String = "%s: %d units in %.1fs = %.1f/min; round trips %s" % [resource_id, units, _clock - start, rate, ", ".join(trips)]
+		print("ROUND TRIPS: ", report)
+		gut.p(report)
+		assert_gt(rate, 0.0, resource_id)
+
+
+func _build_step(site_id: String) -> void:
+	var def: BuildingDef = _sim.construction.get_def(site_id)
+	var lacking: String = ""
+	var carries_needed: bool = false
+	var keys: Array[String] = Array(def.cost_milli.keys(), TYPE_STRING, &"", null)
+	keys.sort()
+	for resource_id: String in keys:
+		var remaining: int = _sim.construction.get_remaining(site_id, resource_id)
+		var carried: int = _sim.ledger.get_amount(PLAYER, resource_id)
+		if remaining > 0 and carried > 0:
+			carries_needed = true
+		if lacking.is_empty() and remaining - carried > 0:
+			lacking = resource_id
+	if not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) > 0:
+		_gather_step(lacking)
+	elif carries_needed:
+		_pilot.call(&"go_to", _site(site_id).global_position, Sim.balance.site_range - REACH_MARGIN, STEP)
+
+
+func _gather_step(resource_id: String) -> void:
+	var node: GatherNode = _nearest_node(resource_id)
+	if node != null:
+		_pilot.call(&"go_to", node.global_position, Sim.balance.gather_range - REACH_MARGIN, STEP)
+
+
+func _nearest_node(resource_id: String) -> GatherNode:
+	var best: GatherNode = null
+	for node: Node in get_tree().get_nodes_in_group(GatherNode.GROUP):
+		var candidate: GatherNode = node
+		if candidate.def.resource_id == resource_id and candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT \
+				and (best == null or _distance(candidate) < _distance(best)):
+			best = candidate
+	return best
+
+
+func _finish_campsite_by_command() -> void:
+	for site_id: String in ["bld_campfire", "bld_shelter", "bld_storage_expansion"]:
+		var def: BuildingDef = _sim.construction.get_def(site_id)
+		for resource_id: String in def.cost_milli:
+			var amount: int = _sim.construction.get_remaining(site_id, resource_id)
+			while amount > 0:
+				var chunk: int = mini(amount, Sim.balance.backpack_capacity_milli)
+				_sim.ledger.produce(PLAYER, resource_id, chunk)
+				_sim.construction.deliver(site_id, PLAYER, resource_id, chunk)
+				amount -= chunk
+
+
+# The engine's own frame counter: one awaited wait can span more than one physics frame.
+func _tick() -> void:
+	await wait_physics_frames(1)
+	_clock = (Engine.get_physics_frames() - _start_frame) / PHYSICS_HZ
+
+
+func _distance(node: Node3D) -> float:
+	return Vector2(node.global_position.x - _player.global_position.x, node.global_position.z - _player.global_position.z).length()
+
+
+func _depot() -> Node3D:
+	return _main.get_node("StorageDepot")
+
+
+func _site(site_id: String) -> Node3D:
+	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		if (node as ConstructionSite).site_id == site_id:
+			return node
+	return null
+
+
+func _assert_conserved() -> void:
+	var ledger: ResourceLedger = _sim.ledger
+	for resource_id: String in ["wood", "stone", "food"]:
+		var expected: int = ledger.starting_stock.get(resource_id, 0) + ledger.total_produced.get(resource_id, 0) - ledger.total_consumed.get(resource_id, 0)
+		assert_eq(ledger.get_resource_total(resource_id), expected, "conservation for " + resource_id)
