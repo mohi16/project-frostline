@@ -1,4 +1,4 @@
-[gd_scene load_steps=33 format=3]
+[gd_scene load_steps=34 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -22,17 +22,23 @@
 [ext_resource type="Resource" path="res://data/discoveries/small_supply_cache.tres" id="20"]
 [ext_resource type="Resource" path="res://data/discoveries/large_supply_cache.tres" id="21"]
 [ext_resource type="Script" path="res://game/world/old_road.gd" id="22"]
+[ext_resource type="Script" path="res://presentation/vfx/snowfall.gd" id="23"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
-background_color = Color(0.72, 0.8, 0.88, 1)
+background_color = Color(0.1, 0.12, 0.18, 1)
 ambient_light_source = 2
-ambient_light_color = Color(0.62, 0.7, 0.82, 1)
-ambient_light_energy = 0.6
+ambient_light_color = Color(0.5, 0.6, 0.78, 1)
+ambient_light_energy = 0.4
 tonemap_mode = 2
+tonemap_exposure = 0.9
+glow_enabled = true
+glow_intensity = 0.7
+glow_bloom = 0.05
+glow_hdr_threshold = 0.9
 fog_enabled = true
-fog_light_color = Color(0.78, 0.84, 0.9, 1)
-fog_density = 0.004
+fog_light_color = Color(0.2, 0.25, 0.36, 1)
+fog_density = 0.016
 
 [sub_resource type="BoxShape3D" id="ground_shape"]
 size = Vector3(100, 1, 100)
@@ -48,9 +54,10 @@ size = Vector2(100, 100)
 [node name="WorldEnvironment" type="WorldEnvironment" parent="."]
 environment = SubResource("env")
 
-[node name="Sun" type="DirectionalLight3D" parent="."]
+[node name="Moon" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 20, 0)
-light_color = Color(1, 0.95, 0.88, 1)
+light_color = Color(0.7, 0.78, 1, 1)
+light_energy = 0.7
 shadow_enabled = true
 directional_shadow_max_distance = 60.0
 
@@ -155,6 +162,10 @@ size = 16.0
 near = 0.5
 far = 100.0
 script = ExtResource("3")
+target = NodePath("../Player")
+
+[node name="Snowfall" type="CPUParticles3D" parent="." node_paths=PackedStringArray("target")]
+script = ExtResource("23")
 target = NodePath("../Player")
 
 [node name="Feedback" type="Node" parent="." node_paths=PackedStringArray("player", "camera")]

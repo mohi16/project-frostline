@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://presentation/hud/hud.gd" id="1"]
 [ext_resource type="Shader" path="res://presentation/hud/frost_vignette.gdshader" id="2"]
@@ -24,8 +24,20 @@ shader = ExtResource("2")
 shader_parameter/intensity = 0.0
 shader_parameter/frost_color = Color(0.78, 0.9, 1, 1)
 
+[sub_resource type="ShaderMaterial" id="mood"]
+shader = ExtResource("2")
+shader_parameter/intensity = 0.5
+shader_parameter/frost_color = Color(0.03, 0.04, 0.08, 1)
+
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
+
+[node name="MoodVignette" type="ColorRect" parent="."]
+material = SubResource("mood")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="FrostVignette" type="ColorRect" parent="."]
 unique_name_in_owner = true

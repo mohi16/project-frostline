@@ -8,6 +8,10 @@ Full design: [PROJECT_FROSTLINE_SPEC.md](PROJECT_FROSTLINE_SPEC.md), sections 0â
 - **Region 1 (Frozen Forest)** is the only region in scope. Regions 2â€“5 are hypotheses.
 - **Model:** premium, PC (Steam) first. No timers, ads, or premium currency.
 
+## Mood references
+
+The user shared two mood references (2026-12-04): a dark, foggy low-poly snow forest at night with a lone warm campfire, and a sunlit hot spring with mineral rings from an existing game. They are general inspiration only (spec 4): cold blue dusk outside the frost line, warm fire light, faceted snowy pines, a mineral-ringed spring. Nothing is copied: all geometry and shaders are made in-project.
+
 ## Decisions log
 
 - **Phase 3, campsite plots:** buildings go on fixed plots that open in tutorial order (campfire, then shelter, then storage expansion). Free placement waits until a building needs it.

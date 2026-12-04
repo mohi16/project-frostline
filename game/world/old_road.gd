@@ -5,7 +5,7 @@ extends Node3D
 
 const HEIGHT: float = 0.04
 const THICKNESS: float = 0.02
-const COLOR: Color = Color(0.42, 0.38, 0.33)
+const COLOR: Color = Color(0.5, 0.43, 0.34)
 
 ## Road centre line, in this node's local space (y ignored).
 @export var points: PackedVector3Array = PackedVector3Array()

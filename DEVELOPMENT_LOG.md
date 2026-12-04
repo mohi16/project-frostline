@@ -125,3 +125,10 @@
 - Tests: frost line sim (gradual thaw from the centre, gradual and reversible refreeze, ~20 s full refreeze, cut zones never thaw, pause and resume, speed by ground, reveal once and stays, collect is production and conserves, save round trip) and scene tests (same walk on snow / thawed / road, cache revealed and collected, refrozen shelter shows FROZEN). 5A/4 scene tests now wait for the thaw.
 
 **Verification:** CI only (see the run on branch `phase-5b`). The ground shader cannot be checked headless (CI uses the dummy renderer, which does not compile shaders): it needs one rendered frame before merging.
+
+### Phase 5B mood pass (user request, from two reference images)
+
+- Cold dusk lighting (dark blue background, cooler and lower ambient, moonlight, denser fog, glow for fire), a subtle dark screen-edge vignette.
+- Faceted low-poly pines with stacked tiers and snow on each tier, one shared mesh with vertex colours (one draw call per crown, same as before).
+- Falling snow around the player (world-space particles), a taller visible campfire flame with warmer, larger light, a hot spring with a mineral terrace ring and finer steam, gravel-coloured old road.
+- Checked with rendered frames (Mobile renderer, 1280x800): the thaw ground shader works on first render; frost line, fire and HUD stay readable. 136/136 tests pass locally.

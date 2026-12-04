@@ -132,6 +132,6 @@ mesh = SubResource("mesh_5")
 
 [node name="Light" type="OmniLight3D" parent="HeatSource/Lit"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 1, 1.2)
-light_color = Color(1, 0.6, 0.25, 1)
-light_energy = 2.0
-omni_range = 7.0
+light_color = Color(1, 0.55, 0.2, 1)
+light_energy = 2.6
+omni_range = 9.0
