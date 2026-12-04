@@ -14,6 +14,9 @@ const REACH_MARGIN: float = 0.5
 ## Generous upper bound: failing it means a softlock, not slow play.
 const PLAYTHROUGH_LIMIT_SECONDS: float = 600.0
 const ROUND_TRIPS: int = 3
+## Like a careful player: head back to a fire at this warmth, leave once warmed to WARM_ENOUGH.
+const COLD_THRESHOLD: float = 35.0
+const WARM_ENOUGH: float = 95.0
 
 var _main: Node3D
 var _player: CharacterBody3D
@@ -21,6 +24,8 @@ var _pilot: RefCounted
 var _sim: Simulation
 var _clock: float = 0.0
 var _start_frame: int = 0
+var _warming: bool = false
+var _warming_seconds: float = 0.0
 
 
 func before_each() -> void:
@@ -49,13 +54,16 @@ func test_new_game_to_finished_campsite() -> void:
 		var active: Array[String] = _sim.construction.get_active_sites()
 		if active.is_empty():
 			break
-		_build_step(active[0])
+		if not _warm_up_step():
+			_build_step(active[0])
 		await _tick()
-	var report: String = "first resource %.1fs, campfire %.1fs, shelter %.1fs, storage expansion %.1fs" % [
-		first_resource, completed.get("bld_campfire", -1.0), completed.get("bld_shelter", -1.0), completed.get("bld_storage_expansion", -1.0)]
+	var report: String = "first resource %.1fs, campfire %.1fs, shelter %.1fs, storage expansion %.1fs, %.1fs spent warming up, %d deaths" % [
+		first_resource, completed.get("bld_campfire", -1.0), completed.get("bld_shelter", -1.0), completed.get("bld_storage_expansion", -1.0),
+		_warming_seconds, _sim.survival.deaths]
 	print("PLAYTHROUGH: ", report)
 	gut.p(report)
 	assert_eq(completed.size(), 3, "all campsite buildings complete (no softlock)")
+	assert_eq(_sim.survival.deaths, 0, "a careful player never freezes")
 	assert_between(first_resource, 0.0, 10.0, "first resource < 10 s")
 	assert_between(completed.get("bld_campfire", INF), 0.0, 60.0, "first construction < 1 min")
 	_assert_conserved()
@@ -70,7 +78,8 @@ func test_manual_round_trip_rates() -> void:
 		for trip: int in ROUND_TRIPS:
 			var trip_start: float = _clock
 			while _sim.ledger.get_free_capacity(PLAYER, resource_id) > 0 and _clock - start < PLAYTHROUGH_LIMIT_SECONDS:
-				_gather_step(resource_id)
+				if not _warm_up_step():
+					_gather_step(resource_id)
 				await _tick()
 			while _sim.ledger.get_inventory_total(PLAYER) > 0 and _clock - start < PLAYTHROUGH_LIMIT_SECONDS:
 				_pilot.call(&"go_to", _depot().global_position, Sim.balance.deposit_range - REACH_MARGIN, STEP)
@@ -78,10 +87,30 @@ func test_manual_round_trip_rates() -> void:
 			trips.append("%.1fs" % (_clock - trip_start))
 		var units: float = (_sim.ledger.get_amount(STORAGE, resource_id) - delivered_before) / float(ResourceLedger.MILLI_PER_UNIT)
 		var rate: float = units / (_clock - start) * 60.0
-		var report: String = "%s: %d units in %.1fs = %.1f/min; round trips %s" % [resource_id, units, _clock - start, rate, ", ".join(trips)]
+		var report: String = "%s: %d units in %.1fs = %.1f/min; round trips %s (warming included; %.1fs warming so far, %d deaths)" % [
+			resource_id, units, _clock - start, rate, ", ".join(trips), _warming_seconds, _sim.survival.deaths]
 		print("ROUND TRIPS: ", report)
 		gut.p(report)
 		assert_gt(rate, 0.0, resource_id)
+		assert_eq(_sim.survival.deaths, 0)
+
+
+## Walks to the nearest active heat source while cold. Returns true while warming up.
+func _warm_up_step() -> bool:
+	var warmth: float = _sim.survival.warmth
+	if not _warming and warmth > COLD_THRESHOLD:
+		return false
+	_warming = warmth < WARM_ENOUGH
+	if not _warming:
+		return false
+	var best: HeatSource = null
+	for node: Node in get_tree().get_nodes_in_group(HeatSource.GROUP):
+		var source: HeatSource = node
+		if source.is_active() and (best == null or source.distance_to(_player.global_position) < best.distance_to(_player.global_position)):
+			best = source
+	_pilot.call(&"go_to", best.global_position, best.def.near_radius - REACH_MARGIN, STEP)
+	_warming_seconds += STEP
+	return true
 
 
 func _build_step(site_id: String) -> void:
@@ -155,5 +184,5 @@ func _site(site_id: String) -> Node3D:
 func _assert_conserved() -> void:
 	var ledger: ResourceLedger = _sim.ledger
 	for resource_id: String in ["wood", "stone", "food"]:
-		var expected: int = ledger.starting_stock.get(resource_id, 0) + ledger.total_produced.get(resource_id, 0) - ledger.total_consumed.get(resource_id, 0)
+		var expected: int = ledger.starting_stock.get(resource_id, 0) + ledger.total_produced.get(resource_id, 0) - ledger.total_consumed.get(resource_id, 0) - ledger.total_lost.get(resource_id, 0)
 		assert_eq(ledger.get_resource_total(resource_id), expected, "conservation for " + resource_id)
