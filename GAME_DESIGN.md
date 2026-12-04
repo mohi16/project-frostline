@@ -15,3 +15,8 @@ Full design: [PROJECT_FROSTLINE_SPEC.md](PROJECT_FROSTLINE_SPEC.md), sections 0â
 - **Phase 3, storage serves construction:** at storage the backpack keeps and picks up what open sites need and unloads the rest.
 - **Phase 3, cancel:** full refund, storage first then backpack; refused (nothing moves) if it cannot all fit.
 - **Phase 3, no softlock:** the player never gathers what could not be delivered or stored.
+- **Phase 4, health recovery:** 1/s while not exposed and warmth > 0 (spec is silent; without it damage would be permanent).
+- **Phase 4, heat without fuel:** the campfire and campsite stove heat by distance only until the heat network (5A).
+- **Phase 4, warm shelter:** a finished shelter inside a heated zone warms like a fire (8/s) and becomes the respawn point when used; an unheated shelter only stops warmth loss.
+- **Phase 4, dropped pack:** dying empty-handed keeps the existing pack; only a death that drops something replaces it.
+- **Phase 4, coats:** defined as data with the insulation bound enforced; obtaining them waits for equipment (Phase 12).

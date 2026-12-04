@@ -39,6 +39,27 @@ Gather reach: 2 m (centre to centre). Regrowth is integer milli-units per tick w
 - **No-softlock rule:** the player never gathers more of a resource than active sites still need plus free storage for it. Every carried unit can always be delivered or deposited. The HUD says "<resource> storage is full" when this stops gathering.
 - Softlock check for the first shelter: shelter needs 16 units with a 12-unit backpack, so partial deliveries are required and supported. Sites accept materials directly, so storage capacity never blocks building. Nodes regrow and manual gathering is always available.
 
+## Survival and death (Phase 4)
+
+Values from spec 9, all in `data/balance/default_balance.tres`. Weather is a fixed 1.0 ("normal snowfall") until Phase 6.
+
+| Zone (decided by the game from positions) | Warmth per second |
+|---|---:|
+| Exposed | -1.0 x weather x region x insulation |
+| Heated zone (campfire within 8 m) | +1 |
+| Near a heat source (stove or campfire within 3 m) | +8 |
+| Shelter, not heated | 0 |
+| Shelter inside a heated zone | +8 |
+
+- Unheated, normal weather, starting clothes: warmth 100 -> 0 in **100 s** (Phase 4 balance check, required 90-120 s; tested).
+- At zero warmth health drops 2/s (death about 50 s later). Out of exposure with warmth above zero, health recovers 1/s (not in the spec; added so damage is never permanent).
+- Clothing: starting clothes 1.0, winter coat 0.8, insulated coat 0.6, never below 0.4. The coats exist as data; how the player gets them arrives with equipment (Phase 12).
+- Heat sources have no fuel yet: the campsite stove (3 m, always on) and the finished campfire (3 m near, 8 m heated). Fuel and capacity come with the heat network (Phase 5A).
+- **Death:** everything carried drops where the player fell, minus 25% per resource (integer milli-units, the remainder stays in the pack). The loss is recorded in `total_lost`. Respawn with full health and warmth at the last used warm shelter, or at the campsite before that. Storage, buildings and reserved site materials are untouched.
+- **One pack:** a new death that drops something replaces the old pack (its contents count as a documented loss). Dying empty-handed keeps the old pack.
+- **Pickup:** walk within 2 m of the pack; it follows the same no-softlock limit as gathering, and disappears once empty.
+- Conservation now reads `stored + reserved + carried + dropped pack = start + produced - consumed - documented losses`.
+
 ## Measured manual rates (Phase 3, bot with real movement input)
 
 From `tests/game/test_campsite_playthrough.gd`: a bot plays the real scene through the movement actions, at fixed 60 fps. It is an optimal player (straight lines, no hesitation), so humans will be slower.
@@ -57,6 +78,8 @@ Why faster than spec:
 1. No deep-snow slowdown yet: the spec's 0.8x outside the frost line arrives in Phase 5B. That alone brings a wood trip to about 20 s.
 2. The guaranteed campsite trees are 8-11 m from storage; the spec's round trip implies roughly 15-25 m.
 3. The bot never hesitates or explores.
+
+Phase 4 re-run with a bot that walks to the nearest fire below 35 warmth and stays until 95: same numbers, **0 s spent warming, 0 deaths**. Storage sits inside the campfire's heated zone and the start trees are 8-11 m out, so a gather trip costs about 20 warmth and unloading warms the player up again. In fixed normal weather on the 90 m placeholder map even the farthest corner is roughly a 36 s round trip (about 36% warmth): costly, never fatal. Weather (Phase 6: blizzard about 40 s, Cold Surge about 22 s of warmth) and deep snow (Phase 5B) are what make distance a hard decision.
 
 Not changed now: spec section 18 puts Region 1 tuning at the Phase 7 gate, with human playtests. Candidate levers then: move the guaranteed trees farther out, lower tree capacity, or raise the shelter cost.
 

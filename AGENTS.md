@@ -26,7 +26,11 @@ Read this before changing anything. The spec ([PROJECT_FROSTLINE_SPEC.md](PROJEC
 
 ## Player interactions (game/player/interaction_component.gd)
 
-One automatic action at a time, by fixed priority: cancel (held input at a site with materials) > deliver to a site in reach > storage step (deposit unneeded, pick up needed) > gather. Nearest wins within a kind. Never pick up what has nowhere to go (see ECONOMY.md).
+One automatic action at a time, by fixed priority: cancel (held input at a site with materials) > deliver to a site in reach > pick up the dropped pack > storage step (deposit unneeded, pick up needed) > gather. Nearest wins within a kind. Never pick up what has nowhere to go (see ECONOMY.md).
+
+## Survival (sim/survival/player_survival.gd)
+
+The game (`game/player/exposure_sensor.gd`) decides the player's zone from heat sources and shelters and reports it with the position each physics frame. The sim applies warmth/health per tick, resolves death (drops the pack, records the loss), then emits `died`; the player node only moves the body.
 
 ## Workflow
 

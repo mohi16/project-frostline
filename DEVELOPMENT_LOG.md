@@ -77,3 +77,22 @@
 - Measured pacing and round trips are in ECONOMY.md: first resource and first construction meet targets; shelter and wood round trips are faster than spec (deferred to Phase 7 tuning).
 - Rendered frames checked: only the next plot is open, label readable at 1280x800, stages match delivered share, completed campfire glows.
 - Needs manual verification: feel of delivery/completion feedback, sound mix, hold-to-cancel discoverability, gamepad B and rumble on real hardware, human pacing.
+
+## 2026-12-04 — Phase 4: personal survival
+
+**Pre-phase regression check:** 76/76 tests passed on `532c372`, clean tree.
+
+**Built**
+- Sim: `PlayerSurvival` (health, warmth, zones, insulation with lower bound, death resolution, dropped pack with 25% documented loss, one-pack rule, pickup, respawn point, save data). `ResourceLedger.lose()` and `total_lost`. Survival ticks inside `Simulation.tick`.
+- Data: `ClothingDef` (starting clothes, winter coat, insulated coat), `HeatSourceDef` (campsite stove, campfire), `BuildingDef.heat_source` / `shelter_radius`, survival values in `Balance`.
+- Game: `HeatSource` (active always, or once its building is complete; draws its zones on the ground), campsite stove (permanent warm spot by the spawn), `RespawnPoint` (campsite; inside the shelter), `ExposureSensor` (zone + position to the sim, sets respawn on using a warm shelter), player respawn on `died`, dropped-pack pickup as interaction priority 3.
+- Presentation: warmth and health bars, zone line with seconds of warmth left, cold and freezing warnings, frost vignette shader, death fade and message, dropped-pack beacon with contents and distance line; cold chime, heartbeat with rumble at zero warmth, death sound.
+- Tests: survival sim (Phase 4 balance check: 100 s to zero warmth; recovery rates; coats and bound; health drain and death timing; pack drop, replacement, empty-handed death, pickup; conservation with losses; save round trip) and scene tests (start warm, exposure, campfire heats only once built, warm shelter and respawn, death drop and campsite respawn, pickup, death while delivering, start area recoverable). The bot now warms up like a careful player and must never die.
+
+**Decisions:** see GAME_DESIGN.md decisions log and ECONOMY.md survival section.
+
+**Verification**
+- 100/100 tests pass headless with fixed fps; 0 warnings in the test output.
+- Rendered frame checked: warning, seconds left, bars, frost vignette at the edges, death message, pack beacon, label and distance line.
+- Finding: in fixed normal weather on the placeholder map, warmth never forces the bot back to a fire; trips cost about 20-36% warmth. Recorded in ECONOMY.md; weather (Phase 6) and deep snow (5B) supply the pressure.
+- Needs manual verification: whether the cold warnings and vignette feel right, death pacing and message clarity, whether players find their pack, heartbeat/rumble on real hardware.
