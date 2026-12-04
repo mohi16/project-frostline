@@ -6,5 +6,6 @@ $root = Split-Path $PSScriptRoot -Parent
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $Godot --headless --path $root -s res://tools/compile_check.gd
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& $Godot --headless --path $root -s addons/gut/gut_cmdln.gd
+# Fixed fps: game time advances exactly 1/60 s per frame, so tests are deterministic and run faster than real time.
+& $Godot --headless --fixed-fps 60 --path $root -s addons/gut/gut_cmdln.gd
 exit $LASTEXITCODE

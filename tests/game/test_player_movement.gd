@@ -74,7 +74,7 @@ func test_camera_follows_player() -> void:
 	Input.action_press(&"move_right")
 	await wait_physics_frames(60)
 	Input.action_release(&"move_right")
-	await wait_frames(90)
+	await wait_process_frames(90)
 	var offset: Vector3 = _camera.global_position - _player.global_position
 	var lateral: Vector3 = offset - _camera.global_basis.z * offset.dot(_camera.global_basis.z)
 	assert_lt(lateral.length(), 0.5, "player should be near the screen centre")
