@@ -198,9 +198,13 @@ func _build(sim: Simulation, site_id: String, def: BuildingDef, position: Vector
 	sim.heat.register_site(site_id, def, position)
 	sim.construction.start_site(site_id)
 	for resource_id: String in def.cost_milli:
-		var result: TransactionResult = sim.ledger.produce(PLAYER, resource_id, def.cost_milli[resource_id])
-		assert_eq(result.accepted, def.cost_milli[resource_id])
-		sim.construction.deliver(site_id, PLAYER, resource_id, def.cost_milli[resource_id])
+		var remaining: int = def.cost_milli[resource_id]
+		while remaining > 0:
+			var amount: int = mini(remaining, BALANCE.backpack_capacity_milli)
+			var result: TransactionResult = sim.ledger.produce(PLAYER, resource_id, amount)
+			assert_eq(result.accepted, amount)
+			assert_eq(sim.construction.deliver(site_id, PLAYER, resource_id, amount).accepted, amount)
+			remaining -= amount
 
 
 func _run(sim: Simulation, seconds: float) -> void:
