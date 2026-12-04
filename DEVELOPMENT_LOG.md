@@ -22,7 +22,7 @@
 - `Sim` exposes the loaded `Balance` so game nodes read balance from one place.
 - Physics interpolation is on so the 60 Hz physics player looks smooth on high-refresh monitors; the camera turns interpolation off for itself and follows the interpolated transform.
 - Spec kept in the repo as `PROJECT_FROSTLINE_SPEC.md`; other docs summarize it instead of duplicating it.
-- GitHub repo `mohi16/project-frostline` created **private** (commercial project).
+- GitHub repo `mohi16/project-frostline`, **public** so free secret scanning and push protection work (not available on free private repos). Dependabot alerts on. Commits use the GitHub noreply email so no personal address is published.
 
 ## 2026-12-04 — Phase 1B: CI
 

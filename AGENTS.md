@@ -28,7 +28,7 @@ Read this before changing anything. The spec ([PROJECT_FROSTLINE_SPEC.md](PROJEC
 
 - Work one phase at a time (see [ROADMAP.md](ROADMAP.md)). Stop after each phase for approval.
 - Run `./tools/run_tests.ps1` before committing. Never claim a test passed unless it ran.
-- Commits: small, prefixed by phase (`P2: enforce backpack capacity`). Author is **mohi16** only.
+- Commits: small, prefixed by phase (`P2: enforce backpack capacity`). Author is **mohi16** only, email `75882258+mohi16@users.noreply.github.com` (repo is public).
 - Never commit `.godot/`, build output or secrets.
 - Log decisions in [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md).
 
