@@ -38,14 +38,17 @@ func get_remaining(node_id: String) -> int:
 	return _remaining.get(node_id, 0)
 
 
-## Takes one cycle's yield from a node into an inventory. Only the accepted part leaves the node.
-func gather(node_id: String, ledger: ResourceLedger, inventory_id: String) -> TransactionResult:
+## Takes one cycle's yield (at most limit, if limit >= 0) from a node into an inventory.
+## Only the accepted part leaves the node.
+func gather(node_id: String, ledger: ResourceLedger, inventory_id: String, limit: int = -1) -> TransactionResult:
 	if not _defs.has(node_id):
 		return TransactionResult.rejection(0, "unknown_node")
 	var def: GatherNodeDef = _defs[node_id]
 	var amount: int = mini(def.yield_per_cycle_milli, _remaining[node_id])
-	if amount == 0:
-		return TransactionResult.rejection(def.yield_per_cycle_milli, "depleted")
+	if limit >= 0:
+		amount = mini(amount, limit)
+	if amount <= 0:
+		return TransactionResult.rejection(def.yield_per_cycle_milli, "depleted" if _remaining[node_id] == 0 else "limited")
 	var result: TransactionResult = ledger.produce(inventory_id, def.resource_id, amount)
 	if result.ok:
 		_set_remaining(node_id, _remaining[node_id] - result.accepted)

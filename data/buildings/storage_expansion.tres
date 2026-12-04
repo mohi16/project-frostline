@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buildings/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "storage_expansion"
+display_name = "Storage Expansion"
+cost_milli = Dictionary[String, int]({"wood": 15000, "stone": 5000})
+storage_bonus_milli = Dictionary[String, int]({"wood": 40000, "stone": 20000, "food": 20000})

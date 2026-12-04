@@ -11,12 +11,14 @@ const STORAGE: String = "storage"
 var tick_count: int = 0
 var ledger: ResourceLedger = ResourceLedger.new()
 var resource_nodes: ResourceNodes
+var construction: ConstructionLedger = ConstructionLedger.new(ledger)
 
 
 func _init(balance: Balance) -> void:
 	resource_nodes = ResourceNodes.new(balance.sim_tick_rate_hz)
 	ledger.add_inventory(PLAYER_INVENTORY, {}, balance.backpack_capacity_milli)
 	ledger.add_inventory(STORAGE, balance.storage_capacity_milli, ResourceLedger.NO_LIMIT, balance.starting_storage_milli)
+	construction.site_completed.connect(_on_site_completed)
 
 
 ## Advances the simulation by exactly one fixed tick.
@@ -31,6 +33,7 @@ func to_save_data() -> Dictionary:
 		"tick_count": tick_count,
 		"ledger": ledger.to_save_data(),
 		"resource_nodes": resource_nodes.to_save_data(),
+		"construction": construction.to_save_data(),
 	}
 
 
@@ -39,3 +42,10 @@ func load_save_data(data: Dictionary) -> void:
 	tick_count = int(data.get("tick_count", 0))
 	ledger.load_save_data(data.get("ledger", {}))
 	resource_nodes.load_save_data(data.get("resource_nodes", {}))
+	construction.load_save_data(data.get("construction", {}))
+
+
+func _on_site_completed(site_id: String) -> void:
+	var bonus: Dictionary[String, int] = construction.get_def(site_id).storage_bonus_milli
+	for resource_id: String in bonus:
+		ledger.add_capacity(STORAGE, resource_id, bonus[resource_id])

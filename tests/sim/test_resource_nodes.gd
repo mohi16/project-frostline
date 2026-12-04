@@ -28,6 +28,13 @@ func test_rejected_part_stays_in_node() -> void:
 	assert_eq(_nodes.get_remaining("tree_1"), TREE.capacity_milli - 1000)
 
 
+func test_gather_respects_limit() -> void:
+	var result: TransactionResult = _nodes.gather("tree_1", _ledger, "bag", 1000)
+	assert_eq(result.accepted, 1000)
+	assert_eq(_nodes.get_remaining("tree_1"), TREE.capacity_milli - 1000)
+	assert_eq(_nodes.gather("tree_1", _ledger, "bag", 0).reason, "limited")
+
+
 func test_depleted_node_rejects_gather() -> void:
 	while _nodes.get_remaining("tree_1") > 0:
 		_ledger = ResourceLedger.new()

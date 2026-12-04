@@ -112,3 +112,58 @@ func test_save_round_trip_through_json() -> void:
 	assert_eq(restored.get_free_capacity(BAG, "wood"), 10000)
 	assert_eq(restored.total_produced["wood"], 3000)
 	assert_typeof(restored.get_amount(BAG, "wood"), TYPE_INT)
+
+
+func test_reserved_inventory_cannot_be_transferred_from() -> void:
+	_ledger.add_inventory("site", {"wood": 8000}, ResourceLedger.NO_LIMIT, {}, true)
+	_ledger.produce(BAG, "wood", 3000)
+	_ledger.transfer(BAG, "site", "wood", 3000)
+	var result: TransactionResult = _ledger.transfer("site", BAG, "wood", 1000)
+	assert_eq(result.reason, "reserved")
+	assert_eq(_ledger.get_amount("site", "wood"), 3000)
+
+
+func test_release_only_from_reserved_inventory() -> void:
+	_ledger.produce(BAG, "wood", 1000)
+	assert_eq(_ledger.release(BAG, STORE, "wood", 1000).reason, "not_reserved")
+
+
+func test_consume_reports_unmet_demand() -> void:
+	_ledger.produce(BAG, "wood", 2000)
+	var result: TransactionResult = _ledger.consume(BAG, "wood", 5000)
+	assert_eq(result.accepted, 2000, "fulfilled")
+	assert_eq(result.rejected, 3000, "unmet")
+	assert_eq(_ledger.total_consumed["wood"], 2000)
+	assert_eq(_ledger.get_amount(BAG, "wood"), 0)
+
+
+func test_capacity_cannot_drop_below_stock() -> void:
+	_ledger.produce(STORE, "wood", 50000)
+	assert_eq(_ledger.add_capacity(STORE, "wood", -20000).reason, "below_stock")
+	assert_true(_ledger.add_capacity(STORE, "wood", 40000).ok)
+	assert_eq(_ledger.get_free_capacity(STORE, "wood"), 50000)
+
+
+func test_plan_split_respects_total_cap_across_resources() -> void:
+	_ledger.produce(BAG, "stone", 10000)
+	var plan: Dictionary = _ledger.plan_split({"wood": 3000, "food": 1000} as Dictionary[String, int], [BAG] as Array[String])
+	assert_eq(plan["leftover"], 2000, "bag has 2 units free in total")
+
+
+func test_remove_inventory_only_when_empty() -> void:
+	_ledger.add_inventory("tmp", {"wood": 1000})
+	_ledger.produce("tmp", "wood", 1000)
+	assert_false(_ledger.remove_inventory("tmp"))
+	_ledger.consume("tmp", "wood", 1000)
+	assert_true(_ledger.remove_inventory("tmp"))
+	assert_false(_ledger.has_inventory("tmp"))
+
+
+func test_signals_fire_after_state_changed() -> void:
+	_ledger.produce(BAG, "wood", 2000)
+	var seen: Array[int] = []
+	_ledger.transferred.connect(func(_f: String, _t: String, _r: String, _a: int) -> void:
+		seen.append(_ledger.get_amount(BAG, "wood"))
+		seen.append(_ledger.get_amount(STORE, "wood")))
+	_ledger.transfer(BAG, STORE, "wood", 2000)
+	assert_eq(seen, [0, 2000] as Array[int], "both sides already updated when transferred fires")
