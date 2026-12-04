@@ -3,6 +3,7 @@ extends GutTest
 const BALANCE: Balance = preload("res://data/balance/default_balance.tres")
 const FIRE: BuildingDef = preload("res://data/buildings/campfire.tres")
 const HOME: BuildingDef = preload("res://data/buildings/basic_shelter.tres")
+const RELAY: BuildingDef = preload("res://data/buildings/heat_relay.tres")
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
 const HZ: int = 10
@@ -115,6 +116,20 @@ func test_unprepared_buildings_refreeze_recover_and_chill_for_two_minutes() -> v
 	sim.tick()
 	assert_eq(sim.cold_surge.recovery_productivity_multiplier(), 1.0)
 	assert_eq(sim.cold_surge.affected_buildings.size(), 3, "recovery report persists")
+	_conserved(sim)
+
+
+func test_empty_zone_losses_are_recorded_without_chilling_a_settlement() -> void:
+	var sim: Simulation = Simulation.new(_balance())
+	sim.survival.report(PlayerSurvival.Zone.NEAR_SOURCE, Vector3.ZERO)
+	_build(sim, "fire", FIRE, Vector2.ZERO)
+	for i: int in 3:
+		_build(sim, "relay_%d" % i, RELAY, Vector2(7 + 9 * i, 0))
+	sim.ledger.produce(STORAGE, "wood", 30000)
+	_run(sim, 240.0)
+	assert_false(sim.cold_surge.affected_zones.is_empty(), "the recovery report includes lost empty territory")
+	assert_true(sim.cold_surge.affected_buildings.is_empty())
+	assert_eq(sim.cold_surge.recovery_productivity_multiplier(), 1.0)
 	_conserved(sim)
 
 

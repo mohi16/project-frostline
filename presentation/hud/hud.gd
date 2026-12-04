@@ -164,7 +164,8 @@ func _refresh_surge() -> void:
 		_surge_label.self_modulate = FULL_COLOR
 	elif surge.completed_count > 0:
 		if surge.affected_buildings.is_empty():
-			_surge_label.text = "Cold Surge survived - the frost line held."
+			_surge_label.text = "Cold Surge survived - the frost line held." if surge.affected_zones.is_empty() \
+				else "Surge over: %d zones lost ground. Add heat / fuel to thaw." % surge.affected_zones.size()
 		else:
 			_surge_label.text = "Surge over: %d buildings froze. Add heat / fuel to thaw." % surge.affected_buildings.size()
 			if surge.chilled_seconds_left() > 0.0:

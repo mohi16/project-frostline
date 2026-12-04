@@ -11,6 +11,8 @@ var warning: bool = false
 var completed_count: int = 0
 ## Building IDs whose ground froze during the current or most recent surge.
 var affected_buildings: Array[String] = []
+## Zones whose thawed ground began refreezing, even if they contain no buildings.
+var affected_zones: Array[String] = []
 
 var _balance: Balance
 var _elapsed_ticks: int = 0
@@ -41,6 +43,7 @@ func tick() -> void:
 		active = true
 		warning = false
 		affected_buildings.clear()
+		affected_zones.clear()
 		_end_tick = _elapsed_ticks + roundi(_balance.cold_surge_weather.min_seconds * _balance.sim_tick_rate_hz)
 		started.emit()
 	warning = not active and seconds_until_start() <= _balance.cold_surge_warning_seconds
@@ -53,6 +56,10 @@ func tick() -> void:
 func observe_heat(heat: HeatNetwork) -> void:
 	if not active:
 		return
+	for zone_id: String in heat.get_refreezing_zones():
+		if not affected_zones.has(zone_id):
+			affected_zones.append(zone_id)
+	affected_zones.sort()
 	for site_id: String in heat.get_unheated_buildings():
 		if not heat.is_building_operating(site_id) and not affected_buildings.has(site_id):
 			affected_buildings.append(site_id)
@@ -84,6 +91,7 @@ func to_save_data() -> Dictionary:
 		"end_tick": _end_tick, "active": active, "warning": warning,
 		"warning_sent": _warning_sent, "completed_count": completed_count,
 		"chilled_ticks": _chilled_ticks, "affected_buildings": affected_buildings.duplicate(),
+		"affected_zones": affected_zones.duplicate(),
 	}
 
 
@@ -98,3 +106,4 @@ func load_save_data(data: Dictionary) -> void:
 	completed_count = int(data.get("completed_count", 0))
 	_chilled_ticks = int(data.get("chilled_ticks", 0))
 	affected_buildings.assign(data.get("affected_buildings", []))
+	affected_zones.assign(data.get("affected_zones", []))
