@@ -8,6 +8,7 @@ var _camera: Camera3D
 
 
 func before_each() -> void:
+	Sim.reset()
 	_main = MAIN_SCENE.instantiate()
 	add_child_autofree(_main)
 	_player = _main.get_node("Player")

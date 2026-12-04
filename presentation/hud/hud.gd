@@ -1,0 +1,61 @@
+extends CanvasLayer
+## Minimal HUD: storage, backpack fill and a clear message when something is full. Read-only.
+
+const PLAYER: String = Simulation.PLAYER_INVENTORY
+const NORMAL_COLOR: Color = Color(0.95, 0.97, 1.0)
+const FULL_COLOR: Color = Color(1.0, 0.62, 0.2)
+const BLOCKED_COLOR: Color = Color(1.0, 0.35, 0.3)
+## Pulse speed of the status message, radians per second.
+const PULSE_SPEED: float = 6.0
+const PULSE_MIN_ALPHA: float = 0.55
+
+@onready var _storage_label: Label = %StorageLabel
+@onready var _backpack_label: Label = %BackpackLabel
+@onready var _backpack_bar: ProgressBar = %BackpackBar
+@onready var _status_label: Label = %StatusLabel
+
+
+func _ready() -> void:
+	Sim.simulation.ledger.changed.connect(_on_ledger_changed)
+	_refresh()
+
+
+func _process(_delta: float) -> void:
+	var wave: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * PULSE_SPEED)
+	_status_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
+
+
+func _on_ledger_changed(_inventory_id: String, _resource_id: String, _amount: int) -> void:
+	_refresh()
+
+
+func _refresh() -> void:
+	var ledger: ResourceLedger = Sim.simulation.ledger
+	var parts: PackedStringArray = []
+	for resource_id: String in Sim.balance.storage_capacity_milli:
+		parts.append("%s %s/%s" % [resource_id.capitalize(), _units(ledger.get_amount(Simulation.STORAGE, resource_id)), _units(ledger.get_capacity(Simulation.STORAGE, resource_id))])
+	_storage_label.text = "   ".join(parts)
+	var carried: int = ledger.get_inventory_total(PLAYER)
+	var capacity: int = ledger.get_total_capacity(PLAYER)
+	var full: bool = carried >= capacity
+	_backpack_label.text = "Backpack %s/%s" % [_units(carried), _units(capacity)]
+	_backpack_bar.max_value = capacity
+	_backpack_bar.value = carried
+	_backpack_bar.modulate = FULL_COLOR if full else NORMAL_COLOR
+	var blocked: Array[String] = []
+	for resource_id: String in ledger.get_resources(PLAYER):
+		if ledger.get_free_capacity(Simulation.STORAGE, resource_id) == 0:
+			blocked.append(resource_id.capitalize())
+	if not blocked.is_empty():
+		_status_label.text = "Storage full: %s" % ", ".join(blocked)
+		_status_label.self_modulate = BLOCKED_COLOR
+	elif full:
+		_status_label.text = "Backpack full - bring it to storage"
+		_status_label.self_modulate = FULL_COLOR
+	else:
+		_status_label.text = ""
+
+
+# Whole units for display; partial units are never shown as progress the player cannot use.
+func _units(milli: int) -> String:
+	return str(floori(milli / float(ResourceLedger.MILLI_PER_UNIT)))

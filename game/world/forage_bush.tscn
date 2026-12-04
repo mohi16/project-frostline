@@ -1,0 +1,42 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://game/world/gather_node.gd" id="1"]
+[ext_resource type="Resource" path="res://data/gather_nodes/forage_bush.tres" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="leaves"]
+albedo_color = Color(0.24, 0.42, 0.3, 1)
+roughness = 1.0
+
+[sub_resource type="SphereMesh" id="bush_mesh"]
+material = SubResource("leaves")
+radius = 0.6
+height = 0.8
+radial_segments = 6
+rings = 3
+
+[sub_resource type="StandardMaterial3D" id="berry"]
+albedo_color = Color(0.85, 0.12, 0.2, 1)
+roughness = 0.5
+
+[sub_resource type="SphereMesh" id="berries_mesh"]
+material = SubResource("berry")
+radius = 0.22
+height = 0.3
+radial_segments = 5
+rings = 2
+
+[node name="ForageBush" type="Node3D" node_paths=PackedStringArray("visual", "depletable")]
+script = ExtResource("1")
+def = ExtResource("2")
+visual = NodePath("Visual")
+depletable = NodePath("Visual/Berries")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Bush" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
+mesh = SubResource("bush_mesh")
+
+[node name="Berries" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.2, 0.7, 0.15)
+mesh = SubResource("berries_mesh")

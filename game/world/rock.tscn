@@ -1,4 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://game/world/gather_node.gd" id="1"]
+[ext_resource type="Resource" path="res://data/gather_nodes/rock.tres" id="2"]
 
 [sub_resource type="SphereShape3D" id="rock_shape"]
 radius = 0.7
@@ -14,12 +17,18 @@ height = 1.0
 radial_segments = 7
 rings = 3
 
-[node name="Rock" type="StaticBody3D"]
+[node name="Rock" type="StaticBody3D" node_paths=PackedStringArray("visual", "depletable")]
+script = ExtResource("1")
+def = ExtResource("2")
+visual = NodePath("Visual")
+depletable = NodePath("Visual/Mesh")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 shape = SubResource("rock_shape")
 
-[node name="Mesh" type="MeshInstance3D" parent="."]
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Visual"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 mesh = SubResource("rock_mesh")
