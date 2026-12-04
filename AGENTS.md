@@ -36,6 +36,10 @@ The game (`game/player/exposure_sensor.gd`) decides the player's zone from heat 
 
 Plots register their position with the network; it recomputes zones, allocation and fuel every tick. Read it through `is_point_heated`, `is_building_heated`, `is_source_lit`, `get_zones`, `demand/capacity/output/deficit`, `fuel_per_minute`. Never compute heat in the game layer.
 
+## Frost line (sim/heat/heat_network.gd thaw, sim/frostline/thaw_discoveries.gd)
+
+Thawed ground (`is_point_thawed`, `is_building_operating`) is what gameplay reads; allocation (`is_point_heated`, `is_building_heated`) drives fuel. Movement speed comes only from `Simulation.movement_multiplier`.
+
 ## Workflow
 
 - Work one phase at a time (see [ROADMAP.md](ROADMAP.md)). Stop after each phase for approval.

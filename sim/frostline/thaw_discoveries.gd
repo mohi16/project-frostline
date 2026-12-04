@@ -1,0 +1,128 @@
+class_name ThawDiscoveries
+extends RefCounted
+## Things buried under the snow (spec 2.1): supply caches and old road segments. Each is revealed
+## permanently the first time its point lies on thawed ground. Cache contents become resources only
+## when collected (production), so they count like gathering in the conservation check.
+
+signal revealed(discovery_id: String)
+## A revealed cache was emptied by collecting.
+signal cache_emptied(cache_id: String)
+
+## cache id -> {"def": BuriedCacheDef, "position": Vector2}
+var _caches: Dictionary[String, Dictionary] = {}
+## road segment id -> {"from": Vector2, "to": Vector2}
+var _roads: Dictionary[String, Dictionary] = {}
+var _revealed: Dictionary[String, bool] = {}
+## cache id -> resource id -> milli-units still inside
+var _remaining: Dictionary[String, Dictionary] = {}
+
+
+func register_cache(cache_id: String, def: BuriedCacheDef, position: Vector2) -> void:
+	_caches[cache_id] = {"def": def, "position": position}
+	if not _remaining.has(cache_id):
+		_remaining[cache_id] = def.contents_milli.duplicate()
+
+
+func register_road_segment(segment_id: String, from: Vector2, to: Vector2) -> void:
+	_roads[segment_id] = {"from": from, "to": to}
+
+
+func is_revealed(discovery_id: String) -> bool:
+	return _revealed.get(discovery_id, false)
+
+
+func get_cache_position(cache_id: String) -> Vector2:
+	return _caches[cache_id]["position"]
+
+
+## Milli-units of a resource still in a cache.
+func get_cache_amount(cache_id: String, resource_id: String) -> int:
+	return _remaining.get(cache_id, {}).get(resource_id, 0)
+
+
+## Resource ids still in a cache, sorted.
+func get_cache_resources(cache_id: String) -> Array[String]:
+	var ids: Array[String] = []
+	var contents: Dictionary = _remaining.get(cache_id, {})
+	for resource_id: String in contents:
+		if contents[resource_id] > 0:
+			ids.append(resource_id)
+	ids.sort()
+	return ids
+
+
+## Revealed caches that still hold something, sorted.
+func get_open_caches() -> Array[String]:
+	var ids: Array[String] = []
+	for cache_id: String in _caches:
+		if is_revealed(cache_id) and not get_cache_resources(cache_id).is_empty():
+			ids.append(cache_id)
+	ids.sort()
+	return ids
+
+
+## True if the point lies on a revealed road segment (within half the road width of its centre line).
+func is_on_revealed_road(point: Vector2, width: float) -> bool:
+	for segment_id: String in _roads:
+		if is_revealed(segment_id):
+			var segment: Dictionary = _roads[segment_id]
+			var closest: Vector2 = Geometry2D.get_closest_point_to_segment(point, segment["from"], segment["to"])
+			if point.distance_to(closest) <= width * 0.5:
+				return true
+	return false
+
+
+## One tick: reveals every unrevealed discovery whose point is now on thawed ground.
+func tick(heat: HeatNetwork) -> void:
+	for cache_id: String in _sorted(_caches.keys()):
+		if not is_revealed(cache_id) and heat.is_point_thawed(_caches[cache_id]["position"]):
+			_reveal(cache_id)
+	for segment_id: String in _sorted(_roads.keys()):
+		var segment: Dictionary = _roads[segment_id]
+		var middle: Vector2 = (segment["from"] + segment["to"]) * 0.5
+		if not is_revealed(segment_id) and heat.is_point_thawed(middle):
+			_reveal(segment_id)
+
+
+## Takes up to amount of a resource from a revealed cache into an inventory (as production).
+func collect(cache_id: String, resource_id: String, amount: int, ledger: ResourceLedger, inventory_id: String) -> TransactionResult:
+	if not _caches.has(cache_id) or not is_revealed(cache_id):
+		return TransactionResult.rejection(amount, "not_revealed")
+	var take: int = mini(amount, get_cache_amount(cache_id, resource_id))
+	if take <= 0:
+		return TransactionResult.rejection(amount, "empty")
+	var result: TransactionResult = ledger.produce(inventory_id, resource_id, take)
+	if result.ok:
+		_remaining[cache_id][resource_id] = get_cache_amount(cache_id, resource_id) - result.accepted
+		if get_cache_resources(cache_id).is_empty():
+			cache_emptied.emit(cache_id)
+	return result
+
+
+func to_save_data() -> Dictionary:
+	return {"revealed": _revealed.duplicate(), "remaining": _remaining.duplicate(true)}
+
+
+## shortcut: no validation yet, Phase 10 adds it. Registration (positions, defs) comes from the world.
+func load_save_data(data: Dictionary) -> void:
+	_revealed.clear()
+	var revealed_ids: Dictionary = data.get("revealed", {})
+	for discovery_id: String in revealed_ids:
+		_revealed[discovery_id] = bool(revealed_ids[discovery_id])
+	var remaining: Dictionary = data.get("remaining", {})
+	for cache_id: String in remaining:
+		var contents: Dictionary = {}
+		for resource_id: String in remaining[cache_id]:
+			contents[resource_id] = int(remaining[cache_id][resource_id])
+		_remaining[cache_id] = contents
+
+
+func _reveal(discovery_id: String) -> void:
+	_revealed[discovery_id] = true
+	revealed.emit(discovery_id)
+
+
+static func _sorted(keys: Array) -> Array[String]:
+	var ids: Array[String] = Array(keys, TYPE_STRING, &"", null)
+	ids.sort()
+	return ids

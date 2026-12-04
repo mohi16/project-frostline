@@ -42,6 +42,7 @@ func test_relays_extend_where_the_player_stays_warm() -> void:
 	_sim.ledger.produce(STORAGE, "wood", 30000)
 	for site_id: String in ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_2"]:
 		_complete(site_id)
+	await wait_physics_frames(ceili((Sim.balance.thaw_seconds + 0.5) * PHYSICS_HZ))
 	var far_north: Node3D = _site("bld_relay_2")
 	_teleport(far_north.global_position + Vector3(6, 0, 0))
 	await wait_physics_frames(SIM_TICK_FRAMES)

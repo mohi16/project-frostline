@@ -17,6 +17,7 @@ const COLD_COLOR: Color = Color(0.65, 0.85, 1.0)
 const DANGER_COLOR: Color = Color(1.0, 0.35, 0.3)
 const DEATH_FADE_SECONDS: float = 1.5
 const DEATH_MESSAGE_SECONDS: float = 6.0
+const TOAST_SECONDS: float = 4.0
 const ZONE_TEXT: Dictionary[int, String] = {
 	PlayerSurvival.Zone.NEAR_SOURCE: "By the fire - warming up fast",
 	PlayerSurvival.Zone.HEATED: "Heated area - warming slowly",
@@ -47,8 +48,10 @@ const OBJECTIVES: Dictionary[String, String] = {
 @onready var _death_fade: ColorRect = %DeathFade
 @onready var _vignette: ShaderMaterial = (%FrostVignette as ColorRect).material
 @onready var _heat_label: Label = %HeatLabel
+@onready var _toast_label: Label = %ToastLabel
 
 var _death_message_until_msec: int = 0
+var _toast_until_msec: int = 0
 
 
 func _ready() -> void:
@@ -57,6 +60,7 @@ func _ready() -> void:
 	ledger.capacity_changed.connect(_refresh.unbind(1))
 	Sim.simulation.construction.site_completed.connect(_refresh.unbind(1))
 	Sim.simulation.survival.died.connect(_on_died.unbind(1))
+	Sim.simulation.discoveries.revealed.connect(_on_revealed)
 	_warmth_bar.max_value = Sim.balance.max_warmth
 	_health_bar.max_value = Sim.balance.max_health
 	_refresh()
@@ -70,6 +74,7 @@ func _process(_delta: float) -> void:
 	_status_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
 	_warning_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
 	_death_message.visible = Time.get_ticks_msec() < _death_message_until_msec
+	_toast_label.visible = Time.get_ticks_msec() < _toast_until_msec
 	# Empty lines would leave gaps in the column.
 	for label: Label in [_blocked_label, _status_label, _pack_label]:
 		label.visible = not label.text.is_empty()
@@ -124,6 +129,17 @@ func _refresh_heat() -> void:
 	if heat.deficit > 0.0:
 		lines.append("Short by %.1f heat" % heat.deficit)
 		warn = true
+	if not heat.get_refreezing_zones().is_empty():
+		lines.append("Ground refreezing - add heat or fuel")
+		warn = true
+	var frozen: PackedStringArray = []
+	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		var site: ConstructionSite = node
+		if site.is_paused():
+			frozen.append(site.def.display_name)
+	if not frozen.is_empty():
+		lines.append("Frozen, not working: " + ", ".join(frozen))
+		warn = true
 	var unheated: PackedStringArray = []
 	for site_id: String in heat.get_unheated_buildings():
 		unheated.append(construction.get_def(site_id).display_name)
@@ -132,6 +148,12 @@ func _refresh_heat() -> void:
 		warn = true
 	_heat_label.text = "\n".join(lines)
 	_heat_label.self_modulate = DANGER_COLOR if warn else NORMAL_COLOR
+
+
+func _on_revealed(discovery_id: String) -> void:
+	# Road segments come in runs; one toast per reveal is enough to read.
+	_toast_label.text = "The thaw uncovered an old road - faster walking" if discovery_id.begins_with("road") else "The thaw uncovered a supply cache!"
+	_toast_until_msec = Time.get_ticks_msec() + int(TOAST_SECONDS * 1000.0)
 
 
 func _on_died() -> void:

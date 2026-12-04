@@ -48,6 +48,7 @@ var _open_sound: AudioStreamWAV = PlaceholderSfx.make(400.0, 600.0, 0.2, 0.0, 4.
 var _death_sound: AudioStreamWAV = PlaceholderSfx.make(500.0, 90.0, 1.2, 0.3, 2.0)
 var _heartbeat_sound: AudioStreamWAV = PlaceholderSfx.make(70.0, 50.0, 0.18, 0.1, 8.0)
 var _cold_sound: AudioStreamWAV = PlaceholderSfx.make(1400.0, 1100.0, 0.25, 0.2, 5.0)
+var _reveal_sound: AudioStreamWAV = PlaceholderSfx.make(660.0, 1320.0, 0.35, 0.05, 3.0)
 var _next_heartbeat_msec: int = 0
 var _was_cold: bool = false
 var _voices: Array[AudioStreamPlayer] = []
@@ -73,6 +74,7 @@ func _ready() -> void:
 	construction.site_started.connect(_on_site_started)
 	_interaction.hit.connect(_on_hit)
 	Sim.simulation.survival.died.connect(_on_died.unbind(1))
+	Sim.simulation.discoveries.revealed.connect(_on_revealed)
 
 
 func _process(_delta: float) -> void:
@@ -85,6 +87,14 @@ func _process(_delta: float) -> void:
 		_next_heartbeat_msec = Time.get_ticks_msec() + int(HEARTBEAT_SECONDS * 1000.0)
 		_play(_heartbeat_sound, 1.0)
 		_impact(0.0, RUMBLE_WEAK, 0.0, RUMBLE_SECONDS)
+
+
+func _on_revealed(discovery_id: String) -> void:
+	_play(_reveal_sound, 1.0)
+	for node: Node in get_tree().get_nodes_in_group(BuriedCache.GROUP):
+		var cache: BuriedCache = node
+		if cache.cache_id == discovery_id:
+			_burst(cache.global_position + Vector3.UP * BURST_HEIGHT)
 
 
 func _on_died() -> void:

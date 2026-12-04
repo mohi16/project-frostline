@@ -7,6 +7,11 @@ extends RefCounted
 ## Zones: every lit source and every connected relay holds one circular zone. A relay connects when
 ## its centre lies inside an already connected zone (chains allowed; depth = hops from a source).
 ## Allocation when short: whole zones in order of (priority, depth, id); a zone needs its parent chain.
+##
+## Thaw (Phase 5B): each zone also has a thaw level 0..1 that rises while it is heated and falls while
+## it is not (or no longer exists), at configurable rates. Its thawed ground is the circle of
+## radius x level, so a cut zone shrinks gradually toward its centre and grows back when heat returns.
+## Thawed ground, not the heated flag, is what the player and buildings feel.
 
 ## Fired when the set of zones, their heated state, lit sources or heated buildings changes.
 signal changed()
@@ -39,6 +44,8 @@ var _lit: Dictionary[String, bool] = {}
 var _source_output: Dictionary[String, float] = {}
 var _heated_buildings: Dictionary[String, bool] = {}
 var _state_key: String = ""
+## zone id -> {"center": Vector2, "radius": float, "level": float}; outlives its zone while refreezing.
+var _thaw: Dictionary[String, Dictionary] = {}
 
 
 func _init(balance: Balance, ledger: ResourceLedger, construction: ConstructionLedger) -> void:
@@ -80,6 +87,39 @@ func is_point_heated(point: Vector2) -> bool:
 	return false
 
 
+## True if the point lies on thawed ground (inside some zone's radius x thaw level).
+func is_point_thawed(point: Vector2) -> bool:
+	for entry: Dictionary in _thaw.values():
+		if entry["level"] > 0.0 and point.distance_to(entry["center"]) <= entry["radius"] * entry["level"]:
+			return true
+	return false
+
+
+## A finished building works while its ground is thawed (spec 2.1: refrozen buildings pause).
+func is_building_operating(site_id: String) -> bool:
+	return _sites.has(site_id) and is_point_thawed(_position(site_id))
+
+
+## Thawed circles for visuals: Array of {"center": Vector2, "radius": float (radius x level), "refreezing": bool}.
+func get_thawed_circles() -> Array[Dictionary]:
+	var circles: Array[Dictionary] = []
+	for zone_id: String in _sorted(_thaw.keys()):
+		var entry: Dictionary = _thaw[zone_id]
+		if entry["level"] > 0.0:
+			var heated: bool = _zones.has(zone_id) and _zones[zone_id]["heated"]
+			circles.append({"center": entry["center"], "radius": entry["radius"] * entry["level"], "refreezing": not heated})
+	return circles
+
+
+## Zones losing their thaw because they get no heat (cut or source out), sorted.
+func get_refreezing_zones() -> Array[String]:
+	var ids: Array[String] = []
+	for zone_id: String in _sorted(_thaw.keys()):
+		if _thaw[zone_id]["level"] > 0.0 and not (_zones.has(zone_id) and _zones[zone_id]["heated"]):
+			ids.append(zone_id)
+	return ids
+
+
 ## Copy of the current zones, for visuals and the HUD.
 func get_zones() -> Dictionary:
 	return _zones.duplicate(true)
@@ -108,10 +148,11 @@ func fuel_minutes_left(inventory_id: String) -> float:
 	return minutes
 
 
-## One fixed tick: recompute the network, then burn fuel for the actual output.
+## One fixed tick: recompute the network, burn fuel for the actual output, move thaw levels.
 func tick() -> void:
 	refresh()
 	_burn_fuel()
+	_advance_thaw()
 
 
 ## Recomputes zones, allocation and outputs without burning fuel.
@@ -144,7 +185,12 @@ func refresh() -> void:
 
 
 func to_save_data() -> Dictionary:
-	return {"fuel_remainder": _fuel_remainder.duplicate()}
+	var thaw: Dictionary = {}
+	for zone_id: String in _thaw:
+		var entry: Dictionary = _thaw[zone_id]
+		var center: Vector2 = entry["center"]
+		thaw[zone_id] = {"x": center.x, "y": center.y, "radius": entry["radius"], "level": entry["level"]}
+	return {"fuel_remainder": _fuel_remainder.duplicate(), "thaw": thaw}
 
 
 ## shortcut: no validation yet, Phase 10 adds it. Everything else is recomputed on the next tick.
@@ -153,6 +199,11 @@ func load_save_data(data: Dictionary) -> void:
 	var remainders: Dictionary = data.get("fuel_remainder", {})
 	for site_id: String in remainders:
 		_fuel_remainder[site_id] = int(remainders[site_id])
+	_thaw.clear()
+	var thaw: Dictionary = data.get("thaw", {})
+	for zone_id: String in thaw:
+		var entry: Dictionary = thaw[zone_id]
+		_thaw[zone_id] = {"center": Vector2(float(entry["x"]), float(entry["y"])), "radius": float(entry["radius"]), "level": clampf(float(entry["level"]), 0.0, 1.0)}
 
 
 func _build_zones(sources: Array[String], relays: Array[String]) -> void:
@@ -253,6 +304,24 @@ func _burn_fuel() -> void:
 		if burn > 0:
 			# shortcut: the last tick before empty may report a few milli-units unmet; the source goes out next tick.
 			_ledger.consume(Simulation.STORAGE, source.fuel_resource_id, burn)
+
+
+# Heated zones thaw toward 1, everything else refreezes toward 0; fully frozen leftovers are dropped.
+func _advance_thaw() -> void:
+	var thaw_step: float = 1.0 / (_balance.thaw_seconds * _balance.sim_tick_rate_hz)
+	var freeze_step: float = 1.0 / (_balance.refreeze_seconds * _balance.sim_tick_rate_hz)
+	for zone_id: String in _zones:
+		var zone: Dictionary = _zones[zone_id]
+		if not _thaw.has(zone_id):
+			_thaw[zone_id] = {"center": zone["center"], "radius": zone["radius"], "level": 0.0}
+		_thaw[zone_id]["center"] = zone["center"]
+		_thaw[zone_id]["radius"] = zone["radius"]
+	for zone_id: String in _sorted(_thaw.keys()):
+		var entry: Dictionary = _thaw[zone_id]
+		var heated: bool = _zones.has(zone_id) and _zones[zone_id]["heated"]
+		entry["level"] = minf(entry["level"] + thaw_step, 1.0) if heated else maxf(entry["level"] - freeze_step, 0.0)
+		if entry["level"] <= 0.0 and not _zones.has(zone_id):
+			_thaw.erase(zone_id)
 
 
 ## Covering zone with the smallest (depth, id); max_depth -1 = any depth.

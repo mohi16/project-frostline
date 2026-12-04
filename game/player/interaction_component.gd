@@ -4,7 +4,8 @@ extends Node
 ## frame by fixed priority, so overlapping reaches behave predictably:
 ##   1. CANCEL  - cancel input held at a site in reach that has materials delivered
 ##   2. DELIVER - an active site in reach needs a resource the player carries
-##   3. PICKUP  - the dropped pack (after death) is in reach and has something the player may take
+##   3. PICKUP  - the dropped pack (after death), else a revealed buried cache, is in reach and has
+##                something the player may take
 ##   4. STORAGE - at storage: top up the fuel reserve, deposit what construction does not need,
 ##                pick up what it does (never taking storage below the fuel reserve)
 ##   5. GATHER  - a node in reach whose resource has somewhere to go (keeps the current node while valid)
@@ -64,7 +65,7 @@ func _physics_process(delta: float) -> void:
 		Action.DELIVER:
 			_step_units(delta, balance.deliver_seconds_per_unit, _deliver_one)
 		Action.PICKUP:
-			_step_units(delta, balance.cache_seconds_per_unit, _pickup_one.bind(true))
+			_step_units(delta, balance.cache_seconds_per_unit, _pickup_one.bind(true) if target == null else _collect_found)
 		Action.STORAGE:
 			_step_units(delta, balance.deposit_seconds_per_unit, _storage_one.bind(true))
 		Action.GATHER:
@@ -81,6 +82,9 @@ func _choose(site: ConstructionSite, balance: Balance) -> Array:
 	var survival: PlayerSurvival = Sim.simulation.survival
 	if survival.has_cache() and _flat_distance(survival.cache_position) <= balance.cache_pickup_range and _pickup_one(false):
 		return [Action.PICKUP, null]
+	var found: BuriedCache = _nearest_open_cache(balance.cache_pickup_range)
+	if found != null:
+		return [Action.PICKUP, found]
 	var depot: Node3D = _nearest_in_group(DEPOSIT_GROUP, balance.deposit_range)
 	if depot != null and _storage_one(false):
 		return [Action.STORAGE, depot]
@@ -143,6 +147,31 @@ func _pickup_one(execute: bool) -> bool:
 		if amount > 0 and ledger.get_free_capacity(PLAYER, resource_id) > 0:
 			return not execute or Sim.simulation.survival.collect_cache(resource_id, amount).ok
 	return false
+
+
+## One unit from the targeted revealed buried cache, under the no-softlock limit.
+func _collect_found() -> bool:
+	var cache: BuriedCache = target
+	return _found_step(cache.cache_id, true)
+
+
+func _found_step(cache_id: String, execute: bool) -> bool:
+	var discoveries: ThawDiscoveries = Sim.simulation.discoveries
+	for resource_id: String in discoveries.get_cache_resources(cache_id):
+		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, mini(discoveries.get_cache_amount(cache_id, resource_id), _room_for(resource_id)))
+		if amount > 0 and Sim.simulation.ledger.get_free_capacity(PLAYER, resource_id) > 0:
+			return not execute or discoveries.collect(cache_id, resource_id, amount, Sim.simulation.ledger, PLAYER).ok
+	return false
+
+
+func _nearest_open_cache(reach: float) -> BuriedCache:
+	var best: BuriedCache = null
+	for node: Node in get_tree().get_nodes_in_group(BuriedCache.GROUP):
+		var cache: BuriedCache = node
+		if _flat_distance(cache.global_position) <= reach and _found_step(cache.cache_id, false) \
+				and (best == null or _flat_distance(cache.global_position) < _flat_distance(best.global_position)):
+			best = cache
+	return best
 
 
 ## One storage step: deposit one unit beyond what active sites still need, else pick up one unit

@@ -60,3 +60,15 @@ extends Resource
 @export var relay_upkeep_per_metre: float = 0.05
 ## Wood the storage step always leaves in storage as fuel, milli-units. Construction gets the rest.
 @export var fuel_reserve_milli: int = 10000
+
+@export_group("Frost line (spec 2.1)")
+## Seconds for a newly heated zone to thaw from frozen to fully thawed.
+@export var thaw_seconds: float = 8.0
+## Seconds for an unheated zone to refreeze from fully thawed to frozen (spec: about 20 s).
+@export var refreeze_seconds: float = 20.0
+## Movement speed multipliers by ground (spec 2.1). Apply to the player now, workers later.
+@export var snow_speed_multiplier: float = 0.8
+@export var thawed_speed_multiplier: float = 1.0
+@export var path_speed_multiplier: float = 1.15
+## Width (metres) of an old road segment; inside it a revealed, thawed road counts as path.
+@export var road_width: float = 2.5

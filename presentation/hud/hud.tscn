@@ -150,6 +150,20 @@ grow_horizontal = 2
 label_settings = SubResource("big")
 horizontal_alignment = 1
 
+[node name="ToastLabel" type="Label" parent="."]
+unique_name_in_owner = true
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -500.0
+offset_top = 165.0
+offset_right = 500.0
+offset_bottom = 210.0
+grow_horizontal = 2
+modulate = Color(1, 0.85, 0.55, 1)
+label_settings = SubResource("big")
+horizontal_alignment = 1
+
 [node name="DeathMessage" type="Label" parent="."]
 unique_name_in_owner = true
 anchors_preset = 8

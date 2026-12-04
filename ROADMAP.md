@@ -10,7 +10,7 @@ Phases from spec section 18. Each phase stops for approval before the next.
 | 3 | Construction and first steps | Done (manual playtest pending) |
 | 4 | Personal survival | Done (manual playtest pending) |
 | 5A | Heat network and calculations | Done (playtested, merged) |
-| 5B | Frost line visuals and thaw rewards | Not started |
+| 5B | Frost line visuals and thaw rewards | Code done; tests run in CI only (local runs paused) |
 | 6 | Weather and Cold Surges | Not started |
 | 7 | Vertical slice and playtest gate | Not started |
 | 8 | Survivors and worker automation | Not started |

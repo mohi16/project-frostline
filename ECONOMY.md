@@ -79,6 +79,13 @@ Values from spec 9, all in `data/balance/default_balance.tres`. Weather is a fix
 - **Fuel reserve:** once a fuel-burning source is built, the storage step tops storage up to 10 wood before anything else and never hands construction wood below it.
 - Player warmth reads the network: heated = inside a heated zone; near = within 3 m of a lit source or the stove; a shelter is warm only if the network heats it.
 
+## Frost line, thaw and discoveries (Phase 5B)
+
+- Every heated zone has a thaw level 0..1: it rises over **8 s** while heated and falls over **20 s** (spec: about 20 s) while cut or after its source goes out. Its thawed ground is the circle of radius x level, so lost ground shrinks back toward the zone centre and returns the same way when heat comes back.
+- Thawed ground is what counts: the player's heated area, a shelter's warmth, and whether a heat-needing building works ("FROZEN - needs heat" otherwise). Fuel and allocation still follow the heat network exactly as in 5A.
+- Walking speed: deep snow **0.8x**, thawed ground **1.0x**, revealed old road on thawed ground **1.15x** (spec 2.1). `Simulation.movement_multiplier(point)` is the one place this is decided.
+- First thaw reveals, permanently: four supply caches (geothermal zone, both north relays, south relay; 13 or 24 units each) and the old road east, segment by segment as the frost line reaches each middle. Cache contents become resources when collected (counted as production), under the no-softlock limit.
+
 ## Measured manual rates (Phase 3, bot with real movement input)
 
 From `tests/game/test_campsite_playthrough.gd`: a bot plays the real scene through the movement actions, at fixed 60 fps. It is an optimal player (straight lines, no hesitation), so humans will be slower.

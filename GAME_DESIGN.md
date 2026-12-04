@@ -22,4 +22,7 @@ Full design: [PROJECT_FROSTLINE_SPEC.md](PROJECT_FROSTLINE_SPEC.md), sections 0â
 - **Phase 5A, plots:** geothermal station on the hot spring opens after the storage expansion; three relay plots open after geothermal (one chains off another). Free placement is still open and is needed by Phase 6 ("two extra campfires" during the Cold Surge warning).
 - **Phase 5A, campfire needs stored wood to burn;** with no demand it burns nothing but still holds its zone while it has fuel.
 - **Phase 5A, fuel before construction:** the storage step keeps a 10-wood fuel reserve once a campfire stands.
+- **Phase 5B, thaw as a shrinking circle:** a zone's thawed ground is radius x thaw level, so refreezing visibly creeps in from the edge and gameplay matches what the ground shows.
+- **Phase 5B, what pauses:** only finished buildings that need heat (shelter now; production buildings later). Storage keeps working, so nothing held is ever lost to a refreeze.
+- **Phase 5B, roads:** an old road is revealed once and stays revealed, but is only faster while its ground is thawed; snow covers it again when it refreezes.
 - **Phase 4, coats:** defined as data with the insulation bound enforced; obtaining them waits for equipment (Phase 12).

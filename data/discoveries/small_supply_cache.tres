@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="BuriedCacheDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/discoveries/buried_cache_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "small_supply_cache"
+display_name = "Supply Cache"
+contents_milli = Dictionary[String, int]({"wood": 6000, "stone": 4000, "food": 3000})

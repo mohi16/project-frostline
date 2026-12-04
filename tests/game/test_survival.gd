@@ -42,7 +42,7 @@ func test_campfire_heats_only_once_built() -> void:
 	await wait_physics_frames(SIM_TICK_FRAMES)
 	assert_eq(_sim.survival.zone, Zone.EXPOSED)
 	_complete("bld_campfire")
-	await wait_physics_frames(SIM_TICK_FRAMES)
+	await _wait_for_thaw()
 	assert_eq(_sim.survival.zone, Zone.HEATED)
 	_teleport(campfire.global_position + Vector3(1.5, 0, 0))
 	await wait_physics_frames(SIM_TICK_FRAMES)
@@ -62,6 +62,7 @@ func test_warm_shelter_recovers_and_becomes_respawn_point() -> void:
 	_fuel()
 	_complete("bld_campfire")
 	_complete("bld_shelter")
+	await _wait_for_thaw()
 	_teleport(_site("bld_shelter").global_position)
 	_sim.survival.warmth = 20.0
 	await wait_physics_frames(_frames(2.0))
@@ -88,6 +89,7 @@ func test_respawn_in_last_used_warm_shelter() -> void:
 	_fuel()
 	_complete("bld_campfire")
 	_complete("bld_shelter")
+	await _wait_for_thaw()
 	_teleport(_site("bld_shelter").global_position)
 	await wait_physics_frames(SIM_TICK_FRAMES)
 	_teleport(FAR_AWAY)
@@ -123,6 +125,11 @@ func test_start_area_is_always_recoverable() -> void:
 	await _kill()
 	await wait_physics_frames(3)
 	assert_eq(_sim.survival.zone, Zone.NEAR_SOURCE, "respawn at the stove that never goes out")
+
+
+## New zones thaw over Balance.thaw_seconds before their ground counts as heated.
+func _wait_for_thaw() -> void:
+	await wait_physics_frames(_frames(Sim.balance.thaw_seconds + 0.5))
 
 
 func _fuel() -> void:

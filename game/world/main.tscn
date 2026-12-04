@@ -1,4 +1,4 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -16,6 +16,12 @@
 [ext_resource type="PackedScene" path="res://game/buildings/geothermal_station_site.tscn" id="14"]
 [ext_resource type="PackedScene" path="res://game/buildings/heat_relay_site.tscn" id="15"]
 [ext_resource type="Script" path="res://presentation/vfx/frost_line_outline.gd" id="16"]
+[ext_resource type="Shader" path="res://presentation/vfx/thaw_ground.gdshader" id="17"]
+[ext_resource type="Script" path="res://presentation/vfx/thaw_ground.gd" id="18"]
+[ext_resource type="PackedScene" path="res://game/world/buried_cache.tscn" id="19"]
+[ext_resource type="Resource" path="res://data/discoveries/small_supply_cache.tres" id="20"]
+[ext_resource type="Resource" path="res://data/discoveries/large_supply_cache.tres" id="21"]
+[ext_resource type="Script" path="res://game/world/old_road.gd" id="22"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -31,12 +37,10 @@ fog_density = 0.004
 [sub_resource type="BoxShape3D" id="ground_shape"]
 size = Vector3(100, 1, 100)
 
-[sub_resource type="StandardMaterial3D" id="snow"]
-albedo_color = Color(0.9, 0.94, 0.98, 1)
-roughness = 1.0
+[sub_resource type="ShaderMaterial" id="thaw_ground"]
+shader = ExtResource("17")
 
 [sub_resource type="PlaneMesh" id="ground_mesh"]
-material = SubResource("snow")
 size = Vector2(100, 100)
 
 [node name="Main" type="Node3D"]
@@ -57,7 +61,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
 shape = SubResource("ground_shape")
 
 [node name="Mesh" type="MeshInstance3D" parent="Ground"]
+material_override = SubResource("thaw_ground")
 mesh = SubResource("ground_mesh")
+script = ExtResource("18")
 
 [node name="World" type="Node3D" parent="."]
 script = ExtResource("1")
@@ -111,6 +117,31 @@ requires_site = "bld_relay_1"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 11)
 site_id = "bld_relay_3"
 requires_site = "bld_geothermal"
+
+[node name="CacheGeothermal" parent="." instance=ExtResource("19")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 14)
+def = ExtResource("20")
+cache_id = "cache_geothermal"
+
+[node name="CacheNorth" parent="." instance=ExtResource("19")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -9)
+def = ExtResource("20")
+cache_id = "cache_north"
+
+[node name="CacheFarNorth" parent="." instance=ExtResource("19")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, -10)
+def = ExtResource("21")
+cache_id = "cache_far_north"
+
+[node name="CacheSouth" parent="." instance=ExtResource("19")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 17)
+def = ExtResource("20")
+cache_id = "cache_south"
+
+[node name="OldRoad" type="Node3D" parent="."]
+script = ExtResource("22")
+points = PackedVector3Array(3, 0, 0.5, 9, 0, 0, 14, 0, -2, 19, 0, -5, 24, 0, -9)
+road_id = "road_east"
 
 [node name="FrostLineOutline" type="Node3D" parent="."]
 script = ExtResource("16")

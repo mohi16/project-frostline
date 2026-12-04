@@ -43,8 +43,16 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	var state: String = get_state()
+	_label.visible = state == ConstructionLedger.ACTIVE or is_paused()
 	if _label.visible:
-		_label.text = _label_text()
+		_label.text = _label_text() if state == ConstructionLedger.ACTIVE else "%s\nFROZEN - needs heat" % def.display_name.to_upper()
+
+
+## A finished building that needs heat stands on refrozen ground and does not work (spec 2.1).
+func is_paused() -> bool:
+	return def.heat_demand > 0.0 and get_state() == ConstructionLedger.COMPLETE \
+		and not Sim.simulation.heat.is_building_operating(site_id)
 
 
 func get_state() -> String:
@@ -87,7 +95,6 @@ func _refresh(animate: bool) -> void:
 		scale = STAGE_POP_START
 		_tween().tween_property(self, "scale", Vector3.ONE, REVEAL_SECONDS).set_trans(Tween.TRANS_BACK)
 	_plot.visible = state == ConstructionLedger.ACTIVE
-	_label.visible = state == ConstructionLedger.ACTIVE
 	_show_stages(_stage_count_for(state), animate)
 
 

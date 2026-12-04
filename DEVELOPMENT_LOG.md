@@ -112,3 +112,16 @@
 - At the user's request (local Godot windows interrupt their game), the remaining checks run in CI only: compile check, all scene tests (heat, updated survival), and the bot playthrough through geothermal and relays. See the CI run on branch `phase-5a`.
 - CI on `phase-5a` (`be421b5`): 124/124 tests passed, including the bot playthrough through geothermal and all relays.
 - User playtested the branch and asked to merge; fast-forwarded into `main` and the branch was deleted.
+
+## 2026-12-04 — Phase 5B: frost line visuals and thaw rewards
+
+**Pre-phase regression check:** CI on `main` (`c2b7e57`) green; local Godot runs still paused at the user's request.
+
+**Built**
+- Sim: thaw levels per zone in `HeatNetwork` (rise over `thaw_seconds`, fall over `refreeze_seconds`, outlive their zone while refreezing, saved); `is_point_thawed`, `is_building_operating`, `get_thawed_circles`, `get_refreezing_zones`. `ThawDiscoveries` (caches and road segments, permanent reveal on first thaw, collect as production, saved). `Simulation.movement_multiplier`.
+- Data: `BuriedCacheDef` (small and large supply cache); frost-line values in `Balance`.
+- Game: player speed by ground; exposure and shelter warmth from thawed ground; paused-building label; buried caches (snow mound hint, crate and contents once revealed, collected as interaction priority 3 after the dropped pack); old road strips.
+- Presentation: thaw ground shader (snow, slush band, ragged melting edge, frost glints, earth and grass inside) fed with thawed circles every frame; red rings on refreezing zones (replaces the 5A debug outline); reveal toast, sound and burst; heat panel lines for refreezing ground and frozen buildings.
+- Tests: frost line sim (gradual thaw from the centre, gradual and reversible refreeze, ~20 s full refreeze, cut zones never thaw, pause and resume, speed by ground, reveal once and stays, collect is production and conserves, save round trip) and scene tests (same walk on snow / thawed / road, cache revealed and collected, refrozen shelter shows FROZEN). 5A/4 scene tests now wait for the thaw.
+
+**Verification:** CI only (see the run on branch `phase-5b`). The ground shader cannot be checked headless (CI uses the dummy renderer, which does not compile shaders): it needs one rendered frame before merging.

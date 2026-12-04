@@ -1,8 +1,8 @@
 class_name ExposureSensor
 extends Node
 ## Decides the player's thermal zone and reports it, with the player's position, to the simulation
-## every physics frame (spec 9). Near = within a lit source's near radius; heated = inside the frost
-## line (heat network); a shelter is warm only if the network actually heats it.
+## every physics frame (spec 9). Near = within a lit source's near radius; heated = on thawed ground
+## (inside the frost line); a shelter is warm while its ground is thawed.
 
 const Zone = PlayerSurvival.Zone
 
@@ -16,7 +16,7 @@ func _physics_process(_delta: float) -> void:
 	var position: Vector3 = _body.global_position
 	var shelter: ConstructionSite = _shelter_around(position)
 	if shelter != null:
-		zone = Zone.SHELTER_HEATED if Sim.simulation.heat.is_building_heated(shelter.site_id) else Zone.SHELTER
+		zone = Zone.SHELTER_HEATED if Sim.simulation.heat.is_building_operating(shelter.site_id) else Zone.SHELTER
 	else:
 		zone = _warmth_at(position)
 	var survival: PlayerSurvival = Sim.simulation.survival
@@ -31,7 +31,7 @@ func _warmth_at(point: Vector3) -> Zone:
 		var source: HeatSource = node
 		if source.is_active() and source.distance_to(point) <= source.def.near_radius:
 			return Zone.NEAR_SOURCE
-	return Zone.HEATED if Sim.simulation.heat.is_point_heated(Vector2(point.x, point.z)) else Zone.EXPOSED
+	return Zone.HEATED if Sim.simulation.heat.is_point_thawed(Vector2(point.x, point.z)) else Zone.EXPOSED
 
 
 func _shelter_around(point: Vector3) -> ConstructionSite:

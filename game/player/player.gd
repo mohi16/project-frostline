@@ -12,7 +12,8 @@ func _physics_process(delta: float) -> void:
 	var balance: Balance = Sim.balance
 	var direction: Vector3 = _camera_relative(MovementInput.get_vector())
 	var horizontal: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
-	var target: Vector3 = direction * balance.player_move_speed
+	var ground: float = Sim.simulation.movement_multiplier(Vector2(global_position.x, global_position.z))
+	var target: Vector3 = direction * balance.player_move_speed * ground
 	var rate: float = balance.player_acceleration if direction != Vector3.ZERO else balance.player_deceleration
 	horizontal = horizontal.move_toward(target, rate * delta)
 	velocity.x = horizontal.x

@@ -14,9 +14,13 @@ var resource_nodes: ResourceNodes
 var construction: ConstructionLedger = ConstructionLedger.new(ledger)
 var survival: PlayerSurvival
 var heat: HeatNetwork
+var discoveries: ThawDiscoveries = ThawDiscoveries.new()
+
+var _balance: Balance
 
 
 func _init(balance: Balance) -> void:
+	_balance = balance
 	resource_nodes = ResourceNodes.new(balance.sim_tick_rate_hz)
 	survival = PlayerSurvival.new(balance, ledger)
 	heat = HeatNetwork.new(balance, ledger, construction)
@@ -30,6 +34,7 @@ func tick() -> void:
 	tick_count += 1
 	resource_nodes.tick()
 	heat.tick()
+	discoveries.tick(heat)
 	survival.tick()
 	ticked.emit(tick_count)
 
@@ -42,6 +47,7 @@ func to_save_data() -> Dictionary:
 		"construction": construction.to_save_data(),
 		"survival": survival.to_save_data(),
 		"heat": heat.to_save_data(),
+		"discoveries": discoveries.to_save_data(),
 	}
 
 
@@ -53,6 +59,17 @@ func load_save_data(data: Dictionary) -> void:
 	construction.load_save_data(data.get("construction", {}))
 	survival.load_save_data(data.get("survival", {}))
 	heat.load_save_data(data.get("heat", {}))
+	discoveries.load_save_data(data.get("discoveries", {}))
+
+
+## Speed multiplier for walking at a ground point (spec 2.1): revealed road on thawed ground,
+## thawed ground, or deep snow. Shared by the player now and workers and the headless sim later.
+func movement_multiplier(point: Vector2) -> float:
+	if not heat.is_point_thawed(point):
+		return _balance.snow_speed_multiplier
+	if discoveries.is_on_revealed_road(point, _balance.road_width):
+		return _balance.path_speed_multiplier
+	return _balance.thawed_speed_multiplier
 
 
 func _on_site_completed(site_id: String) -> void:
