@@ -10,3 +10,7 @@ yield_per_cycle_milli = 2000
 capacity_milli = 8000
 regen_per_minute_milli = 2000
 cycle_seconds = 2.0
+harvest_tool = "axe"
+durability = 10.0
+drop_count = 4
+drops_progressively = false

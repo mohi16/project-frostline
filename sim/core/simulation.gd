@@ -11,6 +11,8 @@ const STORAGE: String = "storage"
 var tick_count: int = 0
 var ledger: ResourceLedger = ResourceLedger.new()
 var resource_nodes: ResourceNodes
+## Tool harvesting of trees and rocks, and the logs and fragments on the ground.
+var harvesting: Harvesting
 var construction: ConstructionLedger = ConstructionLedger.new(ledger)
 var survival: PlayerSurvival
 var heat: HeatNetwork
@@ -27,6 +29,7 @@ var _weather_movement_multiplier: float = 1.0
 func _init(balance: Balance) -> void:
 	_balance = balance
 	resource_nodes = ResourceNodes.new(balance.sim_tick_rate_hz)
+	harvesting = Harvesting.new(ledger, resource_nodes, balance)
 	survival = PlayerSurvival.new(balance, ledger)
 	heat = HeatNetwork.new(balance, ledger, construction)
 	weather = Weather.new(balance)
@@ -46,6 +49,7 @@ func tick() -> void:
 	weather.tick()
 	_apply_weather()
 	resource_nodes.tick()
+	harvesting.tick()
 	heat.tick()
 	cold_surge.observe_heat(heat)
 	discoveries.tick(heat)
@@ -59,6 +63,7 @@ func to_save_data() -> Dictionary:
 		"tick_count": tick_count,
 		"ledger": ledger.to_save_data(),
 		"resource_nodes": resource_nodes.to_save_data(),
+		"harvesting": harvesting.to_save_data(),
 		"construction": construction.to_save_data(),
 		"survival": survival.to_save_data(),
 		"heat": heat.to_save_data(),
@@ -74,6 +79,7 @@ func load_save_data(data: Dictionary) -> void:
 	tick_count = int(data.get("tick_count", 0))
 	ledger.load_save_data(data.get("ledger", {}))
 	resource_nodes.load_save_data(data.get("resource_nodes", {}))
+	harvesting.load_save_data(data.get("harvesting", {}))
 	construction.load_save_data(data.get("construction", {}))
 	survival.load_save_data(data.get("survival", {}))
 	heat.load_save_data(data.get("heat", {}))

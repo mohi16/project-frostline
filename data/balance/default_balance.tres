@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="Balance" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="Balance" load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://data/balance/balance.gd" id="1"]
 [ext_resource type="Resource" path="res://data/clothing/starting_clothes.tres" id="2"]
@@ -7,6 +7,8 @@
 [ext_resource type="Resource" path="res://data/weather/heavy_snow.tres" id="5"]
 [ext_resource type="Resource" path="res://data/weather/blizzard.tres" id="6"]
 [ext_resource type="Resource" path="res://data/weather/cold_surge.tres" id="7"]
+[ext_resource type="Resource" path="res://data/tools/starting_axe.tres" id="8"]
+[ext_resource type="Resource" path="res://data/tools/starting_pickaxe.tres" id="9"]
 
 [resource]
 script = ExtResource("1")
@@ -60,3 +62,7 @@ snow_speed_multiplier = 0.8
 thawed_speed_multiplier = 1.0
 path_speed_multiplier = 1.15
 road_width = 2.5
+starting_tools = [ExtResource("8"), ExtResource("9")]
+drop_pickup_range = 1.3
+drop_spread = 1.3
+drop_seconds_per_unit = 0.06

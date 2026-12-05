@@ -1,6 +1,7 @@
 extends GutTest
 
-const TREE: GatherNodeDef = preload("res://data/gather_nodes/tree.tres")
+## Automatic gathering is forage only since the gathering redesign; trees and rocks need tools.
+const TREE: GatherNodeDef = preload("res://data/gather_nodes/forage_bush.tres")
 const TICK_RATE_HZ: int = 10
 
 var _nodes: ResourceNodes
@@ -17,15 +18,15 @@ func before_each() -> void:
 func test_gather_moves_yield_from_node_to_inventory() -> void:
 	var result: TransactionResult = _nodes.gather("tree_1", _ledger, "bag")
 	assert_eq(result.accepted, TREE.yield_per_cycle_milli)
-	assert_eq(_ledger.get_amount("bag", "wood"), TREE.yield_per_cycle_milli)
+	assert_eq(_ledger.get_amount("bag", "food"), TREE.yield_per_cycle_milli)
 	assert_eq(_nodes.get_remaining("tree_1"), TREE.capacity_milli - TREE.yield_per_cycle_milli)
 
 
 func test_rejected_part_stays_in_node() -> void:
-	_ledger.produce("bag", "stone", 11000)
+	_ledger.produce("bag", "stone", 11500)
 	var result: TransactionResult = _nodes.gather("tree_1", _ledger, "bag")
-	assert_eq(result.accepted, 1000)
-	assert_eq(_nodes.get_remaining("tree_1"), TREE.capacity_milli - 1000)
+	assert_eq(result.accepted, 500)
+	assert_eq(_nodes.get_remaining("tree_1"), TREE.capacity_milli - 500)
 
 
 func test_gather_respects_limit() -> void:

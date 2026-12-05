@@ -27,6 +27,16 @@ extends Resource
 ## Seconds between single-unit deliveries to a construction site.
 @export var deliver_seconds_per_unit: float = 0.1
 
+@export_group("Harvesting")
+## The player's tools at the start of a new game (one per kind).
+@export var starting_tools: Array = []
+## Horizontal distance (metres) within which the player picks up logs and fragments.
+@export var drop_pickup_range: float = 1.3
+## Distance (metres) from a node's centre at which its pieces land.
+@export var drop_spread: float = 1.3
+## Seconds between single-unit pickups from logs and fragments.
+@export var drop_seconds_per_unit: float = 0.06
+
 @export_group("Survival (spec 9)")
 @export var max_health: float = 100.0
 @export var max_warmth: float = 100.0

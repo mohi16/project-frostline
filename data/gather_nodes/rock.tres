@@ -10,3 +10,7 @@ yield_per_cycle_milli = 2000
 capacity_milli = 6000
 regen_per_minute_milli = 1000
 cycle_seconds = 2.5
+harvest_tool = "pickaxe"
+durability = 7.5
+drop_count = 3
+drops_progressively = true
