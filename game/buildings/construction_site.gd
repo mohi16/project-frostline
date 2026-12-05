@@ -29,6 +29,11 @@ const TEXT_X: float = -0.18
 ## 64 px icons at this size are about 0.35 m.
 const ICON_PIXEL_SIZE: float = 0.0055
 const HEAT: String = "heat"
+## QOL-D (FB-01, FB-02): a plot's name shows within NAME_DISTANCE, a frozen warning within
+## FROZEN_DISTANCE, and its material rows only while it is the interaction focus or within ROWS_NEAR.
+const NAME_DISTANCE: float = 14.0
+const FROZEN_DISTANCE: float = 20.0
+const ROWS_NEAR: float = 5.0
 
 var _hint: String = ""
 var _hint_until_msec: int = 0
@@ -64,8 +69,10 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var state: String = get_state()
-	_label.visible = state == ConstructionLedger.ACTIVE or is_paused()
-	_needs.visible = state == ConstructionLedger.ACTIVE
+	var paused: bool = is_paused()
+	_label.visible = (state == ConstructionLedger.ACTIVE and NearLabel.player_within(self, NAME_DISTANCE)) \
+		or (paused and NearLabel.player_within(self, FROZEN_DISTANCE))
+	_needs.visible = state == ConstructionLedger.ACTIVE and (_is_focus() or NearLabel.player_within(self, ROWS_NEAR))
 	if _label.visible:
 		_label.text = def.display_name.to_upper() if state == ConstructionLedger.ACTIVE else "%s\nFROZEN - needs heat" % def.display_name.to_upper()
 	if _needs.visible:
@@ -168,6 +175,11 @@ func _show_stages(count: int, animate: bool) -> void:
 			stage.scale = STAGE_POP_START
 			_tween().tween_property(stage, "scale", Vector3.ONE, STAGE_POP_SECONDS).set_trans(Tween.TRANS_BACK)
 		stage.visible = should_show
+
+
+func _is_focus() -> bool:
+	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
+	return interaction != null and interaction.focus == self
 
 
 ## Text of one row: a material's "5 more (3/8)" or "done (8/8)", or the heat the building uses.

@@ -132,13 +132,15 @@ func test_cancel_blocked_when_refund_has_no_room() -> void:
 	assert_string_contains((_site(CAMPFIRE).get_node("Needs/Hint") as Label3D).text, "No room to refund")
 
 
-func test_hud_storage_line_has_icons_and_the_net_change_per_minute() -> void:
+func test_hud_storage_line_has_icons_and_the_h_panel_the_net_change_per_minute() -> void:
 	_ledger.produce(STORAGE, "stone", 6000)
 	await wait_physics_frames(12)
 	var storage: RichTextLabel = _main.get_node("HUD").get_node("%StorageLabel")
 	assert_string_contains(storage.text, Icons.path("wood"))
 	assert_string_contains(storage.text, Icons.path("stone"))
-	assert_string_contains(storage.get_parsed_text(), "+6/min", "stone produced in the last minute")
+	# QOL-D: flows moved from the top bar to the details panel (H).
+	var details: RichTextLabel = _main.get_node("HUD").get_node("%HeatLabel")
+	assert_string_contains(details.get_parsed_text(), "+6.0/min", "stone produced in the last minute")
 
 
 func test_delivery_beats_storage_and_gathering_when_reaches_overlap() -> void:

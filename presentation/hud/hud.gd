@@ -1,7 +1,11 @@
 class_name Hud
 extends CanvasLayer
-## Minimal HUD: storage (with icons and net change per minute), backpack, objectives and a clear
-## message when something is full. Read-only.
+## The HUD (QOL-D: compact). Always: a top bar (storage, heat used of capacity, settlers, backpack),
+## weather, the objective and alerts only while they apply; warmth and health at the bottom left; one
+## bottom-centre column for toasts, warnings, inspected-building info, the highlighted plot's
+## materials and the interaction prompt (a container, so nothing overlaps). Details (fuel, demand,
+## shortages, population, net flows) are in the panel shown with the heating overlay (H).
+## Read-only.
 
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const NORMAL_COLOR: Color = Color(0.95, 0.97, 1.0)
@@ -45,14 +49,8 @@ const OBJECTIVES: Dictionary[String, String] = {
 	"": "Settlement established! Look beyond the frost line for more survivors.",
 }
 const ICON_SIZE: int = 24
-## Net change per minute shown only from this size (units), so idle storage stays quiet.
-const RATE_SHOWN_FROM: float = 0.5
-const GAIN_COLOR: String = "#9fe39f"
-const LOSS_COLOR: String = "#ff9a8a"
 
 @onready var _storage_label: RichTextLabel = %StorageLabel
-@onready var _backpack_label: RichTextLabel = %BackpackLabel
-@onready var _backpack_bar: ProgressBar = %BackpackBar
 @onready var _status_label: Label = %StatusLabel
 @onready var _objective_label: Label = %ObjectiveLabel
 @onready var _blocked_label: Label = %BlockedLabel
@@ -65,6 +63,8 @@ const LOSS_COLOR: String = "#ff9a8a"
 @onready var _death_fade: ColorRect = %DeathFade
 @onready var _vignette: ShaderMaterial = (%FrostVignette as ColorRect).material
 @onready var _heat_label: RichTextLabel = %HeatLabel
+@onready var _heat_panel: PanelContainer = %Heat
+@onready var _bottom: VBoxContainer = %BottomCenter
 @onready var _toast_label: Label = %ToastLabel
 @onready var _surge_label: Label = %SurgeLabel
 @onready var _weather_label: Label = %WeatherLabel
@@ -76,6 +76,8 @@ var _prompt_label: Label
 var _inspect_label: Label
 ## QOL-C: the highlighted plot's materials: delivered, still needed, carried, in storage.
 var _plot_label: RichTextLabel
+## QOL-D: the most urgent heat problem, one line in the always-on HUD (details in the H panel).
+var _heat_alert: Label
 var _inspect_until_msec: int = 0
 var _inspected: ConstructionSite = null
 ## Ledger events can come many times a tick (eating, every worker transfer): refresh once a frame.
@@ -89,26 +91,23 @@ func _ready() -> void:
 	Sim.simulation.construction.site_completed.connect(_mark_dirty.unbind(1))
 	Sim.simulation.survival.died.connect(_on_died.unbind(1))
 	Sim.simulation.discoveries.revealed.connect(_on_revealed)
-	_prompt_label = _bottom_label(-175.0, PROMPT_FONT_SIZE)
-	_inspect_label = _bottom_label(-345.0, 22)
+	_inspect_label = _column_label(22)
 	_plot_label = RichTextLabel.new()
 	_plot_label.bbcode_enabled = true
 	_plot_label.fit_content = true
 	_plot_label.scroll_active = false
-	_plot_label.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_plot_label.anchor_left = 0.5
-	_plot_label.anchor_right = 0.5
-	_plot_label.anchor_top = 1.0
-	_plot_label.anchor_bottom = 1.0
-	_plot_label.offset_left = -360.0
-	_plot_label.offset_right = 360.0
-	_plot_label.offset_top = -300.0
-	_plot_label.offset_bottom = -180.0
+	_plot_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_plot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_plot_label.add_theme_font_size_override(&"normal_font_size", 22)
 	_plot_label.add_theme_constant_override(&"outline_size", 6)
 	_plot_label.add_theme_color_override(&"font_outline_color", Color(0.05, 0.08, 0.12))
-	add_child(_plot_label)
+	_bottom.add_child(_plot_label)
+	_prompt_label = _column_label(PROMPT_FONT_SIZE)
+	_heat_alert = Label.new()
+	_heat_alert.label_settings = _status_label.label_settings
+	_heat_alert.self_modulate = DANGER_COLOR
+	_heat_alert.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_label.get_parent().add_child(_heat_alert)
 	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
 	if interaction != null:
 		interaction.inspected.connect(_on_inspected)
@@ -133,9 +132,14 @@ func _process(_delta: float) -> void:
 	_death_message.visible = Time.get_ticks_msec() < _death_message_until_msec
 	_toast_label.visible = Time.get_ticks_msec() < _toast_until_msec
 	_refresh_prompt()
-	# Empty lines would leave gaps in the column.
-	for label: Label in [_blocked_label, _status_label, _pack_label]:
+	# Empty lines would leave gaps in the columns.
+	for label: Label in [_blocked_label, _status_label, _pack_label, _heat_alert, _warning_label, _prompt_label]:
 		label.visible = not label.text.is_empty()
+	_plot_label.visible = not _plot_label.text.is_empty()
+	_heat_panel.visible = ViewOptions.heat_overlay and not _heat_label.text.is_empty()
+	# Always just below the top column, however tall its alerts make it (no overlap).
+	var top: Control = %StorageLabel.get_parent().get_parent()
+	_heat_panel.offset_top = top.get_rect().end.y + 8.0
 
 
 # Polled every frame: survival values change every tick.
@@ -166,48 +170,63 @@ func _refresh_survival() -> void:
 		_pack_label.text = ""
 
 
-# Polled: heat output and fuel change every tick.
+# Polled: heat output and fuel change every tick. The H panel gets everything; the HUD only the
+# most urgent problem.
 func _refresh_heat() -> void:
 	var heat: HeatNetwork = Sim.simulation.heat
 	var construction: ConstructionLedger = Sim.simulation.construction
 	if heat.get_zones().is_empty() and not construction.is_building_complete("campfire"):
-		_heat_label.text = ""
+		var settlement: String = _settlement_details()
+		if _heat_label.text != settlement:
+			_heat_label.text = settlement
+		_heat_alert.text = ""
 		return
-	var lines: PackedStringArray = ["%s %.1f used of %.1f   (demand %.1f)" % [Icons.bbcode("heat", ICON_SIZE), heat.output, heat.capacity, heat.demand]]
+	var lines: PackedStringArray = ["[b]HEAT[/b]   %s %.1f used of %.1f   (demand %.1f)" % [Icons.bbcode("heat", ICON_SIZE), heat.output, heat.capacity, heat.demand]]
 	var wood_per_minute: float = heat.fuel_per_minute.get("wood", 0) / float(ResourceLedger.MILLI_PER_UNIT)
 	var minutes: float = heat.fuel_minutes_left(Simulation.STORAGE)
-	lines.append("Fuel %s %.1f/min%s" % [Icons.bbcode("wood", ICON_SIZE), wood_per_minute, "" if minutes == INF else " - lasts %d min" % floori(minutes)])
-	var warn: bool = false
+	lines.append("Fuel: %s from storage %.1f/min%s" % [Icons.bbcode("wood", ICON_SIZE), wood_per_minute, "" if minutes == INF else " - lasts %d min" % floori(minutes)])
+	var alerts: PackedStringArray = []
 	if construction.is_building_complete("campfire") and Sim.simulation.ledger.get_amount(Simulation.STORAGE, "wood") == 0:
-		lines.append("Campfire out - store wood to fuel it")
-		warn = true
+		alerts.append("Fires out - bring wood to storage to fuel them")
 	elif minutes < LOW_FUEL_MINUTES:
-		lines.append("Fuel running low")
-		warn = true
+		alerts.append("Fuel running low - bring wood to storage")
 	if heat.deficit > 0.0:
-		lines.append("Short by %.1f heat" % heat.deficit)
-		warn = true
+		alerts.append("Short by %.1f heat - build another fire" % heat.deficit)
 	if not heat.get_refreezing_zones().is_empty():
-		lines.append("Ground refreezing - add heat or fuel")
-		warn = true
+		alerts.append("Ground refreezing - add heat or fuel")
 	var frozen: PackedStringArray = []
 	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
 		var site: ConstructionSite = node
 		if site.is_paused():
 			frozen.append(site.def.display_name)
 	if not frozen.is_empty():
-		lines.append("Frozen, not working: " + ", ".join(frozen))
-		warn = true
+		alerts.append("Frozen, not working: " + ", ".join(frozen))
 	var unheated: PackedStringArray = []
 	for site_id: String in heat.get_unheated_buildings():
 		unheated.append(construction.get_def(site_id).display_name)
 	if not unheated.is_empty():
-		lines.append("Unheated: " + ", ".join(unheated))
-		warn = true
-	var text: String = "[right]%s[/right]" % "\n".join(lines)
+		alerts.append("Unheated: " + ", ".join(unheated))
+	for alert: String in alerts:
+		lines.append("[color=#ff8a7a]%s[/color]" % alert)
+	lines.append("")
+	lines.append(_settlement_details())
+	var text: String = "\n".join(lines)
 	if _heat_label.text != text:
 		_heat_label.text = text
-	_heat_label.self_modulate = DANGER_COLOR if warn else NORMAL_COLOR
+	_heat_alert.text = "" if alerts.is_empty() else alerts[0] + ("   (H: details)" if not ViewOptions.heat_overlay else "")
+
+
+# The H panel's settlement lines: people and net flows per minute.
+func _settlement_details() -> String:
+	var lines: PackedStringArray = ["[b]SETTLEMENT[/b]"]
+	var population: Population = Sim.simulation.population
+	lines.append("Settlers %d, beds %d, %d working, eating %s food/min" % [population.get_population(), population.housing_capacity(),
+		_working(), _units(population.food_per_minute_milli())])
+	var flows: PackedStringArray = []
+	for resource_id: String in Sim.balance.storage_capacity_milli:
+		flows.append("%s %+.1f/min" % [Icons.bbcode(resource_id, ICON_SIZE), Sim.simulation.flows.net_per_minute(resource_id) / float(ResourceLedger.MILLI_PER_UNIT)])
+	lines.append("Net   " + "    ".join(flows))
+	return "\n".join(lines)
 
 
 func _refresh_weather() -> void:
@@ -246,26 +265,18 @@ func _clock_text(seconds: float) -> String:
 	return "%d:%02d" % [minutes, whole % 60]
 
 
-# A centred label above the survival bars, offset_top pixels from the bottom edge.
-func _bottom_label(offset_top: float, font_size: int) -> Label:
+# A centred, wrapping label in the bottom-centre column (QOL-D: the column stacks, nothing overlaps).
+func _column_label(font_size: int) -> Label:
 	var label: Label = Label.new()
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.anchor_left = 0.5
-	label.anchor_right = 0.5
-	label.anchor_top = 1.0
-	label.anchor_bottom = 1.0
-	label.offset_left = -520.0
-	label.offset_right = 520.0
-	label.offset_top = offset_top
-	label.offset_bottom = offset_top + 120.0
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var settings: LabelSettings = LabelSettings.new()
 	settings.font_size = font_size
 	settings.outline_size = 6
 	settings.outline_color = Color(0.05, 0.08, 0.12)
 	label.label_settings = settings
-	add_child(label)
+	_bottom.add_child(label)
 	return label
 
 
@@ -355,17 +366,7 @@ func _mark_dirty() -> void:
 func _refresh() -> void:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	var population: Population = Sim.simulation.population
-	var carried: int = ledger.get_inventory_total(PLAYER)
-	var capacity: int = ledger.get_total_capacity(PLAYER)
-	var full: bool = carried >= capacity
-	var contents: PackedStringArray = []
-	for resource_id: String in ledger.get_resources(PLAYER):
-		if ledger.get_amount(PLAYER, resource_id) >= ResourceLedger.MILLI_PER_UNIT:
-			contents.append("%s %s" % [Icons.bbcode(resource_id, ICON_SIZE), _units(ledger.get_amount(PLAYER, resource_id))])
-	_backpack_label.text = "Backpack %s/%s" % [_units(carried), _units(capacity)] + ("" if contents.is_empty() else ":  " + "  ".join(contents))
-	_backpack_bar.max_value = capacity
-	_backpack_bar.value = carried
-	_backpack_bar.modulate = FULL_COLOR if full else NORMAL_COLOR
+	var full: bool = ledger.get_inventory_total(PLAYER) >= ledger.get_total_capacity(PLAYER)
 	var blocked: Array[String] = []
 	var construction: ConstructionLedger = Sim.simulation.construction
 	for resource_id: String in ledger.get_resources(PLAYER):
@@ -379,29 +380,32 @@ func _refresh() -> void:
 		_status_label.text = "Storage full: %s" % ", ".join(blocked)
 		_status_label.self_modulate = BLOCKED_COLOR
 	elif full:
-		_status_label.text = "Backpack full - unload at storage or a building plot"
+		_status_label.text = "Backpack full - deliver to a plot, use storage (E), or drop things (Tab)"
 		_status_label.self_modulate = FULL_COLOR
 	else:
 		_status_label.text = ""
 	_objective_label.text = OBJECTIVES.get(Tutorial.current_step(Sim.simulation), "")
 
 
-# Polled: the per-minute flows change every tick. Titled, so storage is never read as the backpack.
+# Polled. QOL-D top bar: storage (titled, so it is never read as the backpack), heat used of
+# capacity, settlers and the backpack, in one line that wraps on narrow screens.
 func _refresh_storage() -> void:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	var parts: PackedStringArray = []
 	for resource_id: String in Sim.balance.storage_capacity_milli:
-		var part: String = "%s %s/%s" % [Icons.bbcode(resource_id, ICON_SIZE), _units(ledger.get_amount(Simulation.STORAGE, resource_id)),
-			_units(ledger.get_capacity(Simulation.STORAGE, resource_id))]
-		var net: float = Sim.simulation.flows.net_per_minute(resource_id) / float(ResourceLedger.MILLI_PER_UNIT)
-		if absf(net) >= RATE_SHOWN_FROM:
-			part += " [color=%s]%+.0f/min[/color]" % [GAIN_COLOR if net > 0.0 else LOSS_COLOR, net]
-		parts.append(part)
-	var text: String = "Storage   " + "    ".join(parts)
+		parts.append("%s %s/%s" % [Icons.bbcode(resource_id, ICON_SIZE), _units(ledger.get_amount(Simulation.STORAGE, resource_id)),
+			_units(ledger.get_capacity(Simulation.STORAGE, resource_id))])
+	var text: String = "Storage  " + "   ".join(parts)
+	var heat: HeatNetwork = Sim.simulation.heat
+	if heat.capacity > 0.0 or heat.demand > 0.0:
+		var short: bool = heat.deficit > 0.0
+		text += "      %s %s%.1f/%.1f%s" % [Icons.bbcode("heat", ICON_SIZE), "[color=#ff8a7a]" if short else "", heat.output, heat.capacity, "[/color]" if short else ""]
 	var population: Population = Sim.simulation.population
 	if population.get_population() > 0:
-		text += "\nSettlers %d (beds %d, %d working)   eating %s %s/min" % [population.get_population(), population.housing_capacity(),
-			_working(), _units(population.food_per_minute_milli()), Icons.bbcode(Population.FOOD, ICON_SIZE)]
+		text += "      Settlers %d/%d" % [population.get_population(), population.housing_capacity()]
+	var carried: int = ledger.get_inventory_total(PLAYER)
+	var capacity: int = ledger.get_total_capacity(PLAYER)
+	text += "      Backpack %s%s/%s%s" % ["[color=#ffb060]" if carried >= capacity else "", _units(carried), _units(capacity), "[/color]" if carried >= capacity else ""]
 	if _storage_label.text != text:
 		_storage_label.text = text
 

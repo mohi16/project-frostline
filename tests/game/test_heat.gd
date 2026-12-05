@@ -72,8 +72,13 @@ func test_hud_reports_campfire_out_of_fuel() -> void:
 	var label: RichTextLabel = _main.get_node("HUD").get_node("%HeatLabel")
 	var text: String = label.get_parsed_text()
 	assert_string_contains(label.text, Icons.path("heat"), "the heat line leads with the heat icon")
-	assert_string_contains(text, "Campfire out")
+	assert_string_contains(text, "Fires out")
 	assert_string_contains(text, "Unheated: Basic Shelter")
+	# QOL-D: the always-on HUD shows the most urgent heat problem in one line.
+	var alert_found: bool = false
+	for node: Node in _main.get_node("HUD").find_children("*", "Label", true, false):
+		alert_found = alert_found or ((node as Label).visible and (node as Label).text.begins_with("Fires out"))
+	assert_true(alert_found, "alert in the permanent HUD")
 
 
 func _complete(site_id: String) -> void:

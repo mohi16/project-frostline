@@ -61,77 +61,70 @@ anchor_bottom = 1.0
 mouse_filter = 2
 
 [node name="Margin" type="MarginContainer" parent="."]
-offset_right = 900.0
-offset_bottom = 280.0
+anchors_preset = 10
+anchor_right = 1.0
+grow_horizontal = 2
+mouse_filter = 2
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 24
 
 [node name="Rows" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 6
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="StorageLabel" type="RichTextLabel" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/normal_font_size = 24
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 3
+
+[node name="WeatherLabel" type="Label" parent="Margin/Rows"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 6
 
 [node name="ObjectiveLabel" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
 modulate = Color(1, 0.85, 0.55, 1)
 layout_mode = 2
+autowrap_mode = 3
 label_settings = SubResource("text")
-
-[node name="WeatherLabel" type="Label" parent="Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
-theme_override_constants/outline_size = 6
-
-[node name="StorageLabel" type="RichTextLabel" parent="Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/normal_font_size = 24
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-autowrap_mode = 0
-
-[node name="BackpackLabel" type="RichTextLabel" parent="Margin/Rows"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/normal_font_size = 24
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-autowrap_mode = 0
-
-[node name="BackpackBar" type="ProgressBar" parent="Margin/Rows"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(260, 14)
-layout_mode = 2
-size_flags_horizontal = 0
-show_percentage = false
 
 [node name="BlockedLabel" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
 self_modulate = Color(1, 0.35, 0.3, 1)
 layout_mode = 2
+autowrap_mode = 3
 label_settings = SubResource("text")
 
 [node name="StatusLabel" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
+autowrap_mode = 3
 label_settings = SubResource("text")
 
 [node name="PackLabel" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
 self_modulate = Color(0.6, 0.88, 1, 1)
 layout_mode = 2
+autowrap_mode = 3
 label_settings = SubResource("text")
 
 [node name="SurgeLabel" type="Label" parent="Margin/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
+autowrap_mode = 3
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 6
@@ -141,7 +134,7 @@ anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_top = -150.0
-offset_right = 620.0
+offset_right = 364.0
 grow_vertical = 0
 theme_override_constants/margin_left = 24
 theme_override_constants/margin_bottom = 20
@@ -154,6 +147,7 @@ theme_override_constants/separation = 6
 [node name="ZoneLabel" type="Label" parent="Survival/Rows"]
 unique_name_in_owner = true
 layout_mode = 2
+autowrap_mode = 3
 label_settings = SubResource("text")
 
 [node name="WarmthBar" type="ProgressBar" parent="Survival/Rows"]
@@ -172,15 +166,18 @@ size_flags_horizontal = 0
 theme_override_styles/fill = SubResource("health_fill")
 show_percentage = false
 
-[node name="Heat" type="MarginContainer" parent="."]
+[node name="Heat" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -520.0
-offset_bottom = 200.0
+offset_left = -604.0
+offset_top = 150.0
+offset_right = -24.0
+offset_bottom = 300.0
 grow_horizontal = 0
-theme_override_constants/margin_top = 20
-theme_override_constants/margin_right = 24
+mouse_filter = 2
 
 [node name="HeatLabel" type="RichTextLabel" parent="Heat"]
 unique_name_in_owner = true
@@ -191,36 +188,37 @@ theme_override_font_sizes/normal_font_size = 24
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-autowrap_mode = 0
+autowrap_mode = 3
 
-[node name="WarningLabel" type="Label" parent="."]
+[node name="BottomCenter" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -500.0
-offset_top = -230.0
-offset_right = 500.0
-offset_bottom = -180.0
+offset_left = -270.0
+offset_top = -460.0
+offset_right = 270.0
+offset_bottom = -30.0
 grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+alignment = 2
+theme_override_constants/separation = 4
+
+[node name="ToastLabel" type="Label" parent="BottomCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+autowrap_mode = 3
+modulate = Color(1, 0.85, 0.55, 1)
 label_settings = SubResource("big")
 horizontal_alignment = 1
 
-[node name="ToastLabel" type="Label" parent="."]
+[node name="WarningLabel" type="Label" parent="BottomCenter"]
 unique_name_in_owner = true
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -500.0
-offset_top = -295.0
-offset_right = 500.0
-offset_bottom = -250.0
-grow_horizontal = 2
-modulate = Color(1, 0.85, 0.55, 1)
+layout_mode = 2
+autowrap_mode = 3
 label_settings = SubResource("big")
 horizontal_alignment = 1
 

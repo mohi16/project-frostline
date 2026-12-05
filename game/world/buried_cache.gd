@@ -32,7 +32,7 @@ func _process(_delta: float) -> void:
 	var resources: Array[String] = discoveries.get_cache_resources(cache_id)
 	_mound.visible = not revealed
 	_crate.visible = revealed and not resources.is_empty()
-	_label.visible = _crate.visible
+	_label.visible = _crate.visible and NearLabel.player_within(self, NearLabel.DEFAULT_DISTANCE)
 	if _label.visible:
 		var lines: PackedStringArray = [def.display_name.to_upper() + " - loot, walk up to take it"]
 		for resource_id: String in resources:

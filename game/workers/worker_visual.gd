@@ -3,6 +3,7 @@ extends Node3D
 ## label. Read-only.
 
 const SLOT_HEIGHT: float = 0.15
+const WORKER_LABEL_DISTANCE: float = 10.0
 const BACK: Vector3 = Vector3(0.0, 0.9, -0.32)
 
 @export var worker: Worker
@@ -12,7 +13,11 @@ var _blocks: Array[MeshInstance3D] = []
 
 
 func _process(_delta: float) -> void:
-	(worker.get_node("%Status") as Label3D).text = worker.status_text()
+	var status: Label3D = worker.get_node("%Status")
+	# QOL-D: worker text only near the player (FB-01); the worker overview comes in QOL-E.
+	status.visible = NearLabel.player_within(worker, WORKER_LABEL_DISTANCE)
+	if status.visible:
+		status.text = worker.status_text()
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	var units: int = floori(ledger.get_inventory_total(worker.inventory()) / float(ResourceLedger.MILLI_PER_UNIT)) if ledger.has_inventory(worker.inventory()) else 0
 	while _blocks.size() < units:

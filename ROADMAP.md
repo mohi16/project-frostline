@@ -32,7 +32,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | QOL-A | QOL Update 1: bug investigation (deposit sound, supply cache, settler movement); feedback register | Done; CI 254/254, merged with approval |
 | QOL-B | Intentional interactions (E / Tab / H), no automatic spending | Done; CI 261/261, merged with approval |
 | QOL-C | Inventory and storage interface, backpack 24 (provisional), shelter 30/10 | Done; merged with approval |
-| QOL-D | Compact HUD, contextual world labels, heating overlay, responsive layout | Not started |
+| QOL-D | Compact HUD, contextual world labels, heating overlay, responsive layout | Done on `qol-d` (approved); merges with the rest of QOL |
 | QOL-E | Building identity, worker overview and assignment | Not started |
 | QOL-F | Actionable objectives, contextual tutorials | Not started |
 | QOL-G | New independent playtest and acceptance | Not started |

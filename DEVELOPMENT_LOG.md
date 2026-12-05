@@ -436,3 +436,9 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **CI** on `qol-c` (`e844fec`, includes QOL-B): 269/269. QOL-B and QOL-C **approved** by the user and merged into `main`.
 
+## 2026-12-06 — QOL-D: compact HUD, contextual labels, heating overlay
+
+**Built:** compact permanent HUD (top bar: storage, heat used/capacity, settlers, backpack; weather; objective; alerts only while they apply, the most urgent heat problem as one line); warmth and health bottom left; one bottom-centre column for toast, warning, inspect, plot details and prompt. Details (fuel, demand, shortages, settlers, net flows) in a panel shown with the heating overlay (H, `ViewOptions.heat_overlay`), which also shows the fires' circles (hidden by default) and coverage rings with relay links (`presentation/vfx/heat_overlay.gd`). All HUD text wraps inside containers. World text only near the player (plot names 14 m, rows at 5 m or focus, frozen 20 m, survivors and caches 8 m, workers 10 m).
+
+**Tests:** `test_hud_layout.gd` (4: no clipping or overlap at 1280x800, 1422x800, 1280x1024 with everything showing; compact HUD; H; near-only labels); two HUD tests updated. Targeted tests pass; at the user's instruction the full suite runs once after all QOL subphases. **Approved** by the user; merged together with the remaining QOL subphases.
+

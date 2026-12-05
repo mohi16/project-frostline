@@ -44,6 +44,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var fresh: bool = Engine.get_process_frames() == _opened_frame
+	if Input.is_action_just_pressed(&"heat_overlay"):
+		ViewOptions.heat_overlay = not ViewOptions.heat_overlay
 	if not fresh:
 		if Input.is_action_just_pressed(&"inventory"):
 			if inventory_panel.visible:

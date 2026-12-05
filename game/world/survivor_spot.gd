@@ -34,7 +34,8 @@ func _process(_delta: float) -> void:
 	var freed: bool = Sim.simulation.discoveries.is_revealed(survivor_id)
 	visible = not rescued
 	_ice.visible = not freed
-	_label.visible = not rescued
+	# QOL-D (FB-02): the ice block shows from afar; the text only up close.
+	_label.visible = not rescued and NearLabel.player_within(self, NearLabel.DEFAULT_DISTANCE)
 	if _label.visible:
 		_label.text = "SURVIVOR\n" + _status_line(population, freed)
 

@@ -28,7 +28,8 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var active: bool = is_active()
-	_disc.visible = active
+	# QOL-D: the warm circle is part of the heating overlay (H), not the normal view.
+	_disc.visible = active and ViewOptions.heat_overlay
 	if lit_visual != null:
 		lit_visual.visible = active
 

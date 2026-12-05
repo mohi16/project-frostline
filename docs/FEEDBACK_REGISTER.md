@@ -6,9 +6,9 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 
 | ID | Feedback | Phase | Status |
 |---|---|---|---|
-| FB-01 | Too much text permanently on screen | QOL-D | planned |
-| FB-02 | World labels overlap and become unreadable (survivor label over a relay label) | QOL-D | planned |
-| FB-03 | HUD information clipped at the right edge (heat panel cut off in screenshots) | QOL-D | planned |
+| FB-01 | Too much text permanently on screen | QOL-D | **fixed** (compact HUD, details on H, near-only world text) |
+| FB-02 | World labels overlap and become unreadable (survivor label over a relay label) | QOL-D | **fixed** (distance rules; rows only at the focus) |
+| FB-03 | HUD information clipped at the right edge (heat panel cut off in screenshots) | QOL-D | **fixed** (contained, wrapping layout; layout test) |
 | FB-04 | Storage functionality unclear | QOL-B, QOL-C | **fixed** (QOL-B explicit, QOL-C storage panel) |
 | FB-05 | Players do not know how to get stored resources back | QOL-C | **fixed** (storage panel: take 1/5/all) |
 | FB-06 | Backpack capacity too small (12) | QOL-C | **changed** to 24 (provisional; shelter 30/10 keeps pacing) |
@@ -64,4 +64,12 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 **Fix:** interactions need the interact input (E / gamepad A) on one highlighted target: a ring on the ground (warm when E does something, grey when it only informs) and a prompt at the bottom of the screen naming it ("[E / (A)] Hold to deliver to Campfire", "Campfire needs wood - you carry none of it", "[E / (A)] Inspect Basic Shelter"). Holding delivers and releasing stops; a held interaction is locked to its target and never switches without a new press. Loose pickups and foraging stay automatic. Spec section 7 revised.
 
 **Verified:** `tests/game/test_intentional_interaction.gd`: walking up to a plot or storage moves nothing; hold delivers and release stops; no silent switch from a finished plot to storage while still held; info prompt for a plot the player carries nothing for; inspecting; E and gamepad A bound. Manual check pending (needs a window).
+
+### FB-01 / FB-02 / FB-03 Too much text, overlapping labels, clipped HUD (fixed, QOL-D)
+
+**Cause:** the HUD was a column of developer lines (storage with flow rates, backpack contents, population, heat with fuel and demand) placed by fixed pixel offsets; the heat panel had a fixed width its text ran past (clipped at the right edge); the bottom-centre texts had fixed offsets and could cover each other; every plot, survivor and cache showed its full text from any distance.
+
+**Fix:** a compact permanent HUD (top bar: storage, heat used/capacity, settlers, backpack; weather; objective; alerts only while they apply, the most urgent heat problem as one line), warmth and health bottom left, and one bottom-centre column that stacks toast, warning, inspected-building info, plot details and the prompt. Fuel, demand, shortages, population and net flows moved to a details panel shown with the heating overlay (H). All labels wrap inside containers. The fires' warm circles and new coverage rings / relay links show only with H. World text shows near the player only (plot names 14 m, material rows at 5 m or when highlighted, frozen warnings 20 m, survivors and caches 8 m, worker status 10 m).
+
+**Verified:** `tests/game/test_hud_layout.gd`: at the logical sizes 1280x800 (16:10, Steam Deck), 1422x800 (all 16:9 windows: 1280x720, 1920x1080, 2560x1440) and 1280x1024, with every HUD element showing at once, nothing leaves the screen and the top column, details panel, survival column and bottom column never overlap; the permanent HUD is one top bar line at 1280 without rates; H toggles details and overlay; distant plots show no text. Manual check of the rendered look still needed (a window).
 
