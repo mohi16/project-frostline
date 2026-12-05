@@ -60,7 +60,9 @@ func _process(delta: float) -> void:
 static func text_for(sim: Simulation, balance: Balance) -> String:
 	var seconds: int = floori(float(sim.tick_count) / balance.sim_tick_rate_hz)
 	@warning_ignore("integer_division") # minutes:seconds
-	var lines: PackedStringArray = ["DEBUG  %d:%02d  tick %d  weather seed %d   (F3 hides)" % [seconds / 60, seconds % 60, sim.tick_count, balance.weather_seed]]
+	var speed: String = "  FAST x%d" % roundi(Engine.time_scale) if Engine.time_scale > 1.0 else ""
+	var lines: PackedStringArray = ["DEBUG  %d:%02d  tick %d  weather seed %d%s   (F3 hides)" % [seconds / 60, seconds % 60, sim.tick_count, balance.weather_seed, speed]]
+	lines.append("Keys   F1 +50 wood/stone/food  F2 finish open plots  F4 +5 min (again: stop)  F9 surge warning  F10 surge")
 	lines.append("%-6s %9s %7s %7s %7s %7s %7s %7s  /min" % ["", "stored", "prod", "build", "heat", "eat", "loss", "net"])
 	var flows: FlowTracker = sim.flows
 	for resource_id: String in RESOURCES:

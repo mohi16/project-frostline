@@ -67,6 +67,18 @@ debug_surge_now={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194341)]
 }
+debug_add_resources={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194332)]
+}
+debug_finish_plots={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194333)]
+}
+debug_fast_forward={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194335)]
+}
 
 [physics]
 

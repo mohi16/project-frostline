@@ -338,3 +338,10 @@ After a design review the user adopted a new build order (spec 18 and ROADMAP.md
 **Why:** the systems now exist; the open risk is whether they combine into a game people want to keep playing, which only players can answer. Exploration gives the time automation frees up a purpose; the cold is already the antagonist. Design rule added to the spec: every mechanic must strengthen the frost line loop (warmth is territory, territory is opportunity, opportunity creates new responsibilities).
 
 **Carried into later phases:** 8C must leave the settlement a food surplus (the spec's 8 food/min fisher feeds exactly four with nothing spare) and a manual way to recover; Phase 9 adds a synthetic 50-worker stress test (sim tick and draw calls, 236 of 300 used today). 8B also gets three worker fixes before approval: workers collect only logs from trees they felled, a status label over each worker, and a visible storage-full state.
+
+## 2026-12-06 — Developer shortcuts for manual testing
+
+User asked for faster manual testing. Debug builds only (`game/debug/debug_keys.gd`), listed on the F3 overlay: **F1** +50 wood/stone/food into storage (up to capacity), **F2** finish every open plot (materials produced into a debug inventory, then delivered, so completion and plot unlocks run through the normal command; one level per press), **F4** fast-forward 5 game minutes (`Engine.time_scale` 16x scales process and physics deltas alike, so player, workers and simulation stay in step; back to 1x afterwards, F4 again stops). F5-F8 are left alone because the Godot editor uses them to run and stop the game. Walking during a fast-forward moves the player in 16x larger physics steps; stand still.
+
+**Tests:** three scene tests in `test_debug_keys.gd` (resources added; open plots complete; 5 game minutes pass, physics time matches simulation time, speed returns to 1x).
+

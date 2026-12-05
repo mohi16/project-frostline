@@ -59,7 +59,7 @@ Seeded, fixed-tick weather states with transition rules from `data/weather/`. On
 ## Tools
 
 - `tools/headless_sim.tscn` (`godot --headless --path . res://tools/headless_sim.tscn -- --policy=prepares|ignores_warning --seconds=780`): headless economy simulation of the real level and rules, no window; writes JSON and CSV to `.godot/sim_reports/`, exits 1 on a broken invariant. The runner class is `tools/headless_run.gd`.
-- Debug builds: F3 developer overlay (flows, heat, fuel, surge, exposure), F9/F10 jump to the Cold Surge warning/arrival.
+- Debug builds (`game/debug/debug_keys.gd`): F3 developer overlay (flows, heat, fuel, surge, exposure, workers), F1 +50 wood/stone/food into storage, F2 finish every open plot (delivered through the normal command), F4 fast-forward 5 game minutes at 16x (again: stop), F9/F10 jump to the Cold Surge warning/arrival. F5-F8 stay free for the editor.
 - `tools/balance_report.tscn` (headless, no window): prints the spec 14 balance checks and pacing table; the same evaluator backs `tests/game/test_balance_checks.gd`.
 - Plots: `ConstructionSite.requires_site` and `requires_surges` decide when a plot opens (game layer). Test fixtures that build by command open the plot with `construction.start_site` first.
 - `tools/perf_probe.tscn`: headless, times the simulation tick in the fully built camp during a Cold Surge; with a window (ask first) also frame rate, draw calls and primitives.
