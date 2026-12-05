@@ -1,4 +1,4 @@
-[gd_scene load_steps=37 format=3]
+[gd_scene load_steps=38 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -27,6 +27,8 @@
 [ext_resource type="Script" path="res://presentation/audio/weather_audio.gd" id="25"]
 
 [ext_resource type="Script" path="res://game/debug/debug_keys.gd" id="26"]
+
+[ext_resource type="Script" path="res://presentation/hud/debug_overlay.gd" id="27"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -211,3 +213,6 @@ script = ExtResource("25")
 
 [node name="DebugKeys" type="Node" parent="."]
 script = ExtResource("26")
+
+[node name="DebugOverlay" type="CanvasLayer" parent="."]
+script = ExtResource("27")

@@ -17,6 +17,8 @@ var heat: HeatNetwork
 var discoveries: ThawDiscoveries = ThawDiscoveries.new()
 var weather: Weather
 var cold_surge: ColdSurge
+## Per-minute flows for the debug overlay and the headless simulation (spec 15).
+var flows: FlowTracker
 
 var _balance: Balance
 var _weather_movement_multiplier: float = 1.0
@@ -30,6 +32,7 @@ func _init(balance: Balance) -> void:
 	weather = Weather.new(balance)
 	cold_surge = ColdSurge.new(balance)
 	_apply_weather()
+	flows = FlowTracker.new(ledger, balance.sim_tick_rate_hz)
 	ledger.add_inventory(PLAYER_INVENTORY, {}, balance.backpack_capacity_milli)
 	ledger.add_inventory(STORAGE, balance.storage_capacity_milli, ResourceLedger.NO_LIMIT, balance.starting_storage_milli)
 	construction.site_completed.connect(_on_site_completed)
@@ -47,6 +50,7 @@ func tick() -> void:
 	cold_surge.observe_heat(heat)
 	discoveries.tick(heat)
 	survival.tick()
+	flows.tick()
 	ticked.emit(tick_count)
 
 
@@ -61,6 +65,7 @@ func to_save_data() -> Dictionary:
 		"discoveries": discoveries.to_save_data(),
 		"weather": weather.to_save_data(),
 		"cold_surge": cold_surge.to_save_data(),
+		"flows": flows.to_save_data(),
 	}
 
 
@@ -75,6 +80,7 @@ func load_save_data(data: Dictionary) -> void:
 	discoveries.load_save_data(data.get("discoveries", {}))
 	weather.load_save_data(data.get("weather", {}))
 	cold_surge.load_save_data(data.get("cold_surge", {}))
+	flows.load_save_data(data.get("flows", {}))
 	_apply_weather()
 
 

@@ -155,4 +155,18 @@ Not changed now: spec section 18 puts Region 1 tuning at the Phase 7 gate, with 
 
 ## Calibration log (spec 16.3)
 
-Empty until Phase 7.
+### 2026-12-05, Phase 7A: headless runner vs physics bot
+
+`tools/headless_run.gd` plays the real level with the game's own exposure and interaction code, but walks in straight lines at `player_move_speed x Simulation.movement_multiplier` (terrain and weather) with no collisions and no acceleration. Same scripted player as the physics bot (`tests/game/test_campsite_playthrough.gd`), weather seed 7.
+
+| Milestone | Headless | Physics bot | Difference |
+|---|---:|---:|---:|
+| First resource | 3.9 s | 3.9 s | 0% |
+| Campfire | 12.7 s | 12.8 s | -1% |
+| Shelter | 105.9 s | 106.6 s | -1% |
+| Storage expansion | 143.8 s | 145.3 s | -1% |
+| Geothermal | 277.4 s | 273.2 s | +2% |
+
+Within 2% through the first five buildings: obstacles and acceleration barely matter at this layout's distances. Later milestones diverge more because the two runners pick different plots once several are open (the bot follows plot order; the headless runner prepares for the surge). Recalibrate when the layout or player speed changes (Phase 7B tuning).
+
+The flows behind the debug overlay and the runner's samples come from `sim/economy/flow_tracker.gd` (last-minute sums of production, construction, heating and documented losses per resource).

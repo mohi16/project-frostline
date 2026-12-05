@@ -200,3 +200,20 @@ User approved merging 6B and starting 6C. Fast-forwarded `main` to `7abb5bf` and
 ## 2026-12-05 — Testing aid: jump to the Cold Surge
 
 User request for playtesting. `ColdSurge.schedule_next_in(seconds)` moves only the next surge (rejected while one runs; weather and everything else keep their own time). `game/debug/debug_keys.gd` maps **F9** (warning now, full 3:00 countdown) and **F10** (surge now); it only processes in debug builds (`OS.is_debug_build()`), so release exports ignore the keys. Tests: sim command (warning, start, rejection, weather untouched) and both keys in the real scene.
+
+## 2026-12-05 — Phase 7A: headless simulation, debug overlay, invariant sweep
+
+Phase 7 split (proposed, like Phase 6): 7A headless simulation, debug overlay and invariant sweep; 7B the Phase 7 balance checks and Region 1 tuning; 7C Android smoke test, performance and renderer review, playtest script and checklist, gate.
+
+**Pre-phase check:** CI on `main` (`e5cddf9`) green, 174/174.
+
+**Built**
+- `sim/economy/flow_tracker.gd`: per-resource, per-minute production, construction, heating and documented losses from ledger signals (fuel is the only consumption from storage, completion the only one from site inventories), sliding one-minute window, saved.
+- `tools/headless_run.gd` + `tools/headless_sim.tscn`: headless runner (spec 15 step 1). Loads the real level, removes its sound nodes, stops the real-time tick; moves the player in straight lines at speed x movement multiplier (spec 16.3) and steps the game's own ExposureSensor and InteractionComponent at 60 Hz and the simulation at 10 Hz. Policies: prepares (reserve fires and surge fuel during the warning) and ignores the warning. Checks conservation, storage and backpack caps, non-negative stock and no over-delivery every tick; samples flows, heat, weather and vitals every 10 s; JSON + CSV report.
+- `presentation/hud/debug_overlay.gd`: F3 overlay in debug builds with the spec 15 lines (stock/capacity, production, construction, heating, losses, net per minute; heat; fuel time; surge clock; player exposure). No maintenance column: nothing has material upkeep yet.
+
+**Fixed along the way:** the runner first preloaded the level and was started as a `-s` script, which compiles game scripts before the `Sim` autoload exists; it now loads the level at setup and runs as a scene. Its callbacks kept the old simulation alive (fixed by dropping references at teardown), and a surge cue playing at the final tick leaked a playback (the runner removes sound nodes).
+
+**Results (local headless runs, through the end of the first surge at 13:00):** both policies 0 invariant violations, 0 deaths, about 35 s of real time each. Milestones within 2% of the physics bot (calibration log in ECONOMY.md). Findings for 7B: the player who ignores the warning loses nothing in the surge (geothermal at 4.6 min covers it), and heating burns 4.3 wood in 13 minutes, far below the spec's 15-30% of early wood income.
+
+**Tests added:** flow tracker (category split, exact one-minute window, transfers not counted, losses and net, save/load), headless runner (determinism, both policies through the first surge with every invariant), overlay lines. CI result: see the run on branch `phase-7a`.

@@ -51,6 +51,10 @@ cancel_build={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":67), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
 }
+debug_overlay={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":4194334)]
+}
 debug_surge_warning={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194340)]

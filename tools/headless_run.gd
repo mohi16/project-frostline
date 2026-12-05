@@ -1,0 +1,344 @@
+class_name HeadlessRun
+extends RefCounted
+## Headless economy simulation (spec 15 step 1, spec 16.3): the real level, data and rules without
+## rendering or physics. A scripted manual player decides where to walk; it moves in straight lines
+## at player speed x Simulation.movement_multiplier (terrain and weather), with no collisions. The
+## game's own ExposureSensor and InteractionComponent run every 1/60 s and the simulation ticks at
+## its own rate, exactly as in the game. Same seed and policy give the same result.
+## shortcut: straight-line travel ignores trees and rocks; Phase 7B calibrates it against the
+## physics bot's measured round trips (ECONOMY.md calibration log).
+
+enum Policy {
+	## Builds every plot in order, keeps the fire fuelled, and during the Cold Surge warning builds the
+	## reserve campfires and stocks the surge fuel reserve first.
+	PREPARES,
+	## The same player who never reacts to the warning: keeps building and expanding as usual.
+	IGNORES_WARNING,
+}
+
+## Loaded at setup, not preloaded: a preload compiles the game scripts while this tool script is
+## parsed, before the Sim autoload exists when run from the command line.
+const MAIN_SCENE_PATH: String = "res://game/world/main.tscn"
+const PHYSICS_HZ: int = 60
+const REACH_MARGIN: float = 0.5
+const COLD_THRESHOLD: float = 35.0
+const WARM_ENOUGH: float = 95.0
+const SAMPLE_SECONDS: float = 10.0
+const MAX_VIOLATIONS: int = 20
+const RESOURCES: Array[String] = ["wood", "stone", "food"]
+const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south"]
+## Sound-making presentation nodes. Removed: the runner needs rules, not sound, and a cue still
+## playing when the run quits is reported as a leaked playback.
+const SOUND_NODES: Array[String] = ["Feedback", "WeatherAudio"]
+const PLAYER: String = Simulation.PLAYER_INVENTORY
+const STORAGE: String = Simulation.STORAGE
+
+## Totals and milestones, filled while running.
+var summary: Dictionary = {}
+## One row every SAMPLE_SECONDS of game time.
+var samples: Array[Dictionary] = []
+## Broken invariants (empty = all held every tick).
+var violations: Array[String] = []
+
+var _policy: Policy
+var _main: Node3D
+var _player: CharacterBody3D
+var _sensor: ExposureSensor
+var _interaction: InteractionComponent
+var _sim: Simulation
+var _balance: Balance
+var _step: int = 0
+var _warming: bool = false
+var _refueling: bool = false
+var _warming_seconds: float = 0.0
+var _completed: Dictionary = {}
+var _first_resource: float = -1.0
+var _surge: Dictionary = {}
+var _heating_total: Dictionary = {}
+var _construction_total: Dictionary = {}
+
+
+## Loads the level under parent with a fresh simulation and stops the real-time tick.
+func setup(parent: Node, policy: Policy) -> void:
+	_policy = policy
+	Sim.reset()
+	Sim.set_process(false)
+	_sim = Sim.simulation
+	_balance = Sim.balance
+	_main = (load(MAIN_SCENE_PATH) as PackedScene).instantiate()
+	parent.add_child(_main)
+	for node_name: String in SOUND_NODES:
+		_main.get_node(node_name).free()
+	_player = _main.get_node("Player")
+	# The runner moves the body and steps sensor and interaction itself.
+	_player.process_mode = Node.PROCESS_MODE_DISABLED
+	_sensor = _player.get_node("ExposureSensor")
+	_interaction = _player.get_node("InteractionComponent")
+	_sim.construction.site_completed.connect(func(site_id: String) -> void: _completed[site_id] = _seconds())
+	_sim.cold_surge.warned.connect(func() -> void: _surge["warned_s"] = _seconds())
+	_sim.cold_surge.started.connect(func() -> void: _surge["started_s"] = _seconds())
+	_sim.cold_surge.ended.connect(_on_surge_ended)
+	_sim.ledger.consumed.connect(func(inventory: String, resource_id: String, amount: int) -> void:
+		var totals: Dictionary = _heating_total if inventory == STORAGE else _construction_total
+		totals[resource_id] = totals.get(resource_id, 0) + amount)
+
+
+## Plays the given game seconds.
+func run(seconds: float) -> void:
+	var dt: float = 1.0 / PHYSICS_HZ
+	@warning_ignore("integer_division") # 60 physics steps per second over a 10 Hz tick = 6
+	var steps_per_tick: int = PHYSICS_HZ / _balance.sim_tick_rate_hz
+	var sample_steps: int = roundi(SAMPLE_SECONDS * PHYSICS_HZ)
+	for i: int in roundi(seconds * PHYSICS_HZ):
+		_decide(dt)
+		_sensor._physics_process(dt)
+		_interaction._physics_process(dt)
+		_step += 1
+		if _first_resource < 0.0 and _sim.ledger.get_inventory_total(PLAYER) > 0:
+			_first_resource = _seconds()
+		if _step % steps_per_tick == 0:
+			_sim.tick()
+			_check_invariants()
+		if _step % sample_steps == 0:
+			samples.append(_sample())
+	_summarize()
+
+
+## Frees the level and hands the tick back to the Sim autoload with a fresh game.
+## The callbacks connected in setup keep this run alive through the old simulation, so references
+## are dropped here to break that cycle.
+func teardown() -> void:
+	_main.free()
+	_main = null
+	_player = null
+	_sensor = null
+	_interaction = null
+	_sim = null
+	Sim.reset()
+	Sim.set_process(true)
+
+
+static func policy_name(policy: Policy) -> String:
+	return "prepares" if policy == Policy.PREPARES else "ignores_warning"
+
+
+func _decide(dt: float) -> void:
+	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt):
+		return
+	var active: Array[String] = _sim.construction.get_active_sites()
+	if not active.is_empty():
+		_build_step(active[0], dt)
+	elif _sim.ledger.get_free_capacity(PLAYER, "wood") > 0 and _sim.ledger.get_free_capacity(STORAGE, "wood") > 0:
+		_gather_step("wood", dt)
+	else:
+		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
+
+
+## Any player waits out a running surge by a fire.
+func _shelter_step(dt: float) -> bool:
+	if not _sim.cold_surge.active:
+		return false
+	_go_to_heat(dt)
+	return true
+
+
+func _warm_up_step(dt: float) -> bool:
+	var warmth: float = _sim.survival.warmth
+	if not _warming and warmth > COLD_THRESHOLD:
+		return false
+	_warming = warmth < WARM_ENOUGH
+	if not _warming:
+		return false
+	_go_to_heat(dt)
+	_warming_seconds += dt
+	return true
+
+
+## PREPARES only: during the warning, reserve campfires first, then the surge fuel reserve.
+func _prepare_step(dt: float) -> bool:
+	if _policy != Policy.PREPARES or not _sim.cold_surge.warning:
+		return false
+	for site_id: String in RESERVE_FIRES:
+		if _sim.construction.get_state(site_id) == ConstructionLedger.ACTIVE:
+			_build_step(site_id, dt)
+			return true
+	if _sim.ledger.get_amount(STORAGE, "wood") < _balance.surge_fuel_reserve_milli:
+		_haul_wood(_balance.surge_fuel_reserve_milli, dt)
+		return true
+	return false
+
+
+## Keeps the fire fuelled: below half the reserve, fetch wood until the reserve is full.
+func _fuel_step(dt: float) -> bool:
+	if not _sim.heat.is_fuel("wood"):
+		return false
+	var reserve: int = _balance.fuel_reserve_milli if _policy == Policy.IGNORES_WARNING else _sim.fuel_reserve_milli("wood")
+	var stored: int = _sim.ledger.get_amount(STORAGE, "wood")
+	if stored < reserve * 0.5:
+		_refueling = true
+	elif stored >= reserve:
+		_refueling = false
+	if not _refueling:
+		return false
+	_haul_wood(reserve, dt)
+	return true
+
+
+func _haul_wood(target_milli: int, dt: float) -> void:
+	var missing: int = target_milli - _sim.ledger.get_amount(STORAGE, "wood")
+	if _sim.ledger.get_amount(PLAYER, "wood") >= missing or _sim.ledger.get_free_capacity(PLAYER, "wood") == 0:
+		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
+	else:
+		_gather_step("wood", dt)
+
+
+func _build_step(site_id: String, dt: float) -> void:
+	var def: BuildingDef = _sim.construction.get_def(site_id)
+	var lacking: String = ""
+	var carries_needed: bool = false
+	var keys: Array[String] = Array(def.cost_milli.keys(), TYPE_STRING, &"", null)
+	keys.sort()
+	for resource_id: String in keys:
+		var remaining: int = _sim.construction.get_remaining(site_id, resource_id)
+		var carried: int = _sim.ledger.get_amount(PLAYER, resource_id)
+		carries_needed = carries_needed or (remaining > 0 and carried > 0)
+		if lacking.is_empty() and remaining - carried > 0:
+			lacking = resource_id
+	if not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) > 0:
+		_gather_step(lacking, dt)
+	elif carries_needed:
+		_go_to(_site(site_id).global_position, _balance.site_range - REACH_MARGIN, dt)
+	else:
+		# Backpack full of something else: unload it first.
+		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
+
+
+func _gather_step(resource_id: String, dt: float) -> void:
+	var best: GatherNode = null
+	for node: Node in _main.get_tree().get_nodes_in_group(GatherNode.GROUP):
+		var candidate: GatherNode = node
+		if candidate.def.resource_id == resource_id and candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT \
+				and (best == null or _distance(candidate.global_position) < _distance(best.global_position)):
+			best = candidate
+	if best != null:
+		_go_to(best.global_position, _balance.gather_range - REACH_MARGIN, dt)
+
+
+func _go_to_heat(dt: float) -> void:
+	var best: HeatSource = null
+	for node: Node in _main.get_tree().get_nodes_in_group(HeatSource.GROUP):
+		var source: HeatSource = node
+		if source.is_active() and (best == null or source.distance_to(_player.global_position) < best.distance_to(_player.global_position)):
+			best = source
+	_go_to(best.global_position, best.def.near_radius - REACH_MARGIN, dt)
+
+
+## Straight-line walk at player speed x movement multiplier (spec 16.3 travel model).
+func _go_to(point: Vector3, stop_distance: float, dt: float) -> void:
+	var from: Vector3 = _player.global_position
+	var offset: Vector2 = Vector2(point.x - from.x, point.z - from.z)
+	var distance: float = offset.length()
+	if distance <= stop_distance:
+		return
+	var speed: float = _balance.player_move_speed * _sim.movement_multiplier(Vector2(from.x, from.z))
+	var step: float = minf(speed * dt, distance - stop_distance)
+	var move: Vector2 = offset / distance * step
+	_player.global_position = Vector3(from.x + move.x, from.y, from.z + move.y)
+
+
+func _check_invariants() -> void:
+	var ledger: ResourceLedger = _sim.ledger
+	for resource_id: String in RESOURCES:
+		var expected: int = ledger.starting_stock.get(resource_id, 0) + ledger.total_produced.get(resource_id, 0) \
+			- ledger.total_consumed.get(resource_id, 0) - ledger.total_lost.get(resource_id, 0)
+		if ledger.get_resource_total(resource_id) != expected:
+			_violation("conservation %s: %d held, %d expected" % [resource_id, ledger.get_resource_total(resource_id), expected])
+		if ledger.get_amount(STORAGE, resource_id) > ledger.get_capacity(STORAGE, resource_id):
+			_violation("storage over capacity: " + resource_id)
+		for inventory_id: String in [PLAYER, STORAGE]:
+			if ledger.get_amount(inventory_id, resource_id) < 0:
+				_violation("negative %s in %s" % [resource_id, inventory_id])
+	if ledger.get_inventory_total(PLAYER) > ledger.get_total_capacity(PLAYER):
+		_violation("backpack over capacity")
+	for site_id: String in _sim.construction.get_active_sites():
+		var def: BuildingDef = _sim.construction.get_def(site_id)
+		for resource_id: String in def.cost_milli:
+			if _sim.construction.get_delivered(site_id, resource_id) > def.cost_milli[resource_id]:
+				_violation("over-delivered %s to %s" % [resource_id, site_id])
+
+
+func _violation(text: String) -> void:
+	if violations.size() < MAX_VIOLATIONS:
+		violations.append("%.1fs: %s" % [_seconds(), text])
+
+
+func _sample() -> Dictionary:
+	var flows: FlowTracker = _sim.flows
+	var row: Dictionary = {
+		"t": snappedf(_seconds(), 0.1),
+		"weather": _sim.weather.state.id,
+		"surge": "surge" if _sim.cold_surge.active else ("warning" if _sim.cold_surge.warning else "calm"),
+		"warmth": snappedf(_sim.survival.warmth, 0.1),
+		"health": snappedf(_sim.survival.health, 0.1),
+		"heat_demand": snappedf(_sim.heat.demand, 0.01),
+		"heat_capacity": snappedf(_sim.heat.capacity, 0.01),
+		"heat_output": snappedf(_sim.heat.output, 0.01),
+		"carried": _sim.ledger.get_inventory_total(PLAYER),
+	}
+	for resource_id: String in RESOURCES:
+		row[resource_id + "_stored"] = _sim.ledger.get_amount(STORAGE, resource_id)
+		row[resource_id + "_production_per_min"] = flows.per_minute(FlowTracker.PRODUCTION, resource_id)
+		row[resource_id + "_construction_per_min"] = flows.per_minute(FlowTracker.CONSTRUCTION, resource_id)
+		row[resource_id + "_heating_per_min"] = flows.per_minute(FlowTracker.HEATING, resource_id)
+		row[resource_id + "_net_per_min"] = flows.net_per_minute(resource_id)
+	return row
+
+
+func _on_surge_ended() -> void:
+	_surge["ended_s"] = _seconds()
+	_surge["frozen_buildings"] = _sim.cold_surge.affected_buildings.duplicate()
+	_surge["lost_zones"] = _sim.cold_surge.affected_zones.duplicate()
+
+
+func _summarize() -> void:
+	var ledger: ResourceLedger = _sim.ledger
+	var produced: Dictionary = {}
+	var stored: Dictionary = {}
+	for resource_id: String in RESOURCES:
+		produced[resource_id] = ledger.total_produced.get(resource_id, 0)
+		stored[resource_id] = ledger.get_amount(STORAGE, resource_id)
+	summary = {
+		"policy": policy_name(_policy),
+		"seconds": snappedf(_seconds(), 0.1),
+		"weather_seed": _balance.weather_seed,
+		"first_resource_s": snappedf(_first_resource, 0.1),
+		"completed_s": _completed.duplicate(),
+		"surge": _surge.duplicate(true),
+		"deaths": _sim.survival.deaths,
+		"warming_s": snappedf(_warming_seconds, 0.1),
+		"produced_milli": produced,
+		"heating_milli": _heating_total.duplicate(),
+		"construction_milli": _construction_total.duplicate(),
+		"lost_milli": ledger.total_lost.duplicate(),
+		"stored_milli": stored,
+		"invariant_violations": violations.size(),
+	}
+
+
+func _seconds() -> float:
+	return float(_step) / PHYSICS_HZ
+
+
+func _distance(point: Vector3) -> float:
+	return Vector2(point.x - _player.global_position.x, point.z - _player.global_position.z).length()
+
+
+func _depot() -> Node3D:
+	return _main.get_node("StorageDepot")
+
+
+func _site(site_id: String) -> Node3D:
+	for node: Node in _main.get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		if (node as ConstructionSite).site_id == site_id:
+			return node
+	return null

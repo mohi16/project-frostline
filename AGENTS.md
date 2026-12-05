@@ -44,6 +44,12 @@ Thawed ground (`is_point_thawed`, `is_building_operating`) is what gameplay read
 
 Seeded, fixed-tick weather states with transition rules from `data/weather/`. Only `Simulation._apply_weather()` applies weather to gameplay (survival exposure, heat demand, cached movement multiplier); never multiply by weather anywhere else. Movement still comes only from `Simulation.movement_multiplier`. Presentation reads weather definitions and must not change simulation state.
 
+## Tools
+
+- `tools/headless_sim.tscn` (`godot --headless --path . res://tools/headless_sim.tscn -- --policy=prepares|ignores_warning --seconds=780`): headless economy simulation of the real level and rules, no window; writes JSON and CSV to `.godot/sim_reports/`, exits 1 on a broken invariant. The runner class is `tools/headless_run.gd`.
+- Debug builds: F3 developer overlay (flows, heat, fuel, surge, exposure), F9/F10 jump to the Cold Surge warning/arrival.
+- `tools/weather_preview.tscn`: rendered weather comparison frames; opens a window, so ask first.
+
 ## Workflow
 
 - Work one phase at a time (see [ROADMAP.md](ROADMAP.md)). Stop after each phase for approval.
