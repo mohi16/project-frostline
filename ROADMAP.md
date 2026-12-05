@@ -22,10 +22,10 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 8A | Survivors, population, housing, food consumption | Done; CI 222/222, merged with approval |
 | 8B | Workers: professions, lumber camp, scheduling, navigation, physical transport | Done; CI 233/233, merged with approval |
 | 8C | Fishing station, workers and cold/Cold Surges, productivity modifiers | Done; merged at the user's instruction (auto-approve) |
-| 8D | Readability pass: resource icons, worker statuses, objectives, building requirements, production/demand feedback, dev quick save/load | Not started |
+| 8D | Readability pass: resource icons, worker statuses, objectives, building requirements, production/demand feedback (dev quick save/load moved to Phase 10) | Done; merged at the user's instruction (auto-approve) |
 | 7 gate | Playtest gate with 5+ outside players (docs/PLAYTEST.md), deferred to here | Pending |
 | 9 | Full economy simulation | Not started |
-| 10 | Persistence and reliability | Not started |
+| 10 | Persistence and reliability (includes the dev quick save/load moved from 8D) | Not started |
 | 12 | Exploration and equipment | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |
 | R1 | Region 1 completion: polished vertical slice | Not started |

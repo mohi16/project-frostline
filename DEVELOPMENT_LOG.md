@@ -360,10 +360,10 @@ User asked for faster manual testing. Debug builds only (`game/debug/debug_keys.
 
 **CI** on `phase-8c` (`2a1848f`): 242/242, rates identical to local. Merged into `main` at the user's instruction (auto-approve); 8D next.
 
-## 2026-12-06 — Phase 8D: readability pass (in progress)
+## 2026-12-06 — Phase 8D: readability pass
 
-**Done so far on `phase-8d`:** original SVG icons (`assets/icons/`: wood, stone, food, heat); HUD storage and backpack lines with icons and net change per minute; plot rows under each building name (icon + "5 more (3/8)", plus "uses N heat" for heated buildings); objectives extended to the Region 1 flow (relay, rescue, lumber camp, storage, surge, geothermal, fishing station); rod hint "Hold ... to fish"; out-of-food hint mentions fishing. Construction and tutorial tests pass locally (12/12, 17/17).
+**Done so far on `phase-8d`:** original SVG icons (`assets/icons/`: wood, stone, food, heat); HUD storage and backpack lines with icons and net change per minute; plot rows under each building name (icon + "5 more (3/8)", plus "uses N heat" for heated buildings); objectives extended to the Region 1 flow (relay, rescue, lumber camp, storage, surge, geothermal, fishing station); rod hint "Hold ... to fish"; out-of-food hint mentions fishing. New tests: plot rows (icon per material in id order, then heat; "uses 1.0 heat"), HUD storage line (icons, "+6/min"), objectives cover the Region 1 flow. Full suite 245/245 locally; balance numbers unchanged from 8C.
 
 **Moved to Phase 10:** the dev quick save/load. Loading happens after the world's nodes register, and drops, workers, survivors and plots only rebuild from signals a load does not emit; making the game layer rebuild from a save is Phase 10's job. F1/F2/F4 cover fast setup meanwhile.
 
-**Left:** full suite and CI, ECONOMY/README/AGENTS notes, merge, then stop at the Phase 7 playtest gate (needs outside players).
+**Next:** the Phase 7 playtest gate (docs/PLAYTEST.md) with at least five outside players. It needs people, so development stops here until its results are in.

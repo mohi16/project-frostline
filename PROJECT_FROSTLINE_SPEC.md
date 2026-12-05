@@ -856,7 +856,7 @@ Acceptance: workers physically gather and deliver; automation reduces repetitive
 
 ### PHASE 8D — Readability pass (before the gate)
 
-Gameplay readability, not polish: resource icons (HUD, plot labels, backpack vs storage), worker status indicators, clear building requirements, objective guidance, production and demand feedback, interaction discoverability. A development-only quick save/load on top of the existing save data (full persistence stays in Phase 10).
+Gameplay readability, not polish: resource icons (HUD, plot labels, backpack vs storage), worker status indicators, clear building requirements, objective guidance, production and demand feedback, interaction discoverability. (The development-only quick save/load moved to Phase 10 on 2026-12-06: loading needs the game layer to rebuild from saved state.)
 
 Acceptance: a new player can tell backpack from storage, what each worker is doing and why one is not working, and what to do next, without being told.
 

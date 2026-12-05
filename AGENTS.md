@@ -36,6 +36,10 @@ Trees and rocks only yield through `Harvesting.strike` (tool, cooldown, damage) 
 
 The game (`game/player/exposure_sensor.gd`) decides the player's zone from heat sources and shelters and reports it with the position each physics frame. The sim applies warmth/health per tick, resolves death (drops the pack, records the loss), then emits `died`; the player node only moves the body.
 
+## Readability (Phase 8D)
+
+Icons live in `assets/icons/` (original SVG) and are read through `Icons` (`game/core/icons.gd`): `texture()` for 3D sprites, `bbcode()` for rich-text HUD lines. Plot rows are built by `ConstructionSite` (`Needs/Need_<resource>`, `Needs/Need_heat`, `Needs/Hint`). Objectives come from `Tutorial.STEPS` (sim, derived from state) and their text from `hud.gd`.
+
 ## Population (sim/population/population.gd)
 
 Survivors register with `Population` (positions become `ThawDiscoveries` points). `rescue_blocker` / `rescue` decide joining (bed, food); `tick` eats from storage; workers read `food_efficiency()` and `is_starving()`. Eating is ledger consumption from storage of `Population.FOOD` and the `eating` flow, never heating.
