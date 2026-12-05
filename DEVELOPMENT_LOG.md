@@ -265,5 +265,7 @@ User request after playtesting 7C: manual gathering was too passive. Trees and r
 
 **CI** on `gathering-redesign` (`ce3d20a`): 210/210 and a clean main-scene launch; the physics playthrough matches the local run (all 11 plots at 921 s, 0 deaths).
 
-**Open:** manual playtest and approval (feel of the timing window, hint text, sound, whether chopping is more engaging). Region 1 tuning (7B/7C) resumes after that.
+**Playtest fixes:** the HUD storage line is titled and the backpack line lists its contents (storage amounts were read as the player's own); plot labels hang just under their ring as the camera sees it (they floated 2-4 m up and looked attached to whatever stood behind the plot). User request for later: replace many texts with icons (ROADMAP, Phase 13).
+
+**Approved** by the user after the manual playtest; `gathering-redesign` (with 7B and 7C underneath) merged into `main` at `2246d35`, CI green. Phase 7 continues: Region 1 tuning, rendering measurement, then the playtest gate.
 
