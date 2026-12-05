@@ -417,3 +417,11 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **CI** on `qol-a` (`556d2be`): 254/254. **Approved** by the user and merged into `main`.
 
+
+## 2026-12-06 — QOL-B: intentional interactions
+
+**Built:** input actions `interact` (E / gamepad A), `inventory` (Tab / gamepad Y, used from QOL-C), `heat_overlay` (H, used from QOL-D). `InteractionComponent` reworked: one highlighted focus by priority, then facing-weighted distance; hold interact to deliver, use storage, take a cache or the dropped pack; press to rescue or inspect; a held interaction is locked to its target and the next needs a new press (`awaiting_release`). Automatic: cancel (hold C), drops on the ground, foraging. A ring marks the focus (warm: E acts, grey: information); the HUD shows a prompt at the bottom and, after inspecting, what the building is (`BuildingDef.purpose`) and how it is doing. Spec section 7 revised.
+
+**Scripted players:** `InteractionComponent.step(delta, held, pressed, cancel)`; the headless runner and `tests/helpers/auto_interact.gd` hold interact and let go when a held interaction ends. Pacing unchanged (warm shelter 90.4 s, first survivor 240.7 s, first worker 309.1 s, geothermal 846.1 s, heating share 24.1%).
+
+**Tests:** `test_intentional_interaction.gd` (7). Full suite 261/261 locally. Not checked in a game window yet.

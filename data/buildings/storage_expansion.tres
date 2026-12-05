@@ -6,5 +6,6 @@
 script = ExtResource("1")
 id = "storage_expansion"
 display_name = "Storage Expansion"
+purpose = "More storage; opens the reserve fires"
 cost_milli = Dictionary[String, int]({"wood": 15000, "stone": 5000})
 storage_bonus_milli = Dictionary[String, int]({"wood": 40000, "stone": 20000, "food": 20000})

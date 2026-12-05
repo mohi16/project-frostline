@@ -16,6 +16,7 @@ func before_each() -> void:
 	Sim.reset()
 	_main = MAIN_SCENE.instantiate()
 	add_child_autofree(_main)
+	add_child_autofree(AutoInteract.new())
 	_sim = Sim.simulation
 	_player = _main.get_node("Player")
 	_player.global_position = Vector3(-2, 0, -1.5)

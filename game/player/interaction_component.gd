@@ -1,25 +1,28 @@
 class_name InteractionComponent
 extends Node
-## Automatic proximity actions (spec 7). Exactly one action runs at a time, chosen each physics
-## frame by fixed priority, so overlapping reaches behave predictably:
-##   1. CANCEL  - cancel input held at a site in reach that has materials delivered
-##   2. DELIVER - an active site in reach needs a resource the player carries
-##   2b. RESCUE - a survivor freed by the thaw is in reach and has a bed and food waiting (instant)
-##   3. PICKUP  - the dropped pack (after death), else a revealed buried cache, is in reach and has
-##                something the player may take
-##   3b. COLLECT - logs and fragments on the ground within pickup range (walk over them)
-##   4. STORAGE - at storage: top up the fuel reserve, deposit what construction does not need,
-##                pick up what it does (never taking storage below the fuel reserve)
-##   5. GATHER  (forage only; trees and rocks need the tool, see HarvestComponent) - a node in reach whose resource has somewhere to go (keeps the current node while valid)
+## The player's interactions (spec 7, reworked in QOL-B after playtest 1). Walking somewhere never
+## spends or moves resources: deliveries, storage, caches, the dropped pack and rescues need the
+## interact input (E / gamepad A) on the highlighted target. Picking up logs, fragments and fish on
+## the ground and foraging stay automatic.
+##
+## Focus: of everything interactable in reach, one target is highlighted, chosen by priority, then by
+## distance weighted with the player's facing:
+##   RESCUE (a survivor who can join) > DELIVER (an open plot needing something carried) >
+##   PICKUP (dropped pack, revealed supply cache) > STORAGE (something to deposit or take) >
+##   plot info (an open plot needing nothing carried) > INSPECT (a finished building) > storage info.
+## Holding interact runs the focus's action and locks it: the target never switches while held. When
+## the locked action ends (plot finished, pack full, out of reach), nothing else starts until the
+## input is released and pressed again. Releasing stops at once. CANCEL (hold C) is unchanged.
 ## No-softlock rule: the player never picks up more of a resource than active sites still need
 ## plus free storage for it, so everything carried can always be delivered or deposited.
-## Within one kind the nearest wins. Switching action or target restarts that action's timer.
 ## Sends commands to the simulation only; never changes amounts itself.
 
 ## A swing landed on target. The last swing of a cycle is the one that gathers.
 signal hit(target: GatherNode)
+## The player pressed interact on a finished building.
+signal inspected(site: ConstructionSite)
 
-enum Action { NONE, CANCEL, DELIVER, PICKUP, STORAGE, GATHER, COLLECT, RESCUE }
+enum Action { NONE, CANCEL, DELIVER, PICKUP, STORAGE, GATHER, COLLECT, RESCUE, INSPECT }
 
 ## Swings per gather cycle; feel only, the cycle length comes from data.
 const SWINGS_PER_CYCLE: int = 2
@@ -31,14 +34,31 @@ const BLOCKED_HINT_SECONDS: float = 2.5
 const DEPOSIT_GROUP: StringName = &"deposit_points"
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
+## Shown in prompts for the interact input.
+const INTERACT_KEY: String = "E / (A)"
+## Distance weight of facing: straight ahead counts as FACING_GAIN closer, behind as FACING_GAIN farther.
+const FACING_GAIN: float = 0.25
+## Focus priority tiers (lower wins).
+enum Tier { RESCUE, DELIVER, PICKUP, STORAGE, PLOT_INFO, INSPECT, STORAGE_INFO }
 
 var action: Action = Action.NONE
-## GatherNode, ConstructionSite or storage point, depending on action; null for NONE.
+## GatherNode, ConstructionSite, SurvivorSpot, BuriedCache or storage point; null for NONE.
 var target: Node3D = null
 ## Seconds into the current gather cycle or cancel hold.
 var progress: float = 0.0
 ## Resource of a node in reach that was skipped because it has nowhere to go, or "".
 var blocked_resource: String = ""
+## The highlighted interactable (null for the dropped pack, which has no node, or for nothing).
+var focus: Node3D = null
+## Whether anything is highlighted, and where (the dropped pack has a position but no node).
+var has_focus: bool = false
+var focus_position: Vector3 = Vector3.ZERO
+## What interact does on the focus (NONE: information only).
+var focus_action: Action = Action.NONE
+## Prompt for the focus: name and input, or why nothing can be done.
+var prompt: String = ""
+## A held interaction ended; nothing starts until the input is released.
+var awaiting_release: bool = false
 
 var _unit_timer: float = 0.0
 ## Ground drop being collected (COLLECT), or "".
@@ -47,18 +67,39 @@ var _drop_target: String = ""
 var _cancel_latched: bool = false
 ## Routine hints wait until a blocked-cancel message has been shown long enough to read.
 var _blocked_hint_until_msec: int = 0
+## The held interaction's target and action (locked until released).
+var _locked: bool = false
+var _locked_target: Node3D = null
+var _locked_action: Action = Action.NONE
 
 @onready var _body: Node3D = get_parent()
 @onready var _harvest: HarvestComponent = get_parent().get_node_or_null("HarvestComponent")
 
 
 func _physics_process(delta: float) -> void:
-	if not ActionInput.is_cancel_held():
+	step(delta, ActionInput.is_interact_held(), ActionInput.is_interact_just_pressed(), ActionInput.is_cancel_held())
+
+
+## One frame of interaction with the given input state. The game feeds it the real input; scripted
+## players (headless runner, tests) call it with their own decisions, under the same rules.
+func step(delta: float, interact_held: bool, interact_pressed: bool, cancel_held: bool) -> void:
+	if not cancel_held:
 		_cancel_latched = false
+	if not interact_held:
+		awaiting_release = false
+		_locked = false
 	blocked_resource = ""
 	var balance: Balance = Sim.balance
 	var site: ConstructionSite = _nearest_site(balance.site_range)
-	var choice: Array = _choose(site, balance)
+	if _locked and not _action_possible(_locked_action, _locked_target, balance):
+		# The held action is done or out of reach: never switch silently to something else.
+		_locked = false
+		awaiting_release = true
+	if _locked:
+		_set_focus(_locked_target, _locked_action, balance)
+	else:
+		_select_focus(balance)
+	var choice: Array = _choose(site, balance, interact_held, interact_pressed, cancel_held)
 	if choice[0] != action or choice[1] != target:
 		action = choice[0]
 		target = choice[1]
@@ -77,36 +118,141 @@ func _physics_process(delta: float) -> void:
 			Sim.simulation.population.rescue((target as SurvivorSpot).survivor_id)
 		Action.STORAGE:
 			_step_units(delta, balance.deposit_seconds_per_unit, _storage_one.bind(true))
+		Action.INSPECT:
+			inspected.emit(target as ConstructionSite)
 		Action.GATHER:
 			_step_gather(delta)
 	_update_site_hint(site)
 
 
-func _choose(site: ConstructionSite, balance: Balance) -> Array:
+func _choose(site: ConstructionSite, balance: Balance, interact_held: bool, interact_pressed: bool, cancel_held: bool) -> Array:
 	var ledger: ResourceLedger = Sim.simulation.ledger
-	if site != null and not _cancel_latched and ActionInput.is_cancel_held() and ledger.get_inventory_total(site.site_id) > 0:
+	if site != null and not _cancel_latched and cancel_held and ledger.get_inventory_total(site.site_id) > 0:
 		return [Action.CANCEL, site]
-	if site != null and _site_need_carried(site) != "":
-		return [Action.DELIVER, site]
-	var survivor: SurvivorSpot = _nearest_rescuable(balance.rescue_range)
-	if survivor != null:
-		return [Action.RESCUE, survivor]
-	var survival: PlayerSurvival = Sim.simulation.survival
-	if survival.has_cache() and _flat_distance(survival.cache_position) <= balance.cache_pickup_range and _pickup_one(false):
-		return [Action.PICKUP, null]
-	var found: BuriedCache = _nearest_open_cache(balance.cache_pickup_range)
-	if found != null:
-		return [Action.PICKUP, found]
+	if focus_action == Action.INSPECT:
+		if interact_pressed:
+			return [Action.INSPECT, focus]
+	elif focus_action != Action.NONE and interact_held and not awaiting_release:
+		_locked = true
+		_locked_target = focus
+		_locked_action = focus_action
+		return [focus_action, focus]
 	_drop_target = _nearest_drop(balance.drop_pickup_range)
 	if not _drop_target.is_empty():
 		return [Action.COLLECT, null]
-	var depot: Node3D = _nearest_in_group(DEPOSIT_GROUP, balance.deposit_range)
-	if depot != null and _storage_one(false):
-		return [Action.STORAGE, depot]
 	var node: GatherNode = null if _harvest != null and _harvest.using_tool else _find_gather_target(balance.gather_range, ledger)
 	if node != null:
 		return [Action.GATHER, node]
 	return [Action.NONE, null]
+
+
+## Whether action on target can still run (in reach and something to do).
+func _action_possible(kind: Action, node: Node3D, balance: Balance) -> bool:
+	match kind:
+		Action.DELIVER:
+			var site: ConstructionSite = node
+			return _flat_distance(site.global_position) <= balance.site_range and _site_need_carried(site) != ""
+		Action.STORAGE:
+			return _flat_distance(node.global_position) <= balance.deposit_range and _storage_one(false)
+		Action.PICKUP:
+			if node == null:
+				var survival: PlayerSurvival = Sim.simulation.survival
+				return survival.has_cache() and _flat_distance(survival.cache_position) <= balance.cache_pickup_range and _pickup_one(false)
+			return _flat_distance(node.global_position) <= balance.cache_pickup_range and _found_step((node as BuriedCache).cache_id, false)
+		Action.RESCUE:
+			return _flat_distance(node.global_position) <= balance.rescue_range and (node as SurvivorSpot).can_rescue()
+	return false
+
+
+## Picks the highlighted interactable: priority tier first, then facing-weighted distance.
+func _select_focus(balance: Balance) -> void:
+	var best: Array = [] # [tier, score, node, action, position]
+	var consider: Callable = func(tier: int, node: Node3D, kind: Action, at: Vector3) -> void:
+		var score: float = _facing_distance(at)
+		if best.is_empty() or tier < best[0] or (tier == best[0] and score < best[1]):
+			best.assign([tier, score, node, kind, at])
+	for node: Node in get_tree().get_nodes_in_group(SurvivorSpot.GROUP):
+		var spot: SurvivorSpot = node
+		if _flat_distance(spot.global_position) <= balance.rescue_range and spot.can_rescue():
+			consider.call(Tier.RESCUE, spot, Action.RESCUE, spot.global_position)
+	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		var site: ConstructionSite = node
+		if _flat_distance(site.global_position) > balance.site_range:
+			continue
+		match site.get_state():
+			ConstructionLedger.ACTIVE:
+				var carried: bool = _site_need_carried(site) != ""
+				consider.call(Tier.DELIVER if carried else Tier.PLOT_INFO, site, Action.DELIVER if carried else Action.NONE, site.global_position)
+			ConstructionLedger.COMPLETE:
+				consider.call(Tier.INSPECT, site, Action.INSPECT, site.global_position)
+	var survival: PlayerSurvival = Sim.simulation.survival
+	if survival.has_cache() and _flat_distance(survival.cache_position) <= balance.cache_pickup_range:
+		consider.call(Tier.PICKUP, null, Action.PICKUP if _pickup_one(false) else Action.NONE, survival.cache_position)
+	for node: Node in get_tree().get_nodes_in_group(BuriedCache.GROUP):
+		var cache: BuriedCache = node
+		if _flat_distance(cache.global_position) <= balance.cache_pickup_range and Sim.simulation.discoveries.is_revealed(cache.cache_id) \
+				and not Sim.simulation.discoveries.get_cache_resources(cache.cache_id).is_empty():
+			consider.call(Tier.PICKUP, cache, Action.PICKUP if _found_step(cache.cache_id, false) else Action.NONE, cache.global_position)
+	var depot: Node3D = _nearest_in_group(DEPOSIT_GROUP, balance.deposit_range)
+	if depot != null:
+		var useful: bool = _storage_one(false)
+		consider.call(Tier.STORAGE if useful else Tier.STORAGE_INFO, depot, Action.STORAGE if useful else Action.NONE, depot.global_position)
+	if best.is_empty():
+		has_focus = false
+		focus = null
+		focus_action = Action.NONE
+		prompt = ""
+		return
+	_set_focus(best[2], best[3], balance, best[4])
+
+
+func _set_focus(node: Node3D, kind: Action, _balance: Balance, at: Vector3 = Vector3.INF) -> void:
+	has_focus = true
+	focus = node
+	focus_action = kind
+	focus_position = node.global_position if node != null else (Sim.simulation.survival.cache_position if at == Vector3.INF else at)
+	prompt = _prompt_for(node, kind)
+
+
+## Prompt text: what interact does on the focus, or why nothing can be done there.
+func _prompt_for(node: Node3D, kind: Action) -> String:
+	var key: String = "[%s] " % INTERACT_KEY
+	if node is SurvivorSpot:
+		return key + "Rescue survivor"
+	if node is ConstructionSite:
+		var site: ConstructionSite = node
+		var name: String = site.def.display_name
+		if kind == Action.DELIVER:
+			return key + "Hold to deliver to " + name
+		if kind == Action.INSPECT:
+			return key + "Inspect " + name
+		return "%s needs %s - you carry none of it" % [name, ", ".join(_site_needs(site))]
+	if node is BuriedCache:
+		return key + "Hold to take the supply cache" if kind == Action.PICKUP else "Supply cache - backpack full or no room in storage"
+	if node == null:
+		return key + "Hold to take your dropped pack" if kind == Action.PICKUP else "Your dropped pack - backpack full"
+	return key + "Hold to use storage" if kind == Action.STORAGE else "Storage - nothing to deposit or take"
+
+
+## Resources an open plot still needs, sorted.
+func _site_needs(site: ConstructionSite) -> PackedStringArray:
+	var needs: PackedStringArray = []
+	for resource_id: String in _sorted_keys(site.def.cost_milli):
+		if Sim.simulation.construction.get_remaining(site.site_id, resource_id) > 0:
+			needs.append(resource_id)
+	return needs
+
+
+## Distance weighted by facing: straight ahead counts closer, behind farther.
+func _facing_distance(at: Vector3) -> float:
+	var distance: float = _flat_distance(at)
+	var to: Vector2 = Vector2(at.x - _body.global_position.x, at.z - _body.global_position.z)
+	if to.length() < 0.001:
+		return 0.0
+	var forward3: Vector3 = -_body.global_basis.z
+	var forward: Vector2 = Vector2(forward3.x, forward3.z)
+	var facing: float = forward.normalized().dot(to.normalized()) if forward.length() > 0.001 else 0.0
+	return distance * (1.0 - FACING_GAIN * facing)
 
 
 func _step_units(delta: float, interval: float, step: Callable) -> void:

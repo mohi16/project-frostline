@@ -1,4 +1,4 @@
-[gd_scene load_steps=46 format=3]
+[gd_scene load_steps=47 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -37,6 +37,7 @@
 [ext_resource type="PackedScene" path="res://game/buildings/lumber_camp_site.tscn" id="33"]
 [ext_resource type="Script" path="res://game/workers/task_scheduler.gd" id="34"]
 [ext_resource type="PackedScene" path="res://game/buildings/fishing_station_site.tscn" id="35"]
+[ext_resource type="Script" path="res://presentation/vfx/interaction_highlight.gd" id="36"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -269,6 +270,9 @@ script = ExtResource("26")
 
 [node name="DebugOverlay" type="CanvasLayer" parent="."]
 script = ExtResource("27")
+
+[node name="InteractionHighlight" type="Node3D" parent="."]
+script = ExtResource("36")
 
 [node name="FlatShadows" type="Node" parent="."]
 script = ExtResource("30")

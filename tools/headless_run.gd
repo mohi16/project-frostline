@@ -168,7 +168,8 @@ func run(seconds: float) -> void:
 		_tool_held = false
 		_decide(dt)
 		_sensor._physics_process(dt)
-		_interaction._physics_process(dt)
+		# The scripted player wants every interaction: holds interact, lets go when a held one ends.
+		_interaction.step(dt, not _interaction.awaiting_release, false, false)
 		# The relaxed player: holds the tool at trees and rocks, never taps for timing bonuses.
 		_harvest.step(dt, _tool_held, false)
 		_scheduler.step(dt)

@@ -26,7 +26,7 @@ Read this before changing anything. The spec ([PROJECT_FROSTLINE_SPEC.md](PROJEC
 
 ## Player interactions (game/player/interaction_component.gd)
 
-One automatic action at a time, by fixed priority: cancel (held input at a site with materials) > deliver to a site in reach > pick up the dropped pack or a revealed cache > collect a log/fragment on the ground > storage step (deposit unneeded, pick up needed) > forage (paused while the tool is in use). Nearest wins within a kind. Never pick up what has nowhere to go (see ECONOMY.md).
+QOL-B: walking never spends resources. One highlighted focus (priority rescue > deliver > pack/cache > storage > plot info > inspect, then distance weighted by facing) and a prompt; the interact input (E / pad A) runs it: hold to deliver / use storage / take, press to rescue / inspect. A held interaction is locked to its target; when it ends, `awaiting_release` stays set until the input is released. Automatic: cancel (hold C), collect drops on the ground, forage (paused while the tool is in use). Scripted players call `InteractionComponent.step(delta, interact_held, interact_pressed, cancel_held)`; scene tests add `tests/helpers/auto_interact.gd`. Never pick up what has nowhere to go (see ECONOMY.md).
 
 ## Harvesting (sim/economy/harvesting.gd, game/player/harvest_component.gd)
 

@@ -189,13 +189,13 @@ The player directly controls a character in the world rather than mainly interac
 
 ### Player interactions
 
-When approaching an appropriate object, the player automatically performs its action when conditions are satisfied:
+*Revised 2026-12-06 (QOL Update 1, after playtest 1: players spent resources by walking past plots and storage without meaning to).* Walking somewhere never spends or moves resources:
 
-- Chop trees, collect stone, break ice, forage food.
-- Deposit materials, construct buildings, repair infrastructure.
-- Rescue survivors, open thawed caches.
+- Automatic: picking up logs, fragments and fish lying on the ground; foraging.
+- Held tool input: chopping, mining, fishing.
+- Interact input (E / gamepad A) on one highlighted target, named in an on-screen prompt: hold to deliver construction materials (release stops at once), hold to use storage, hold to take a supply cache or the dropped pack, press to rescue a survivor or inspect a building. A held interaction never switches to another target; after it ends, the next one needs a new press.
 
-No repetitive button presses.
+No repetitive button presses: one hold delivers a whole load.
 
 Collected resources stack physically on the player's backpack or transport sled.
 

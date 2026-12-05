@@ -30,7 +30,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 12 | Exploration and equipment | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |
 | QOL-A | QOL Update 1: bug investigation (deposit sound, supply cache, settler movement); feedback register | Done; CI 254/254, merged with approval |
-| QOL-B | Intentional interactions (E / Tab / H), no automatic spending | Not started |
+| QOL-B | Intentional interactions (E / Tab / H), no automatic spending | Done on `qol-b`; awaiting approval |
 | QOL-C | Inventory and storage interface, backpack 24 (provisional) | Not started |
 | QOL-D | Compact HUD, contextual world labels, heating overlay, responsive layout | Not started |
 | QOL-E | Building identity, worker overview and assignment | Not started |

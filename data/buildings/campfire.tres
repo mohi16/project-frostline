@@ -7,6 +7,7 @@
 script = ExtResource("1")
 id = "campfire"
 display_name = "Campfire"
+purpose = "Heat 2 - burns wood from storage"
 cost_milli = Dictionary[String, int]({"wood": 8000})
 storage_bonus_milli = Dictionary[String, int]({})
 heat_source = ExtResource("2")

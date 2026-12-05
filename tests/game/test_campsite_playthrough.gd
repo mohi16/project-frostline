@@ -43,6 +43,7 @@ func before_each() -> void:
 	Sim.reset()
 	_main = MAIN_SCENE.instantiate()
 	add_child_autofree(_main)
+	add_child_autofree(AutoInteract.new())
 	_player = _main.get_node("Player")
 	_pilot = Autopilot.new(_player, _main.get_node("Camera"))
 	_sim = Sim.simulation

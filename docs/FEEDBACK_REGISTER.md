@@ -9,17 +9,17 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 | FB-01 | Too much text permanently on screen | QOL-D | planned |
 | FB-02 | World labels overlap and become unreadable (survivor label over a relay label) | QOL-D | planned |
 | FB-03 | HUD information clipped at the right edge (heat panel cut off in screenshots) | QOL-D | planned |
-| FB-04 | Storage functionality unclear | QOL-B, QOL-C | planned |
+| FB-04 | Storage functionality unclear | QOL-B, QOL-C | QOL-B: explicit (hold E, prompt); interface in QOL-C |
 | FB-05 | Players do not know how to get stored resources back | QOL-C | planned |
 | FB-06 | Backpack capacity too small (12) | QOL-C | planned (24, provisional) |
 | FB-07 | Storage deposit sound repeats endlessly while nothing is transferred | QOL-A | **fixed** |
 | FB-08 | Fuel delivery not explained (fires burn wood from storage) | QOL-F | planned |
 | FB-09 | Supply cache shows quantities but "isn't really working" / "can't place anything there" | QOL-A | **fixed** (feedback); interaction in QOL-B |
 | FB-10 | Survivors move strangely; unclear what they do | QOL-A (movement), QOL-E (tasks) | **fixed** (movement); tasks planned |
-| FB-11 | Accidental deliveries when walking past buildings | QOL-B | planned |
+| FB-11 | Accidental deliveries when walking past buildings | QOL-B | **fixed** (QOL-B) |
 | FB-12 | Backpack full of unwanted resources (e.g. only food) is hard to get rid of | QOL-C | planned |
 | FB-13 | Buildings hard to identify | QOL-E | planned |
-| FB-14 | Players walk around hoping to trigger interactions | QOL-B | planned |
+| FB-14 | Players walk around hoping to trigger interactions | QOL-B | **fixed** (QOL-B: highlight + prompt) |
 | FB-15 | No plan "now I need more of this"; no intermediate objectives | QOL-F | planned |
 | FB-16 | Worker tasks and responsibilities unclear | QOL-E | planned |
 
@@ -56,3 +56,12 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 **Fix:** idle settlers wander on a ring 2.6-3.4 m around the shelter, stepping at most 0.9 rad along it, so every straight walk stays outside the walls; they arrive from the side they come from. A new worker starts beside its home shelter, on the side facing the workplace, and walks to work.
 
 **Verified:** `tests/game/test_settler_movement.gd`: over 60 s an idle settler never comes within 2.2 m of the shelter's centre (trace after the fix: 0 frames); a new worker appears beside the shelter, not at the camp, and walks off. What settlers are doing (labels, worker overview) is QOL-E.
+
+### FB-11 / FB-14 Accidental deliveries; walking around hoping to trigger something (fixed, QOL-B)
+
+**Cause:** every interaction ran automatically by proximity (spec 7 as written then), so walking past a plot or storage moved resources, and nothing showed what could be done where.
+
+**Fix:** interactions need the interact input (E / gamepad A) on one highlighted target: a ring on the ground (warm when E does something, grey when it only informs) and a prompt at the bottom of the screen naming it ("[E / (A)] Hold to deliver to Campfire", "Campfire needs wood - you carry none of it", "[E / (A)] Inspect Basic Shelter"). Holding delivers and releasing stops; a held interaction is locked to its target and never switches without a new press. Loose pickups and foraging stay automatic. Spec section 7 revised.
+
+**Verified:** `tests/game/test_intentional_interaction.gd`: walking up to a plot or storage moves nothing; hold delivers and release stops; no silent switch from a finished plot to storage while still held; info prompt for a plot the player carries nothing for; inspecting; E and gamepad A bound. Manual check pending (needs a window).
+

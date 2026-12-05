@@ -20,6 +20,7 @@ func before_each() -> void:
 	Sim.reset()
 	_main = MAIN_SCENE.instantiate()
 	add_child_autofree(_main)
+	add_child_autofree(AutoInteract.new())
 	_sim = Sim.simulation
 	_player = _main.get_node("Player")
 	_transfers.clear()

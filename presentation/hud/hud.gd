@@ -1,3 +1,4 @@
+class_name Hud
 extends CanvasLayer
 ## Minimal HUD: storage (with icons and net change per minute), backpack, objectives and a clear
 ## message when something is full. Read-only.
@@ -21,6 +22,9 @@ const DANGER_COLOR: Color = Color(1.0, 0.35, 0.3)
 const DEATH_FADE_SECONDS: float = 1.5
 const DEATH_MESSAGE_SECONDS: float = 6.0
 const TOAST_SECONDS: float = 4.0
+## QOL-B: how long an inspected building's information stays up.
+const INSPECT_SECONDS: float = 6.0
+const PROMPT_FONT_SIZE: int = 26
 const ZONE_TEXT: Dictionary[int, String] = {
 	PlayerSurvival.Zone.NEAR_SOURCE: "By the fire - warming up fast",
 	PlayerSurvival.Zone.HEATED: "Heated area - warming slowly",
@@ -67,6 +71,11 @@ const LOSS_COLOR: String = "#ff9a8a"
 
 var _death_message_until_msec: int = 0
 var _toast_until_msec: int = 0
+## QOL-B: the interaction prompt (what E does on the highlighted target) and inspected-building info.
+var _prompt_label: Label
+var _inspect_label: Label
+var _inspect_until_msec: int = 0
+var _inspected: ConstructionSite = null
 ## Ledger events can come many times a tick (eating, every worker transfer): refresh once a frame.
 var _dirty: bool = true
 
@@ -78,6 +87,11 @@ func _ready() -> void:
 	Sim.simulation.construction.site_completed.connect(_mark_dirty.unbind(1))
 	Sim.simulation.survival.died.connect(_on_died.unbind(1))
 	Sim.simulation.discoveries.revealed.connect(_on_revealed)
+	_prompt_label = _bottom_label(-175.0, PROMPT_FONT_SIZE)
+	_inspect_label = _bottom_label(-345.0, 22)
+	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
+	if interaction != null:
+		interaction.inspected.connect(_on_inspected)
 	_warmth_bar.max_value = Sim.balance.max_warmth
 	_health_bar.max_value = Sim.balance.max_health
 	_refresh()
@@ -98,6 +112,7 @@ func _process(_delta: float) -> void:
 	_warning_label.modulate.a = lerpf(WARNING_MIN_ALPHA, 1.0, wave)
 	_death_message.visible = Time.get_ticks_msec() < _death_message_until_msec
 	_toast_label.visible = Time.get_ticks_msec() < _toast_until_msec
+	_refresh_prompt()
 	# Empty lines would leave gaps in the column.
 	for label: Label in [_blocked_label, _status_label, _pack_label]:
 		label.visible = not label.text.is_empty()
@@ -209,6 +224,64 @@ func _clock_text(seconds: float) -> String:
 	@warning_ignore("integer_division") # display whole minutes and remaining seconds
 	var minutes: int = whole / 60
 	return "%d:%02d" % [minutes, whole % 60]
+
+
+# A centred label above the survival bars, offset_top pixels from the bottom edge.
+func _bottom_label(offset_top: float, font_size: int) -> Label:
+	var label: Label = Label.new()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	label.anchor_left = 0.5
+	label.anchor_right = 0.5
+	label.anchor_top = 1.0
+	label.anchor_bottom = 1.0
+	label.offset_left = -520.0
+	label.offset_right = 520.0
+	label.offset_top = offset_top
+	label.offset_bottom = offset_top + 120.0
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var settings: LabelSettings = LabelSettings.new()
+	settings.font_size = font_size
+	settings.outline_size = 6
+	settings.outline_color = Color(0.05, 0.08, 0.12)
+	label.label_settings = settings
+	add_child(label)
+	return label
+
+
+# Polled: the focus changes as the player moves.
+func _refresh_prompt() -> void:
+	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
+	_prompt_label.text = interaction.prompt if interaction != null and interaction.has_focus else ""
+	_prompt_label.self_modulate = FULL_COLOR if interaction != null and interaction.focus_action != InteractionComponent.Action.NONE else NORMAL_COLOR
+	_inspect_label.visible = _inspected != null and Time.get_ticks_msec() < _inspect_until_msec
+	if _inspect_label.visible:
+		_inspect_label.text = inspect_text(_inspected)
+
+
+## What an inspected building is and how it is doing.
+static func inspect_text(site: ConstructionSite) -> String:
+	var sim: Simulation = Sim.simulation
+	var lines: PackedStringArray = [site.def.display_name.to_upper() + ("  -  " + site.def.purpose if not site.def.purpose.is_empty() else "")]
+	var state: String = "Working"
+	if site.is_paused():
+		state = "FROZEN - needs heat to work"
+	elif site.def.heat_demand > 0.0 and not sim.heat.is_building_heated(site.site_id):
+		state = "Unheated - add heat or fuel"
+	if site.def.heat_demand > 0.0:
+		state += "   (uses %s heat)" % String.num(site.def.heat_demand, 1)
+	if site.def.housing > 0:
+		state += "   beds %d" % site.def.housing
+	if site.def.worker_slots > 0:
+		var workers: Array[String] = sim.workforce.get_workers_at(site.site_id)
+		state += "   workers %d/%d" % [workers.size(), site.def.worker_slots]
+	lines.append(state)
+	return "\n".join(lines)
+
+
+func _on_inspected(site: ConstructionSite) -> void:
+	_inspected = site
+	_inspect_until_msec = Time.get_ticks_msec() + int(INSPECT_SECONDS * 1000.0)
 
 
 func _on_revealed(discovery_id: String) -> void:
