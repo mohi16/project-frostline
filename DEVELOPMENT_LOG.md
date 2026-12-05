@@ -434,3 +434,5 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **Tests:** `test_storage_and_inventory.gd` (8, including the acceptance case: a pack of food is deposited (and the rest dropped when food storage is full), the shelter's stone and wood taken in one click, and delivered); QOL-B tests updated (E at storage opens the panel); four tests that assumed a 12-unit backpack now derive amounts from the capacity. Full suite green locally (265 passed in the full run, the 4 fixed files re-run: 43/43). Not checked in a game window yet.
 
+**CI** on `qol-c` (`e844fec`, includes QOL-B): 269/269. QOL-B and QOL-C **approved** by the user and merged into `main`.
+
