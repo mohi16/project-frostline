@@ -285,16 +285,17 @@ User approved the gathering redesign and chose to finish Phase 7 before Phase 8 
 
 ## 2026-12-06 — Phase 7E: rendering measurement (spec 5.1)
 
-User allowed the windowed probe. `tools/perf_probe.tscn` at 1920x1080 (window 1920x1071), fully built Region 1 camp during a Cold Surge, Mobile renderer, GTX 1660 SUPER (development PC, not the Iris Xe target). The probe now disables vsync while measuring so the frame rate shows headroom.
+User allowed the windowed probe. `tools/perf_probe.tscn` at 1920x1080 (window 1920x1071), fully built Region 1 camp during a Cold Surge, Mobile renderer, GTX 1660 SUPER (development PC, not the Iris Xe target). The probe disables vsync while measuring so the frame rate shows headroom.
 
 | | Measured | Budget |
 |---|---:|---:|
-| Mean fps / worst frame | 608 / 4.0 ms | 60 fps |
-| Triangles per frame | 34,932 | < 150,000 |
-| **Draw calls per frame** | **780** | **< 300** |
-| Sim tick during surge (mean / p99) | 0.36 / 0.54 ms | < 2 ms (50 workers, not yet testable) |
+| Mean fps / worst frame | 715 / 2.4 ms | 60 fps |
+| Triangles per frame | 22,776 | < 150,000 |
+| Draw calls per frame | 236 (270 before the flat-shadow pass) | < 300 |
+| Sim tick during surge (mean / p99) | 0.36 / 0.55 ms | < 2 ms (50 workers, not yet testable) |
 
-**Draw-call breakdown** (variants of the same probe, then reverted): moon shadows about 380; HUD about 30; 3D labels about 0; trees/rocks/bushes in view about 90; the 3D scene without shadows, HUD and labels 377. The level has about 660 mesh instances (building stages, prop parts). A single shadow cascade changed nothing. **Flat meshes not casting shadows (ground, plot rings, roads, logs, foundations; 429 meshes) cut 785 -> 463** with no visible difference. Below 300 needs fewer separate meshes: batching the scattered props (MultiMesh) and merging building parts.
+**Probe bug found and fixed:** the first run reported 780 draw calls. The probe built the camp by delivering through the player's backpack while the player node was disabled, so each delivered unit left a backpack block frozen mid-flight (about 250 of them), each drawn and shadowed. The probe now delivers from storage.
 
-**Renderer review:** stay on Mobile for now. Frame time has large headroom on this PC; the budget problem is draw calls, which Forward+ would not reduce. Re-check on integrated graphics when such a machine is available.
+**Flat shadows:** flat meshes (ground, plot rings, roads, foundations, logs on the ground, particle chips) cast no visible shadow from the high moon but cost shadow-pass draw calls; `presentation/vfx/flat_shadows.gd` (last node of the main scene) and the drop/burst code switch it off: 270 -> 236.
 
+**Renderer review:** stay on Mobile. All budgets hold with large frame-time headroom on this PC; re-check on integrated graphics or a Steam Deck when one is available (frame rate there is unmeasured).

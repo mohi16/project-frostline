@@ -12,6 +12,7 @@ static func spawn(parent: Node, at: Vector3, color: Color, amount: int, speed: f
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mesh.material = material
 	particles.mesh = mesh
+	particles.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	particles.amount = amount
 	particles.lifetime = lifetime
 	particles.one_shot = true

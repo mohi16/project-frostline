@@ -32,6 +32,7 @@ func _ready() -> void:
 	player.reset_physics_interpolation()
 	var sim: Simulation = Sim.simulation
 	sim.ledger.add_capacity(Simulation.STORAGE, "wood", 1000000)
+	sim.ledger.add_capacity(Simulation.STORAGE, "stone", 1000000)
 	sim.ledger.produce(Simulation.STORAGE, "wood", 200000)
 	for site_id: String in SITES:
 		if sim.construction.get_state(site_id).is_empty():
@@ -40,9 +41,11 @@ func _ready() -> void:
 		for resource_id: String in def.cost_milli:
 			var remaining: int = sim.construction.get_remaining(site_id, resource_id)
 			while remaining > 0:
+				# Straight from storage: through the (disabled) player, every unit would leave a
+				# backpack block frozen mid-flight and inflate the measurement.
 				var amount: int = mini(remaining, Sim.balance.backpack_capacity_milli)
-				sim.ledger.produce(Simulation.PLAYER_INVENTORY, resource_id, amount)
-				sim.construction.deliver(site_id, Simulation.PLAYER_INVENTORY, resource_id, amount)
+				sim.ledger.produce(Simulation.STORAGE, resource_id, amount)
+				sim.construction.deliver(site_id, Simulation.STORAGE, resource_id, amount)
 				remaining -= amount
 	sim.cold_surge.schedule_next_in(0.0)
 	var report: Dictionary = {"tick": _time_ticks(sim)}

@@ -45,6 +45,8 @@ func _on_created(drop_id: String, animate: bool) -> void:
 	var piece: MeshInstance3D = MeshInstance3D.new()
 	var is_log: bool = harvesting.get_drop_resource(drop_id) == "wood"
 	piece.mesh = _log_mesh if is_log else _fragment_mesh
+	# Lying on the ground: no visible shadow, and each caster costs a draw call.
+	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	piece.add_to_group(GROUP)
 	add_child(piece)
 	var rest: Vector3 = Vector3(at.x, LOG_RADIUS if is_log else FRAGMENT_RADIUS * 0.5, at.y)
