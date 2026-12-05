@@ -217,11 +217,16 @@ func _refresh() -> void:
 	var parts: PackedStringArray = []
 	for resource_id: String in Sim.balance.storage_capacity_milli:
 		parts.append("%s %s/%s" % [resource_id.capitalize(), _units(ledger.get_amount(Simulation.STORAGE, resource_id)), _units(ledger.get_capacity(Simulation.STORAGE, resource_id))])
-	_storage_label.text = "   ".join(parts)
+	# Titled, so storage amounts are never read as what the player carries.
+	_storage_label.text = "Storage:  " + "   ".join(parts)
 	var carried: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
 	var full: bool = carried >= capacity
-	_backpack_label.text = "Backpack %s/%s" % [_units(carried), _units(capacity)]
+	var contents: PackedStringArray = []
+	for resource_id: String in ledger.get_resources(PLAYER):
+		if ledger.get_amount(PLAYER, resource_id) >= ResourceLedger.MILLI_PER_UNIT:
+			contents.append("%s %s" % [_units(ledger.get_amount(PLAYER, resource_id)), resource_id])
+	_backpack_label.text = "Backpack %s/%s" % [_units(carried), _units(capacity)] + ("" if contents.is_empty() else ":  " + ", ".join(contents))
 	_backpack_bar.max_value = capacity
 	_backpack_bar.value = carried
 	_backpack_bar.modulate = FULL_COLOR if full else NORMAL_COLOR
