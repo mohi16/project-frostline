@@ -54,10 +54,14 @@ func test_new_game_to_finished_campsite() -> void:
 		if first_resource < 0.0 and _sim.ledger.get_inventory_total(PLAYER) > 0:
 			first_resource = _clock
 		var active: Array[String] = _sim.construction.get_active_sites()
-		if active.is_empty():
+		if active.is_empty() and completed.size() == SITES.size():
 			break
 		if not _warm_up_step() and not _fuel_step():
-			_build_step(active[0])
+			if active.is_empty():
+				# Nothing open until the first surge has passed (geothermal): wait at storage, inside the warm area.
+				_pilot.call(&"go_to", _depot().global_position, Sim.balance.deposit_range - REACH_MARGIN, STEP)
+			else:
+				_build_step(active[0])
 		await _tick()
 	var report: String = "first resource %.1fs, campfire %.1fs, shelter %.1fs, storage expansion %.1fs, geothermal %.1fs, all plots %.1fs, %.1fs spent warming up, %d deaths, %.1f wood burned as fuel" % [
 		first_resource, completed.get("bld_campfire", -1.0), completed.get("bld_shelter", -1.0), completed.get("bld_storage_expansion", -1.0),
