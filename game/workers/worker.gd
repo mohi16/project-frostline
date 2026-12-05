@@ -110,16 +110,16 @@ func step(delta: float) -> void:
 func status_text() -> String:
 	var job: ProfessionDef = site.def.profession
 	if task == Task.UNLOAD:
-		return "Storage full" if _storage_full else "Unloading"
+		return "Waiting for storage space" if _storage_full else "Delivering %s to storage" % job.resource_id
 	if task == Task.TO_STORAGE:
-		return "Carrying %s" % job.resource_id
+		return "Bringing %s to storage" % job.resource_id
 	match Sim.simulation.workforce.state(settler_id):
 		Workforce.STARVING:
 			return "Hungry: no food in storage"
 		Workforce.NO_HEAT:
 			return "Too cold: workplace unheated"
 		Workforce.SHELTERING:
-			return "Sheltering from the Cold Surge"
+			return "Sheltering from the Cold Surge" if task == Task.SHELTER else "Returning to shelter - Cold Surge"
 	match task:
 		Task.TO_TREE:
 			return "Walking to a %s" % job.node_name

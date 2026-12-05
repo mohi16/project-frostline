@@ -15,13 +15,13 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 | FB-07 | Storage deposit sound repeats endlessly while nothing is transferred | QOL-A | **fixed** |
 | FB-08 | Fuel delivery not explained (fires burn wood from storage) | QOL-F | planned |
 | FB-09 | Supply cache shows quantities but "isn't really working" / "can't place anything there" | QOL-A | **fixed** (feedback); interaction in QOL-B |
-| FB-10 | Survivors move strangely; unclear what they do | QOL-A (movement), QOL-E (tasks) | **fixed** (movement); tasks planned |
+| FB-10 | Survivors move strangely; unclear what they do | QOL-A (movement), QOL-E (tasks) | **fixed** (QOL-A movement, QOL-E labels and overview) |
 | FB-11 | Accidental deliveries when walking past buildings | QOL-B | **fixed** (QOL-B) |
 | FB-12 | Backpack full of unwanted resources (e.g. only food) is hard to get rid of | QOL-C | **fixed** (deposit, drop, take what plots need) |
-| FB-13 | Buildings hard to identify | QOL-E | planned |
+| FB-13 | Buildings hard to identify | QOL-E | **fixed** (distinct silhouettes; inspect from QOL-B) |
 | FB-14 | Players walk around hoping to trigger interactions | QOL-B | **fixed** (QOL-B: highlight + prompt) |
 | FB-15 | No plan "now I need more of this"; no intermediate objectives | QOL-F | planned |
-| FB-16 | Worker tasks and responsibilities unclear | QOL-E | planned |
+| FB-16 | Worker tasks and responsibilities unclear | QOL-E | **fixed** (settlers overview, assignment, visible work) |
 
 ## Details
 
@@ -72,4 +72,12 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 **Fix:** a compact permanent HUD (top bar: storage, heat used/capacity, settlers, backpack; weather; objective; alerts only while they apply, the most urgent heat problem as one line), warmth and health bottom left, and one bottom-centre column that stacks toast, warning, inspected-building info, plot details and the prompt. Fuel, demand, shortages, population and net flows moved to a details panel shown with the heating overlay (H). All labels wrap inside containers. The fires' warm circles and new coverage rings / relay links show only with H. World text shows near the player only (plot names 14 m, material rows at 5 m or when highlighted, frozen warnings 20 m, survivors and caches 8 m, worker status 10 m).
 
 **Verified:** `tests/game/test_hud_layout.gd`: at the logical sizes 1280x800 (16:10, Steam Deck), 1422x800 (all 16:9 windows: 1280x720, 1920x1080, 2560x1440) and 1280x1024, with every HUD element showing at once, nothing leaves the screen and the top column, details panel, survival column and bottom column never overlap; the permanent HUD is one top bar line at 1280 without rates; H toggles details and overlay; distant plots show no text. Manual check of the rendered look still needed (a window).
+
+### FB-10 / FB-13 / FB-16 What settlers do; which building is which (fixed, QOL-E)
+
+**Cause:** settlers were assigned automatically with nothing to see or change it; idle settlers wandered with no reason given; lumber camp, fishing station and storage expansion were one identical model (planks, crates, canopy).
+
+**Fix:** the Tab panel lists every settler: name (Settler 1, 2... in join order), job and workplace, current activity (gathering, bringing wood to storage, delivering, fishing, returning to / sheltering from the surge, waiting for storage space, hungry, too cold), load, or why they are idle; buttons put a settler to work at any workplace with a free slot or take them off work (`Workforce.assign` / `unassign`: the load goes to storage first, refused if it does not fit; a settler taken off work is not auto-assigned again; saved). Idle settlers stand by the shelter with a label saying why. Workers hold their profession's tool and swing it while working, and bob while walking. Buildings get distinct placeholder silhouettes on completion: log pile, chopping block and axe (lumber camp), fish drying rack, barrel and ice drill (fishing station), barrels and sacks (storage expansion, storage depot), door and window (shelter), pipes (geothermal).
+
+**Verified:** `tests/game/test_settlers_and_buildings.gd` (6). Manual check of the look still needed (a window).
 

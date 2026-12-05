@@ -12,6 +12,9 @@ const RING_MAX: float = 3.4
 ## Largest step along the ring, radians.
 const MAX_STEP: float = 0.9
 const MIN_STEP: float = 0.25
+## QOL-E: idle settlers no longer wander; they walk to their spot by the shelter and wait there.
+const WANDER: bool = false
+const LABEL_DISTANCE: float = 10.0
 const WANDER_PAUSE_MIN: float = 2.0
 const WANDER_PAUSE_MAX: float = 6.0
 const ARRIVED: float = 0.1
@@ -25,6 +28,7 @@ func _ready() -> void:
 	var population: Population = Sim.simulation.population
 	population.rescued.connect(_on_rescued)
 	Sim.simulation.workforce.assigned.connect(_on_assigned)
+	Sim.simulation.workforce.unassigned.connect(_on_unassigned)
 	for survivor_id: String in population.get_members():
 		if Sim.simulation.workforce.get_job(survivor_id).is_empty():
 			_spawn(survivor_id, _home_for(survivor_id))
@@ -42,7 +46,11 @@ func _process(delta: float) -> void:
 			node.global_position += to_target.normalized() * step
 			node.rotation.y = atan2(to_target.x, to_target.z)
 			continue
+		(figure["label"] as Label3D).text = idle_text(survivor_id)
 		figure["pause"] = float(figure["pause"]) - delta
+		# QOL-E: an idle settler stands by the shelter instead of wandering about (it read as aimless).
+		if not WANDER and float(figure["pause"]) <= 0.0:
+			continue
 		if float(figure["pause"]) <= 0.0:
 			var step: float = randf_range(MIN_STEP, MAX_STEP) * (1.0 if randf() < 0.5 else -1.0)
 			figure["angle"] = float(figure["angle"]) + step
@@ -54,6 +62,20 @@ func _on_assigned(settler_id: String, _site_id: String) -> void:
 	if _figures.has(settler_id):
 		(_figures[settler_id]["node"] as Node3D).queue_free()
 		_figures.erase(settler_id)
+
+
+func _on_unassigned(settler_id: String, _site_id: String) -> void:
+	if not _figures.has(settler_id):
+		var home: Vector3 = _home_for(settler_id)
+		_spawn(settler_id, home + Vector3(RING_MAX + 0.5, 0.0, 0.0))
+
+
+## Why an idle settler is not working (QOL-E: idle reason).
+static func idle_text(settler_id: String) -> String:
+	var name: String = Sim.simulation.population.settler_name(settler_id)
+	if Sim.simulation.workforce.is_kept_idle(settler_id):
+		return "%s - off work\nAssign a job in the settlers list (Tab)" % name
+	return "%s - no job yet\nBuild a workplace (lumber camp, fishing station)" % name
 
 
 func _on_rescued(survivor_id: String) -> void:
@@ -76,12 +98,21 @@ func _spawn(survivor_id: String, at: Vector3) -> void:
 	body.mesh = mesh
 	body.position.y = 0.72
 	node.add_child(body)
+	var label: NearLabel = NearLabel.new()
+	label.show_distance = LABEL_DISTANCE
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.007
+	label.font_size = 30
+	label.outline_size = 10
+	label.position.y = 2.0
+	node.add_child(label)
 	add_child(node)
 	node.global_position = at
 	# Walk in from the side they come from, to the ring, never across the shelter.
 	var home: Vector3 = _home_for(survivor_id)
 	var angle: float = atan2(at.z - home.z, at.x - home.x)
-	_figures[survivor_id] = {"node": node, "target": ring_point(home, angle, RING_MAX), "pause": 0.0, "angle": angle}
+	_figures[survivor_id] = {"node": node, "target": ring_point(home, angle, RING_MAX), "pause": 0.0, "angle": angle, "label": label}
 
 
 static func ring_point(home: Vector3, angle: float, radius: float) -> Vector3:

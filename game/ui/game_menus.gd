@@ -1,7 +1,9 @@
 class_name GameMenus
 extends CanvasLayer
 ## QOL-C (FB-04, FB-05, FB-12): the storage panel (interact at the storage depot) and the inventory
-## panel (Tab / gamepad Y). Buttons send StorageCommands, which go through the ledger; this node never
+## panel (Tab / gamepad Y). QOL-E (FB-10, FB-16): the Tab panel also lists the settlers: job,
+## workplace, what they are doing and carrying or why they are idle, with buttons to put them to work
+## at a workplace with a free slot or take them off work (Workforce.assign / unassign). Buttons send StorageCommands, which go through the ledger; this node never
 ## changes an amount itself. While a panel is open the player stands still. Close with the same key,
 ## Esc / gamepad B, or the Close button. Keyboard, mouse and gamepad (focus navigation) all work.
 
@@ -27,6 +29,11 @@ var _inventory_message: Label
 var _storage_capacity: Label
 var _inventory_capacity: Label
 var _storage_bar: ProgressBar
+var _settlers_box: VBoxContainer
+## settler id -> its status label in the overview
+var _settler_labels: Dictionary[String, Label] = {}
+## Members, jobs and workplaces the overview was built for; rebuilt when it changes.
+var _settlers_signature: String = ""
 ## Frame a panel opened in: the key press that opened it must not close it in the same frame.
 var _opened_frame: int = -1
 
@@ -115,6 +122,7 @@ func refresh() -> void:
 			"  (%d kept for fires)" % _units(reserved) if reserved > 0 else ""]
 		(row["backpack"] as Label).text = str(_units(ledger.get_amount(PLAYER, resource_id)))
 		_inventory_rows[resource_id].text = str(_units(ledger.get_amount(PLAYER, resource_id)))
+	_refresh_settlers()
 	var carried: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
 	var text: String = "Backpack %d/%d" % [_units(carried), _units(capacity)]
@@ -228,11 +236,100 @@ func _build_inventory_panel() -> PanelContainer:
 		grid.add_child(buttons)
 	rows.add_child(grid)
 	rows.add_child(_label("Dropped resources stay on the ground; walk over them to pick them up again.\nTo store them, use the storage depot (E there).", FONT_SIZE - 4))
+	rows.add_child(_label("SETTLERS", FONT_SIZE + 6))
+	_settlers_box = VBoxContainer.new()
+	_settlers_box.add_theme_constant_override(&"separation", 6)
+	rows.add_child(_settlers_box)
 	rows.add_child(_button("Close", close))
 	_inventory_message = _label("", FONT_SIZE - 2)
 	_inventory_message.add_theme_color_override(&"font_color", MESSAGE_COLOR)
 	rows.add_child(_inventory_message)
 	return panel
+
+
+## QOL-E: what a settler does, for the overview (and tests).
+static func settler_line(settler_id: String, scheduler: TaskScheduler) -> String:
+	var sim: Simulation = Sim.simulation
+	var name: String = sim.population.settler_name(settler_id)
+	var site_id: String = sim.workforce.get_job(settler_id)
+	if site_id.is_empty():
+		if sim.workforce.is_kept_idle(settler_id):
+			return "%s - off work" % name
+		return "%s - no job: build a workplace or free a slot" % name
+	var def: BuildingDef = sim.construction.get_def(site_id)
+	var worker: Worker = scheduler.get_worker(settler_id) if scheduler != null else null
+	var activity: String = worker.status_text() if worker != null else "on the way"
+	var carried: int = _units(sim.ledger.get_inventory_total(Workforce.inventory_for(settler_id)))
+	return "%s - %s at %s: %s%s" % [name, def.profession.display_name, def.display_name, activity,
+		"  (carrying %d %s)" % [carried, def.profession.resource_id] if carried > 0 else ""]
+
+
+func assign_settler(settler_id: String, site_id: String) -> String:
+	var reason: String = Sim.simulation.workforce.assign(settler_id, site_id)
+	_inventory_message.text = _assignment_text(reason)
+	_settlers_signature = ""
+	refresh()
+	return reason
+
+
+func unassign_settler(settler_id: String) -> String:
+	var reason: String = Sim.simulation.workforce.unassign(settler_id)
+	_inventory_message.text = _assignment_text(reason)
+	_settlers_signature = ""
+	refresh()
+	return reason
+
+
+static func _assignment_text(reason: String) -> String:
+	match reason:
+		"":
+			return ""
+		Workforce.NO_FREE_SLOT:
+			return "That workplace is full."
+		Workforce.NO_ROOM_FOR_LOAD:
+			return "Their load does not fit in storage - make room first."
+		Workforce.NOT_A_WORKPLACE:
+			return "That building is not a finished workplace."
+	return reason
+
+
+# Rebuilds the settler rows when members, jobs or workplaces change; otherwise only their text.
+func _refresh_settlers() -> void:
+	var sim: Simulation = Sim.simulation
+	var workplaces: Array[String] = []
+	for site_id: String in sim.construction.get_completed_sites():
+		if sim.construction.get_def(site_id).worker_slots > 0:
+			workplaces.append(site_id)
+	workplaces.sort()
+	var signature: String = str(sim.population.get_members()) + str(workplaces)
+	for settler_id: String in sim.population.get_members():
+		signature += settler_id + sim.workforce.get_job(settler_id) + str(sim.workforce.is_kept_idle(settler_id))
+	for site_id: String in workplaces:
+		signature += str(sim.workforce.free_slots(site_id))
+	var scheduler: TaskScheduler = get_tree().get_first_node_in_group(TaskScheduler.GROUP)
+	if signature != _settlers_signature:
+		_settlers_signature = signature
+		for child: Node in _settlers_box.get_children():
+			child.queue_free()
+		_settler_labels.clear()
+		if sim.population.get_members().is_empty():
+			_settlers_box.add_child(_label("No settlers yet - thaw the ground around a survivor in the ice and rescue them.", FONT_SIZE - 4))
+		for settler_id: String in sim.population.get_members():
+			var line: Label = _label("", FONT_SIZE - 2)
+			_settlers_box.add_child(line)
+			_settler_labels[settler_id] = line
+			var buttons: HBoxContainer = HBoxContainer.new()
+			for site_id: String in workplaces:
+				if sim.workforce.get_job(settler_id) == site_id:
+					continue
+				var work: Button = _button("Work at %s" % sim.construction.get_def(site_id).display_name, func() -> void: assign_settler(settler_id, site_id))
+				work.disabled = sim.workforce.free_slots(site_id) <= 0
+				buttons.add_child(work)
+			if not sim.workforce.get_job(settler_id).is_empty():
+				buttons.add_child(_button("Take off work", func() -> void: unassign_settler(settler_id)))
+			_settlers_box.add_child(buttons)
+	for settler_id: String in _settler_labels:
+		_settler_labels[settler_id].text = settler_line(settler_id, scheduler)
 
 
 func _take_needed() -> void:

@@ -61,6 +61,12 @@ func get_members() -> Array[String]:
 	return _members.duplicate()
 
 
+## "Settler 1", "Settler 2"... in join order (QOL-E: every worker has a name in the overview).
+func settler_name(survivor_id: String) -> String:
+	var index: int = _members.find(survivor_id)
+	return "Settler %d" % (index + 1) if index >= 0 else "Survivor"
+
+
 func get_population() -> int:
 	return _members.size()
 

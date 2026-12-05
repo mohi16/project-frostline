@@ -442,3 +442,9 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **Tests:** `test_hud_layout.gd` (4: no clipping or overlap at 1280x800, 1422x800, 1280x1024 with everything showing; compact HUD; H; near-only labels); two HUD tests updated. Targeted tests pass; at the user's instruction the full suite runs once after all QOL subphases. **Approved** by the user; merged together with the remaining QOL subphases.
 
+## 2026-12-06 — QOL-E: settlers and buildings you can read
+
+**Built:** settlers overview in the Tab panel (job, workplace, activity, load or idle reason) with assignment buttons; `Workforce.assign` / `unassign` (load to storage first, refused if it does not fit; settlers taken off work stay idle; saved). Status wording follows the plan (bringing wood to storage, delivering, waiting for storage space, returning to / sheltering from the surge). Idle settlers stand by the shelter with a reason label instead of wandering. Workers hold their tool and swing it while working, bob while walking. Distinct placeholder silhouettes for lumber camp, fishing station, storage expansion and depot, shelter, geothermal (`building_identity.gd`).
+
+**Tests:** `test_settlers_and_buildings.gd` (6); worker test updated for the new wording. Targeted tests pass (6/6, workers 6/6, settler movement 2/2); the full suite runs after QOL-F. Draw calls not re-measured (needs a window): about 25 extra meshes on finished buildings plus worker tools.
+

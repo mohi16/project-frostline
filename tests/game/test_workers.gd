@@ -124,7 +124,7 @@ func test_full_storage_keeps_the_load_and_says_so() -> void:
 	for i: int in PHYSICS_HZ * 2:
 		fill.call()
 		await wait_physics_frames(1)
-	assert_eq(worker.status_text(), "Storage full")
+	assert_eq(worker.status_text(), "Waiting for storage space")
 	assert_eq(_delivered, 0, "nothing fits")
 	assert_gt(_sim.ledger.get_inventory_total(Workforce.inventory_for(SETTLER)), 0, "keeps what it carries")
 	_sim.ledger.consume(STORAGE, "wood", 20000)

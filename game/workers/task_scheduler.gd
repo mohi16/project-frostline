@@ -23,6 +23,7 @@ func _ready() -> void:
 	add_to_group(GROUP)
 	var workforce: Workforce = Sim.simulation.workforce
 	workforce.assigned.connect(func(settler_id: String, _site_id: String) -> void: _spawn(settler_id))
+	workforce.unassigned.connect(func(settler_id: String, _site_id: String) -> void: _remove(settler_id))
 	for settler_id: String in workforce.get_workers():
 		_spawn(settler_id)
 
@@ -42,6 +43,16 @@ func step(delta: float) -> void:
 
 func get_worker(settler_id: String) -> Worker:
 	return _workers.get(settler_id)
+
+
+## QOL-E: a settler taken off work leaves; their figure returns to the shelter (SettlerFigures).
+func _remove(settler_id: String) -> void:
+	var worker: Worker = _workers.get(settler_id)
+	if worker == null:
+		return
+	release_tree(worker)
+	_workers.erase(settler_id)
+	worker.queue_free()
 
 
 ## Nearest free standing node of the resource within the worker's workplace radius; claims it.

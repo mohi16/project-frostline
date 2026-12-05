@@ -44,6 +44,10 @@ Ledger and construction signals only mark the HUD dirty; it rebuilds once per fr
 
 Permanent HUD: top bar (storage, heat used/capacity, settlers, backpack), weather, objective, alerts only while they apply, warmth/health bottom left, one bottom-centre column (toast, warning, inspect, plot details, prompt). Details go in the H panel (`ViewOptions.heat_overlay`, game/ui/view_options.gd), which also shows the fires' circles and `presentation/vfx/heat_overlay.gd`. Everything is anchored/contained and wraps; `tests/game/test_hud_layout.gd` checks the logical sizes 1280x800, 1422x800, 1280x1024 for clipping and overlap. World text only near the player (`NearLabel.player_within`): plot names 14 m, rows 5 m or focus, frozen 20 m, survivors and caches 8 m, workers 10 m.
 
+## Settlers and buildings (QOL-E)
+
+`Workforce.assign(settler, site)` / `unassign(settler)` (reasons as constants; unassign moves the load to storage and keeps the settler idle until assigned; saved as `kept_idle`). The Tab panel's settlers list uses them (`GameMenus.settler_line`). `Population.settler_name` names settlers by join order. Idle settler figures stand by the shelter with a reason label. `presentation/vfx/building_identity.gd` adds placeholder silhouettes to each building's final stage.
+
 ## Readability (Phase 8D)
 
 Icons live in `assets/icons/` (original SVG) and are read through `Icons` (`game/core/icons.gd`): `texture()` for 3D sprites, `bbcode()` for rich-text HUD lines. Plot rows are built by `ConstructionSite` (`Needs/Need_<resource>`, `Needs/Need_heat`, `Needs/Hint`). Objectives come from `Tutorial.STEPS` (sim, derived from state) and their text from `hud.gd`.
