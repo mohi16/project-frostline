@@ -1,5 +1,6 @@
 extends GutTest
-## Gathering and deposit through the real scene: proximity, cycles, limits, storage.
+## Gathering and deposit through the real scene: chopping and mining with the tool, collecting
+## logs and fragments by walking over them, automatic forage, limits, storage.
 
 const MAIN_SCENE: PackedScene = preload("res://game/world/main.tscn")
 const PLAYER: String = Simulation.PLAYER_INVENTORY
@@ -11,6 +12,8 @@ const IDLE_SPOT: Vector3 = Vector3(0, 0, -30)
 var _main: Node3D
 var _player: CharacterBody3D
 var _ledger: ResourceLedger
+## The storm-felled logs every new game starts with; tests about felling look only at newer drops.
+var _start_drops: Array[String] = []
 
 
 func before_each() -> void:
@@ -19,44 +22,144 @@ func before_each() -> void:
 	add_child_autofree(_main)
 	_player = _main.get_node("Player")
 	_ledger = Sim.simulation.ledger
+	_start_drops = Sim.simulation.harvesting.get_drops()
 	await wait_physics_frames(2)
 
 
-func test_player_gathers_from_tree_in_reach() -> void:
+func after_each() -> void:
+	Input.action_release(&"tool_action")
+
+
+func test_holding_the_tool_fells_a_tree_and_walking_over_logs_collects_them() -> void:
 	var tree: GatherNode = _node_of("wood")
+	var axe: ToolDef = HarvestComponent.tool_for("axe")
 	_place_beside(tree)
-	await wait_physics_frames(_frames(tree.def.cycle_seconds) + 5)
-	assert_eq(_ledger.get_amount(PLAYER, "wood"), tree.def.yield_per_cycle_milli)
-	# Regrowth keeps ticking in real time, so allow a few milli-units back.
-	assert_between(tree.get_remaining(), tree.def.capacity_milli - tree.def.yield_per_cycle_milli, tree.def.capacity_milli - tree.def.yield_per_cycle_milli + 100)
+	Input.action_press(&"tool_action")
+	var swings: int = ceili(tree.def.durability / axe.damage)
+	await wait_physics_frames(_frames(axe.swing_seconds * (swings - 1)) + 5)
+	Input.action_release(&"tool_action")
+	assert_false(tree.is_standing(), "felled after durability / damage held swings")
+	assert_eq(_ledger.get_amount(PLAYER, "wood"), 0, "chopping alone puts nothing in the backpack")
+	var drops: Array[String] = _new_drops()
+	assert_eq(drops.size(), tree.def.drop_count, "the trunk breaks into logs")
+	for drop_id: String in drops:
+		var at: Vector2 = Sim.simulation.harvesting.get_drop_position(drop_id)
+		_teleport(Vector3(at.x, 0.0, at.y))
+		await wait_physics_frames(_frames(Sim.balance.drop_seconds_per_unit * 3 + 0.1))
+	assert_eq(_ledger.get_amount(PLAYER, "wood"), tree.def.capacity_milli, "walking over the logs picks them all up")
+	assert_true(_new_drops().is_empty())
 
 
-func test_each_resource_kind_can_be_gathered() -> void:
-	for resource_id: String in ["wood", "stone", "food"]:
+func test_rock_cracks_into_fragments_while_mining() -> void:
+	var rock: GatherNode = _node_of("stone")
+	var pickaxe: ToolDef = HarvestComponent.tool_for("pickaxe")
+	_place_beside(rock)
+	Input.action_press(&"tool_action")
+	var per_fragment: int = ceili(rock.def.durability / rock.def.drop_count / pickaxe.damage)
+	await wait_physics_frames(_frames(pickaxe.swing_seconds * (per_fragment - 1)) + 5)
+	Input.action_release(&"tool_action")
+	assert_true(rock.is_standing(), "the rock still stands")
+	# The fragment may land within pickup range and be collected at once: check production.
+	@warning_ignore("integer_division") # milli-units divide exactly
+	assert_eq(_ledger.total_produced.get("stone", 0), rock.def.capacity_milli / rock.def.drop_count, "but one fragment has cracked off")
+	assert_eq(_ledger.get_amount(PLAYER, "stone") + _drop_total("stone"), _ledger.total_produced.get("stone", 0), "on the ground or in the pack")
+
+
+func test_forage_stays_automatic() -> void:
+	var bush: GatherNode = _node_of("food")
+	_place_beside(bush)
+	await wait_physics_frames(_frames(bush.def.cycle_seconds) + 5)
+	assert_eq(_ledger.get_amount(PLAYER, "food"), bush.def.yield_per_cycle_milli, "no input needed")
+
+
+func test_trees_and_rocks_need_the_tool() -> void:
+	for resource_id: String in ["wood", "stone"]:
 		var node: GatherNode = _node_of(resource_id)
 		_place_beside(node)
-		await wait_physics_frames(_frames(node.def.cycle_seconds) + 5)
-		assert_gt(_ledger.get_amount(PLAYER, resource_id), 0, resource_id)
+		await wait_physics_frames(_frames(node.def.cycle_seconds * 2.0))
+		assert_eq(_ledger.get_amount(PLAYER, resource_id), 0, resource_id)
+		assert_eq(Sim.simulation.resource_nodes.get_damage_ratio(node.node_id), 0.0, resource_id)
 
 
-func test_leaving_reach_interrupts_cycle() -> void:
+func test_mashing_never_swings_faster_than_the_tool() -> void:
 	var tree: GatherNode = _node_of("wood")
+	var axe: ToolDef = HarvestComponent.tool_for("axe")
+	var harvest: HarvestComponent = _player.get_node("HarvestComponent")
 	_place_beside(tree)
-	await wait_physics_frames(_frames(tree.def.cycle_seconds * 0.75))
-	_teleport(IDLE_SPOT)
-	await wait_physics_frames(5)
-	_place_beside(tree)
-	await wait_physics_frames(_frames(tree.def.cycle_seconds * 0.75))
-	assert_eq(_ledger.get_amount(PLAYER, "wood"), 0, "progress must restart after walking away")
+	var start: int = Engine.get_physics_frames()
+	for i: int in roundi(axe.swing_seconds * 3.5 * PHYSICS_HZ * 0.5):
+		Input.action_press(&"tool_action")
+		await wait_physics_frames(1)
+		Input.action_release(&"tool_action")
+		await wait_physics_frames(1)
+	# One awaited frame can span two engine frames: count the engine's.
+	var elapsed: float = (Engine.get_physics_frames() - start) / float(PHYSICS_HZ)
+	assert_lte(harvest.swings, floori(elapsed / axe.swing_seconds) + 1, "one swing per swing time, however fast the presses")
+	var expected_max: float = harvest.swings * axe.damage * axe.timing_damage_multiplier
+	assert_lte(Sim.simulation.resource_nodes.get_damage_ratio(tree.node_id) * tree.def.durability, expected_max)
 
 
-func test_full_backpack_stops_gathering() -> void:
-	_ledger.produce(PLAYER, "stone", Sim.balance.backpack_capacity_milli)
+func test_letting_go_mid_swing_awards_nothing_extra() -> void:
 	var tree: GatherNode = _node_of("wood")
+	var axe: ToolDef = HarvestComponent.tool_for("axe")
 	_place_beside(tree)
-	await wait_physics_frames(_frames(tree.def.cycle_seconds * 2.0))
-	assert_eq(_ledger.get_amount(PLAYER, "wood"), 0)
-	assert_eq(tree.get_remaining(), tree.def.capacity_milli)
+	# Felling swings minus one, then release halfway through the last swing's wind-up.
+	Input.action_press(&"tool_action")
+	var swings: int = ceili(tree.def.durability / axe.damage)
+	await wait_physics_frames(_frames(axe.swing_seconds * (swings - 2) + axe.swing_seconds * 0.5))
+	Input.action_release(&"tool_action")
+	await wait_physics_frames(_frames(axe.swing_seconds * 2.0))
+	assert_true(tree.is_standing())
+	assert_true(_new_drops().is_empty(), "nothing drops until the strike that fells it")
+	assert_eq(_ledger.total_produced.get("wood", 0), _start_logs_total())
+
+
+func test_well_timed_taps_fell_faster_than_holding() -> void:
+	var tree: GatherNode = _node_of("wood")
+	var axe: ToolDef = HarvestComponent.tool_for("axe")
+	var harvest: HarvestComponent = _player.get_node("HarvestComponent")
+	harvest.process_mode = Node.PROCESS_MODE_DISABLED
+	_place_beside(tree)
+	await wait_physics_frames(1)
+	var dt: float = 1.0 / PHYSICS_HZ
+	# Tap once at the start, then once each time the ring enters the last half of the window.
+	harvest.step(dt, false, true)
+	var tap_at: float = axe.swing_seconds - axe.timing_window_seconds * 0.5
+	var since: float = 0.0
+	var tapped: bool = false
+	while tree.is_standing() and harvest.swings < 20:
+		since += dt
+		var tap: bool = not tapped and since >= tap_at
+		tapped = tapped or tap
+		var before: int = harvest.swings
+		harvest.step(dt, false, tap)
+		if harvest.swings > before:
+			since = 0.0
+			tapped = false
+		await wait_physics_frames(1)
+	assert_false(tree.is_standing())
+	assert_eq(harvest.swings, ceili(tree.def.durability / (axe.damage * axe.timing_damage_multiplier)),
+		"every tap after the first lands in the window")
+	assert_lt(harvest.swings, ceili(tree.def.durability / axe.damage), "fewer swings than holding")
+
+
+func test_full_backpack_leaves_logs_on_the_ground() -> void:
+	_ledger.produce(PLAYER, "stone", Sim.balance.backpack_capacity_milli - 2000)
+	var tree: GatherNode = _node_of("wood")
+	var axe: ToolDef = HarvestComponent.tool_for("axe")
+	_place_beside(tree)
+	Input.action_press(&"tool_action")
+	await wait_physics_frames(_frames(axe.swing_seconds * (ceili(tree.def.durability / axe.damage) - 1)) + 5)
+	Input.action_release(&"tool_action")
+	for drop_id: String in _new_drops():
+		var at: Vector2 = Sim.simulation.harvesting.get_drop_position(drop_id)
+		_teleport(Vector3(at.x, 0.0, at.y))
+		await wait_physics_frames(_frames(Sim.balance.drop_seconds_per_unit * 3 + 0.1))
+	assert_eq(_ledger.get_amount(PLAYER, "wood"), 2000, "only what fits")
+	var on_ground: int = 0
+	for drop_id: String in _new_drops():
+		on_ground += Sim.simulation.harvesting.get_drop_amount(drop_id)
+	assert_eq(on_ground, tree.def.capacity_milli - 2000, "the rest waits on the ground")
 
 
 func test_deposit_moves_unneeded_resources_into_storage() -> void:
@@ -158,8 +261,42 @@ func test_buried_cache_does_not_block_gathering_next_to_it() -> void:
 	assert_false(Sim.simulation.discoveries.is_revealed(cache.cache_id))
 	# Stand within reach of both the buried cache and the tree.
 	_teleport((cache.global_position + tree.global_position) * 0.5)
-	await wait_physics_frames(_frames(tree.def.cycle_seconds) + 5)
+	Input.action_press(&"tool_action")
+	var axe: ToolDef = HarvestComponent.tool_for("axe")
+	await wait_physics_frames(_frames(axe.swing_seconds * (ceili(tree.def.durability / axe.damage) - 1)) + 5)
+	Input.action_release(&"tool_action")
+	await wait_physics_frames(_frames(1.0))
 	var interaction: InteractionComponent = _player.get_node("InteractionComponent")
 	assert_ne(interaction.action, InteractionComponent.Action.PICKUP, "an unrevealed cache is not a pickup target")
-	assert_gt(_ledger.get_amount(PLAYER, "wood"), 0, "gathering goes on next to the buried cache")
+	assert_false(tree.is_standing(), "chopping goes on next to the buried cache")
 
+
+func test_new_game_starts_with_storm_felled_logs_by_camp() -> void:
+	assert_eq(_start_drops.size(), 2)
+	for drop_id: String in _start_drops:
+		assert_eq(Sim.simulation.harvesting.get_drop_resource(drop_id), "wood")
+		assert_lt(Sim.simulation.harvesting.get_drop_position(drop_id).length(), 6.0, "a few steps from the spawn")
+
+
+## Drops made during the test (not the starting logs).
+func _new_drops() -> Array[String]:
+	var drops: Array[String] = []
+	for drop_id: String in Sim.simulation.harvesting.get_drops():
+		if not _start_drops.has(drop_id):
+			drops.append(drop_id)
+	return drops
+
+
+func _start_logs_total() -> int:
+	var total: int = 0
+	for drop_id: String in _start_drops:
+		total += Sim.simulation.harvesting.get_drop_amount(drop_id)
+	return total
+
+
+func _drop_total(resource_id: String) -> int:
+	var total: int = 0
+	for drop_id: String in _new_drops():
+		if Sim.simulation.harvesting.get_drop_resource(drop_id) == resource_id:
+			total += Sim.simulation.harvesting.get_drop_amount(drop_id)
+	return total

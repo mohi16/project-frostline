@@ -12,7 +12,9 @@ enum Policy {
 	## Builds every plot in order, keeps the fire fuelled, and during the Cold Surge warning builds the
 	## reserve campfires and stocks the surge fuel reserve first.
 	PREPARES,
-	## The same player who never reacts to the warning: keeps building and expanding as usual.
+	## The same player who never reacts to the warning: keeps building and expanding as usual, but
+	## skips the reserve campfires (the surge preparation the warning recommends) until the surge
+	## has passed, and keeps only the ordinary fuel reserve.
 	IGNORES_WARNING,
 }
 
@@ -21,6 +23,11 @@ enum Policy {
 const MAIN_SCENE_PATH: String = "res://game/world/main.tscn"
 const PHYSICS_HZ: int = 60
 const REACH_MARGIN: float = 0.5
+## Distance past the wanted tree or rock, away from the one the tool targets instead, to walk to.
+const CLOSE_REACH: float = 1.0
+## Leftover logs or fragments are fetched only if at most this much farther than the nearest standing
+## node (about what felling a tree costs in walking time).
+const DROP_DETOUR: float = 10.0
 const COLD_THRESHOLD: float = 35.0
 const WARM_ENOUGH: float = 95.0
 const SAMPLE_SECONDS: float = 10.0
@@ -29,7 +36,7 @@ const RESOURCES: Array[String] = ["wood", "stone", "food"]
 const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south"]
 ## Sound-making presentation nodes. Removed: the runner needs rules, not sound, and a cue still
 ## playing when the run quits is reported as a leaked playback.
-const SOUND_NODES: Array[String] = ["Feedback", "WeatherAudio"]
+const SOUND_NODES: Array[String] = ["Feedback", "HarvestFeedback", "WeatherAudio"]
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
 
@@ -45,11 +52,17 @@ var _main: Node3D
 var _player: CharacterBody3D
 var _sensor: ExposureSensor
 var _interaction: InteractionComponent
+var _harvest: HarvestComponent
+## Set by _gather_step for this step: hold the tool (chopping or mining).
+var _tool_held: bool = false
 var _sim: Simulation
 var _balance: Balance
 var _step: int = 0
 var _warming: bool = false
 var _refueling: bool = false
+## Carrying fuel wood home: keeps going until it is unloaded, even if a slot frees up on the way
+## (passing a plot takes materials), instead of turning back for one more log.
+var _hauling_home: bool = false
 var _warming_seconds: float = 0.0
 var _completed: Dictionary = {}
 var _first_resource: float = -1.0
@@ -83,6 +96,7 @@ func setup(parent: Node, policy: Policy) -> void:
 	_player.process_mode = Node.PROCESS_MODE_DISABLED
 	_sensor = _player.get_node("ExposureSensor")
 	_interaction = _player.get_node("InteractionComponent")
+	_harvest = _player.get_node("HarvestComponent")
 	_sim.construction.site_completed.connect(func(site_id: String) -> void: _completed[site_id] = _seconds())
 	_sim.cold_surge.warned.connect(_on_surge_warned)
 	_sim.cold_surge.started.connect(_on_surge_started)
@@ -102,9 +116,12 @@ func run(seconds: float) -> void:
 	var steps_per_tick: int = PHYSICS_HZ / _balance.sim_tick_rate_hz
 	var sample_steps: int = roundi(SAMPLE_SECONDS * PHYSICS_HZ)
 	for i: int in roundi(seconds * PHYSICS_HZ):
+		_tool_held = false
 		_decide(dt)
 		_sensor._physics_process(dt)
 		_interaction._physics_process(dt)
+		# The relaxed player: holds the tool at trees and rocks, never taps for timing bonuses.
+		_harvest.step(dt, _tool_held, false)
 		_step += 1
 		if _first_resource < 0.0 and _sim.ledger.get_inventory_total(PLAYER) > 0:
 			_first_resource = _seconds()
@@ -126,6 +143,7 @@ func teardown() -> void:
 	_player = null
 	_sensor = null
 	_interaction = null
+	_harvest = null
 	_sim = null
 	Sim.reset()
 	Sim.set_process(true)
@@ -139,6 +157,8 @@ func _decide(dt: float) -> void:
 	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt):
 		return
 	var active: Array[String] = _sim.construction.get_active_sites()
+	if _policy == Policy.IGNORES_WARNING and not _surge.has("ended_s"):
+		active.assign(active.filter(func(site_id: String) -> bool: return not RESERVE_FIRES.has(site_id)))
 	if not active.is_empty():
 		_build_step(active[0], dt)
 	elif _sim.ledger.get_free_capacity(PLAYER, "wood") > 0 and _sim.ledger.get_free_capacity(STORAGE, "wood") > 0:
@@ -199,10 +219,28 @@ func _fuel_step(dt: float) -> bool:
 
 func _haul_wood(target_milli: int, dt: float) -> void:
 	var missing: int = target_milli - _sim.ledger.get_amount(STORAGE, "wood")
-	if _sim.ledger.get_amount(PLAYER, "wood") >= missing or _sim.ledger.get_free_capacity(PLAYER, "wood") == 0:
+	var carried: int = _sim.ledger.get_amount(PLAYER, "wood")
+	var full: bool = _sim.ledger.get_free_capacity(PLAYER, "wood") == 0
+	var site_id: String = _site_needing_carried()
+	if full and carried == 0 and not site_id.is_empty():
+		# A pack full of materials storage keeps for construction: deliver them to make room.
+		_go_to(_site(site_id).global_position, _balance.site_range - REACH_MARGIN, dt)
+	elif carried >= missing or full or _interaction.action == InteractionComponent.Action.STORAGE or (_hauling_home and carried > 0):
+		# Stays while storage is still unloading, not just for the first unit.
+		_hauling_home = carried > 0
 		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
 	else:
+		_hauling_home = false
 		_gather_step("wood", dt)
+
+
+## An active site that needs something the player carries, or "".
+func _site_needing_carried() -> String:
+	for site_id: String in _sim.construction.get_active_sites():
+		for resource_id: String in _sim.ledger.get_resources(PLAYER):
+			if _sim.construction.get_remaining(site_id, resource_id) > 0 and _sim.ledger.get_amount(PLAYER, resource_id) > 0:
+				return site_id
+	return ""
 
 
 func _build_step(site_id: String, dt: float) -> void:
@@ -217,19 +255,42 @@ func _build_step(site_id: String, dt: float) -> void:
 		carries_needed = carries_needed or (remaining > 0 and carried > 0)
 		if lacking.is_empty() and remaining - carried > 0:
 			lacking = resource_id
-	if not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) > 0:
-		_gather_step(lacking, dt)
-	elif carries_needed:
+	var at_site: bool = _distance(_site(site_id).global_position) <= _balance.site_range
+	var can_gather: bool = not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) > 0
+	if carries_needed and (at_site or not can_gather):
+		# Once there, stay until everything carried that the site needs is delivered.
 		_go_to(_site(site_id).global_position, _balance.site_range - REACH_MARGIN, dt)
+	elif can_gather and _interaction.action != InteractionComponent.Action.STORAGE:
+		_gather_step(lacking, dt)
 	else:
 		# Backpack full of something else: unload it first.
 		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
 
 
+## Picks up logs or fragments of the resource first, else walks to the nearest node and, at a tree
+## or rock, holds the tool.
 func _gather_step(resource_id: String, dt: float) -> void:
+	var drop: String = _nearest_drop(resource_id)
 	var best: GatherNode = _nearest_gatherable(resource_id)
+	if not drop.is_empty() and (best == null or _distance(_drop_point(drop)) <= _distance(best.global_position) + DROP_DETOUR):
+		_go_to(_drop_point(drop), _balance.drop_pickup_range - REACH_MARGIN, dt)
+		return
 	if best != null:
-		_go_to(best.global_position, _balance.gather_range - REACH_MARGIN, dt)
+		_approach(best, dt)
+		_tool_held = best.needs_tool() and _harvest.target == best
+
+
+## Walks into reach of a node; for tree/rock nodes keeps closing in until it is the tool's target
+## (the tool strikes the nearest node, and chopping a neighbouring tree would collect its logs).
+func _approach(node: GatherNode, dt: float) -> void:
+	var other: GatherNode = _harvest.target
+	if node.needs_tool() and other != null and other != node:
+		# Another tree or rock is the target: step round to the side of the wanted one facing away from it.
+		var away: Vector3 = node.global_position - other.global_position
+		away.y = 0.0
+		_go_to(node.global_position + away.normalized() * CLOSE_REACH, 0.05, dt)
+	else:
+		_go_to(node.global_position, _balance.gather_range - REACH_MARGIN, dt)
 
 
 func _go_to_heat(dt: float) -> void:
@@ -409,9 +470,24 @@ func measure_round_trips(resource_id: String, trips: int) -> Dictionary:
 	return {"units_per_minute": snappedf(delivered / float(ResourceLedger.MILLI_PER_UNIT) / minutes, 0.1), "trip_seconds": trip_seconds}
 
 
-# Probe-only gathering: walk to the nearest node, then one gather per cycle_seconds, the same timing
-# and yield as InteractionComponent, without its delivery/storage priorities interfering.
+# Probe-only gathering with the same timings as the game, without InteractionComponent's
+# delivery/storage priorities interfering: pick up drops of the resource (one unit per
+# drop_seconds_per_unit), else chop or mine through HarvestComponent (held, no timing taps), or
+# forage one cycle per cycle_seconds.
 func _probe_gather(resource_id: String, dt: float) -> void:
+	var drop: String = _nearest_drop(resource_id)
+	if not drop.is_empty():
+		var at: Vector3 = _drop_point(drop)
+		if _distance(at) > _balance.drop_pickup_range:
+			_probe_progress = 0.0
+			_go_to(at, _balance.drop_pickup_range - REACH_MARGIN, dt)
+			return
+		_probe_progress += dt
+		if _probe_progress >= _balance.drop_seconds_per_unit:
+			_probe_progress = 0.0
+			var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, _sim.ledger.get_free_capacity(PLAYER, resource_id))
+			_sim.harvesting.collect(drop, PLAYER, amount)
+		return
 	var best: GatherNode = _nearest_gatherable(resource_id)
 	if best == null:
 		return
@@ -419,17 +495,37 @@ func _probe_gather(resource_id: String, dt: float) -> void:
 		_probe_progress = 0.0
 		_go_to(best.global_position, _balance.gather_range - REACH_MARGIN, dt)
 		return
+	if best.needs_tool():
+		_approach(best, dt)
+		_harvest.step(dt, _harvest.target == best, false)
+		return
 	_probe_progress += dt
 	if _probe_progress >= best.def.cycle_seconds:
 		_probe_progress = 0.0
 		_sim.resource_nodes.gather(best.node_id, _sim.ledger, PLAYER)
 
 
+func _nearest_drop(resource_id: String) -> String:
+	var best: String = ""
+	for drop_id: String in _sim.harvesting.get_drops():
+		if _sim.harvesting.get_drop_resource(drop_id) == resource_id \
+				and (best.is_empty() or _distance(_drop_point(drop_id)) < _distance(_drop_point(best))):
+			best = drop_id
+	return best
+
+
+func _drop_point(drop_id: String) -> Vector3:
+	var at: Vector2 = _sim.harvesting.get_drop_position(drop_id)
+	return Vector3(at.x, 0.0, at.y)
+
+
 func _nearest_gatherable(resource_id: String) -> GatherNode:
 	var best: GatherNode = null
 	for node: Node in _main.get_tree().get_nodes_in_group(GatherNode.GROUP):
 		var candidate: GatherNode = node
-		if candidate.def.resource_id == resource_id and candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT 				and (best == null or _distance(candidate.global_position) < _distance(best.global_position)):
+		var usable: bool = candidate.is_standing() if candidate.needs_tool() else candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT
+		if candidate.def.resource_id == resource_id and usable \
+				and (best == null or _distance(candidate.global_position) < _distance(best.global_position)):
 			best = candidate
 	return best
 

@@ -1,6 +1,6 @@
 extends RefCounted
 ## Test-only driver: steers the player through the real movement actions (same path as a
-## keyboard or stick) and gets around obstacles with a short sidestep when stuck.
+## keyboard or stick), and holds the tool input to chop and mine and gets around obstacles with a short sidestep when stuck.
 
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_forward", &"move_back"]
 const STUCK_SECONDS: float = 1.0
@@ -49,6 +49,16 @@ func go_to(point: Vector3, stop_distance: float, delta: float) -> bool:
 func release() -> void:
 	for action: StringName in ACTIONS:
 		Input.action_release(action)
+
+
+## Holds or releases the tool input (a relaxed player: holding, never timing taps).
+func hold_tool(held: bool) -> void:
+	if held:
+		# Pressing again would count as a fresh press (a timing tap); a relaxed player just holds.
+		if not Input.is_action_pressed(&"tool_action"):
+			Input.action_press(&"tool_action")
+	else:
+		Input.action_release(&"tool_action")
 
 
 func _press(direction: Vector3) -> void:

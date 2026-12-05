@@ -89,6 +89,7 @@ func test_interrupted_delivery_keeps_partial_progress() -> void:
 
 
 func test_hold_cancel_refunds_once() -> void:
+	var before: int = _ledger.get_resource_total("wood")
 	_ledger.produce(PLAYER, "wood", 4000)
 	_construction.deliver(CAMPFIRE, PLAYER, "wood", 4000)
 	_place_at(_site(CAMPFIRE))
@@ -99,7 +100,7 @@ func test_hold_cancel_refunds_once() -> void:
 	assert_eq(_construction.get_delivered(CAMPFIRE, "wood"), 0)
 	assert_eq(_ledger.get_amount(STORAGE, "wood"), 4000, "refund goes to storage first")
 	await wait_physics_frames(_frames(InteractionComponent.CANCEL_HOLD_SECONDS * 2))
-	assert_eq(_ledger.get_resource_total("wood"), 4000, "holding longer does not refund again")
+	assert_eq(_ledger.get_resource_total("wood"), before + 4000, "holding longer does not refund again")
 
 
 func test_cancel_blocked_when_refund_has_no_room() -> void:
@@ -119,8 +120,8 @@ func test_delivery_beats_storage_and_gathering_when_reaches_overlap() -> void:
 	var site: ConstructionSite = _site(CAMPFIRE)
 	var depot: Node3D = _main.get_node("StorageDepot")
 	depot.global_position = site.global_position + Vector3(2.0, 0, 0)
-	var tree: GatherNode = _nearest_node("wood")
-	tree.global_position = site.global_position + Vector3(-1.5, 0, 0)
+	var bush: GatherNode = _nearest_node("food")
+	bush.global_position = site.global_position + Vector3(-1.5, 0, 0)
 	_ledger.produce(PLAYER, "wood", 2000)
 	_ledger.produce(PLAYER, "stone", 2000)
 	_teleport(site.global_position + Vector3(0.5, 0, 0))
@@ -132,7 +133,7 @@ func test_delivery_beats_storage_and_gathering_when_reaches_overlap() -> void:
 	assert_eq(_construction.get_delivered(CAMPFIRE, "wood"), 2000)
 	assert_eq(_ledger.get_amount(STORAGE, "stone"), 2000, "then storage takes the unneeded stone")
 	await wait_physics_frames(5)
-	assert_eq(interaction.action, InteractionComponent.Action.GATHER, "then gathering resumes")
+	assert_eq(interaction.action, InteractionComponent.Action.GATHER, "then foraging resumes")
 
 
 func test_cancel_beats_delivery() -> void:

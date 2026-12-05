@@ -11,6 +11,11 @@ const PHYSICS_HZ: float = 60.0
 const STEP: float = 1.0 / PHYSICS_HZ
 ## Stop this far inside a reach so standing still is never on the edge.
 const REACH_MARGIN: float = 0.5
+## Distance past the wanted tree or rock, away from the one the tool targets instead, to walk to
+## (the collider may stop the bot short of it).
+const CLOSE_REACH: float = 1.0
+## Leftover logs or fragments are fetched only if at most this much farther than the nearest node.
+const DROP_DETOUR: float = 10.0
 ## Generous upper bound: failing it means a softlock, not slow play.
 const PLAYTHROUGH_LIMIT_SECONDS: float = 1200.0
 const ROUND_TRIPS: int = 3
@@ -28,6 +33,10 @@ var _start_frame: int = 0
 var _warming: bool = false
 var _warming_seconds: float = 0.0
 var _refueling: bool = false
+## Set by _gather_step for this frame: hold the tool (chopping or mining).
+var _want_tool: bool = false
+## Carrying fuel wood home: keeps going until unloaded, even if passing a plot frees a slot.
+var _hauling_home: bool = false
 
 
 func before_each() -> void:
@@ -44,6 +53,7 @@ func before_each() -> void:
 
 func after_each() -> void:
 	_pilot.call(&"release")
+	_pilot.call(&"hold_tool", false)
 
 
 func test_new_game_to_finished_campsite() -> void:
@@ -156,9 +166,19 @@ func _fuel_step() -> bool:
 		_refueling = false
 	if not _refueling:
 		return false
-	if _sim.ledger.get_amount(PLAYER, "wood") >= reserve - _sim.ledger.get_amount(STORAGE, "wood") or _sim.ledger.get_free_capacity(PLAYER, "wood") == 0:
+	var carried: int = _sim.ledger.get_amount(PLAYER, "wood")
+	var full: bool = _sim.ledger.get_free_capacity(PLAYER, "wood") == 0
+	var active: Array[String] = _sim.construction.get_active_sites()
+	if full and carried == 0 and not active.is_empty():
+		# A pack full of materials storage keeps for construction: deliver them to make room.
+		_build_step(active[0])
+	elif carried >= reserve - _sim.ledger.get_amount(STORAGE, "wood") or full \
+			or (_player.get_node("InteractionComponent") as InteractionComponent).action == InteractionComponent.Action.STORAGE \
+			or (_hauling_home and carried > 0):
+		_hauling_home = carried > 0
 		_pilot.call(&"go_to", _depot().global_position, Sim.balance.deposit_range - REACH_MARGIN, STEP)
 	else:
+		_hauling_home = false
 		_gather_step("wood")
 	return true
 
@@ -184,23 +204,63 @@ func _build_step(site_id: String) -> void:
 			carries_needed = true
 		if lacking.is_empty() and remaining - carried > 0:
 			lacking = resource_id
-	if not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) > 0:
-		_gather_step(lacking)
-	elif carries_needed:
+	var at_site: bool = _distance(_site(site_id)) <= Sim.balance.site_range
+	var can_gather: bool = not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) > 0
+	if carries_needed and (at_site or not can_gather):
+		# Once there, stay until everything carried that the site needs is delivered.
 		_pilot.call(&"go_to", _site(site_id).global_position, Sim.balance.site_range - REACH_MARGIN, STEP)
+	elif can_gather and (_player.get_node("InteractionComponent") as InteractionComponent).action != InteractionComponent.Action.STORAGE:
+		_gather_step(lacking)
+	else:
+		# Backpack full of something this site does not need (cache food, another site's stone):
+		# storage takes what no site needs and makes room.
+		_pilot.call(&"go_to", _depot().global_position, Sim.balance.deposit_range - REACH_MARGIN, STEP)
 
 
+## Picks up logs or fragments of the resource first, else walks to the nearest node and, at a tree
+## or rock, holds the tool (never timing taps: the relaxed player).
 func _gather_step(resource_id: String) -> void:
+	var harvesting: Harvesting = _sim.harvesting
+	var drop: String = _nearest_drop(resource_id)
 	var node: GatherNode = _nearest_node(resource_id)
+	if not drop.is_empty():
+		var at: Vector2 = harvesting.get_drop_position(drop)
+		var drop_distance: float = Vector2(at.x - _player.global_position.x, at.y - _player.global_position.z).length()
+		if node == null or drop_distance <= _distance(node) + DROP_DETOUR:
+			_pilot.call(&"go_to", Vector3(at.x, 0.0, at.y), Sim.balance.drop_pickup_range - REACH_MARGIN, STEP)
+			return
 	if node != null:
-		_pilot.call(&"go_to", node.global_position, Sim.balance.gather_range - REACH_MARGIN, STEP)
+		# The tool strikes the nearest tree or rock: close in until that is the one wanted, or the
+		# bot chops a neighbour and walks over its logs.
+		var target: GatherNode = (_player.get_node("HarvestComponent") as HarvestComponent).target
+		if node.needs_tool() and target != null and target != node:
+			var away: Vector3 = node.global_position - target.global_position
+			away.y = 0.0
+			_pilot.call(&"go_to", node.global_position + away.normalized() * CLOSE_REACH, 0.3, STEP)
+		else:
+			_pilot.call(&"go_to", node.global_position, Sim.balance.gather_range - REACH_MARGIN, STEP)
+		_want_tool = node.needs_tool() and target == node
+
+
+func _nearest_drop(resource_id: String) -> String:
+	var harvesting: Harvesting = _sim.harvesting
+	var best: String = ""
+	var best_distance: float = INF
+	for drop_id: String in harvesting.get_drops():
+		var at: Vector2 = harvesting.get_drop_position(drop_id)
+		var distance: float = Vector2(at.x - _player.global_position.x, at.y - _player.global_position.z).length()
+		if harvesting.get_drop_resource(drop_id) == resource_id and distance < best_distance:
+			best = drop_id
+			best_distance = distance
+	return best
 
 
 func _nearest_node(resource_id: String) -> GatherNode:
 	var best: GatherNode = null
 	for node: Node in get_tree().get_nodes_in_group(GatherNode.GROUP):
 		var candidate: GatherNode = node
-		if candidate.def.resource_id == resource_id and candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT \
+		var usable: bool = candidate.is_standing() if candidate.needs_tool() else candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT
+		if candidate.def.resource_id == resource_id and usable \
 				and (best == null or _distance(candidate) < _distance(best)):
 			best = candidate
 	return best
@@ -225,6 +285,8 @@ func _finish_campsite_by_command(include_reserves: bool = true) -> void:
 
 # The engine's own frame counter: one awaited wait can span more than one physics frame.
 func _tick() -> void:
+	_pilot.call(&"hold_tool", _want_tool)
+	_want_tool = false
 	await wait_physics_frames(1)
 	_clock = (Engine.get_physics_frames() - _start_frame) / PHYSICS_HZ
 
