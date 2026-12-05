@@ -457,3 +457,4 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Tests:** `test_objectives_and_tips.gd` (5); `test_hud_layout.gd` also shows the objective lines and a tip, and checks the top and survival columns against each other; `test_intentional_interaction.gd` searched only the HUD's direct children for the prompt (broken since QOL-D moved it into the bottom column; found now). Two `test_construction.gd` tests read plot text from far away (empty since QOL-D's near-only labels); they now stand the player at the plot.
 
 **Full suite** (first since QOL-C, at the user's instruction): 282/284, the 2 above fixed and re-run (12/12). Not checked in a game window.
+**CI** on `qol-f` (`04b1e66`, includes QOL-D and QOL-E): 284/284. QOL-F **approved** by the user; QOL-D, E and F merged into `main`. QOL-G (independent playtest) is next and is the user's.
