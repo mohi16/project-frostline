@@ -18,6 +18,9 @@ const REVEAL_SECONDS: float = 0.4
 ## Cold Surges that must have passed before this one opens (e.g. 1 = after the first surge).
 @export var requires_surges: int = 0
 
+## Gap on the ground between the plot's ring and its label, metres.
+const LABEL_GAP: float = 0.2
+
 var _hint: String = ""
 var _hint_until_msec: int = 0
 var _bump_tween: Tween
@@ -40,6 +43,7 @@ func _ready() -> void:
 	construction.delivered.connect(_on_delivered)
 	for stage: Node in _stages.get_children():
 		(stage as Node3D).visible = false
+	_place_label()
 	_refresh(false)
 	_try_open()
 
@@ -49,6 +53,21 @@ func _process(_delta: float) -> void:
 	_label.visible = state == ConstructionLedger.ACTIVE or is_paused()
 	if _label.visible:
 		_label.text = _label_text() if state == ConstructionLedger.ACTIVE else "%s\nFROZEN - needs heat" % def.display_name.to_upper()
+
+
+# The label hangs from the front edge of the plot's ring as the camera sees it: right under the
+# plot on screen, so it never covers the building and never looks attached to what stands behind.
+func _place_label() -> void:
+	var camera: Camera3D = get_viewport().get_camera_3d()
+	var ring: CylinderMesh = (_plot as MeshInstance3D).mesh as CylinderMesh
+	if camera == null or ring == null:
+		return
+	var toward_viewer: Vector3 = -camera.global_basis.y
+	toward_viewer.y = 0.0
+	if toward_viewer.is_zero_approx():
+		return
+	_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	_label.global_position = global_position + toward_viewer.normalized() * (ring.top_radius * _plot.global_basis.get_scale().x + LABEL_GAP)
 
 
 ## A finished building that needs heat stands on refrozen ground and does not work (spec 2.1).
