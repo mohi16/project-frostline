@@ -35,7 +35,8 @@ func test_hud_fits_and_does_not_overlap_at_every_logical_size() -> void:
 		var bottom: Array[Control] = _visible_leaves(hud.get_node("%BottomCenter"))
 		var details: Array[Control] = _visible_leaves(hud.get_node("%Heat"))
 		assert_false(details.is_empty(), "the H panel is open in this test")
-		for pair: Array in [[top, details], [survival, bottom], [details, bottom], [top, bottom]]:
+		assert_true((hud.get_node("%Tip") as Control).visible, "a tip is showing in this test (QOL-F)")
+		for pair: Array in [[top, details], [survival, bottom], [details, bottom], [top, bottom], [top, survival], [survival, details]]:
 			for a: Control in pair[0]:
 				for b: Control in pair[1]:
 					assert_false(a.get_global_rect().grow(-1.0).intersects(b.get_global_rect().grow(-1.0)),
@@ -99,7 +100,8 @@ func test_world_labels_show_only_near_the_player() -> void:
 
 
 # A game with everything the HUD can show at once: storage, heat, settlers, a full backpack and its
-# warning, an open plot highlighted with its materials and prompt, and the H panel open.
+# warning, an open plot highlighted with its materials and prompt, the objective with its
+# sub-objectives, a tip (fuel), and the H panel open.
 func _load_busy_game(size: Vector2i) -> void:
 	Sim.reset()
 	_viewport = SubViewport.new()

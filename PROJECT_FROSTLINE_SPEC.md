@@ -197,6 +197,10 @@ The player directly controls a character in the world rather than mainly interac
 
 No repetitive button presses: one hold delivers a whole load.
 
+### Guidance
+
+*Added 2026-12-06 (QOL Update 1, after playtest 1: the tester did not know what to do next or that fires burn stored wood).* The objective names the goal and its sub-objectives with real quantities: per material delivered of total, what the backpack carries, what storage can spare above the fuel reserve and what is still to gather, then the next priority ("gather 10 stone - you have enough wood"); a plot that is not open says what opens it. O (gamepad d-pad up) shows a light column on the objective's place for a few seconds (also when a new goal starts); while the place is off screen a small arrow at the screen edge points to it. Mechanics are introduced by short tips when they first matter, one at a time, each closing when the player does what it explains or with X (gamepad X): gathering, storage (opening, putting in, taking out), delivering, fuel (fires burn wood from storage; shows how long the stored wood lasts and waits until the player stores wood), heat coverage, supply caches, rescuing, settlers at work, the Cold Surge. The goals after the first buildings are suggestions; plots open by their own rules and can be built in any order.
+
 Collected resources stack physically on the player's backpack or transport sled.
 
 Gathering and delivery give immediate visual and audio feedback.

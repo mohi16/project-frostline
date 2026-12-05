@@ -13,14 +13,14 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 | FB-05 | Players do not know how to get stored resources back | QOL-C | **fixed** (storage panel: take 1/5/all) |
 | FB-06 | Backpack capacity too small (12) | QOL-C | **changed** to 24 (provisional; shelter 30/10 keeps pacing) |
 | FB-07 | Storage deposit sound repeats endlessly while nothing is transferred | QOL-A | **fixed** |
-| FB-08 | Fuel delivery not explained (fires burn wood from storage) | QOL-F | planned |
+| FB-08 | Fuel delivery not explained (fires burn wood from storage) | QOL-F | **fixed** (fuel tip with live endurance) |
 | FB-09 | Supply cache shows quantities but "isn't really working" / "can't place anything there" | QOL-A | **fixed** (feedback); interaction in QOL-B |
 | FB-10 | Survivors move strangely; unclear what they do | QOL-A (movement), QOL-E (tasks) | **fixed** (QOL-A movement, QOL-E labels and overview) |
 | FB-11 | Accidental deliveries when walking past buildings | QOL-B | **fixed** (QOL-B) |
 | FB-12 | Backpack full of unwanted resources (e.g. only food) is hard to get rid of | QOL-C | **fixed** (deposit, drop, take what plots need) |
 | FB-13 | Buildings hard to identify | QOL-E | **fixed** (distinct silhouettes; inspect from QOL-B) |
 | FB-14 | Players walk around hoping to trigger interactions | QOL-B | **fixed** (QOL-B: highlight + prompt) |
-| FB-15 | No plan "now I need more of this"; no intermediate objectives | QOL-F | planned |
+| FB-15 | No plan "now I need more of this"; no intermediate objectives | QOL-F | **fixed** (sub-objectives with quantities and priority, objective marker, tips) |
 | FB-16 | Worker tasks and responsibilities unclear | QOL-E | **fixed** (settlers overview, assignment, visible work) |
 
 ## Details
@@ -80,4 +80,12 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 **Fix:** the Tab panel lists every settler: name (Settler 1, 2... in join order), job and workplace, current activity (gathering, bringing wood to storage, delivering, fishing, returning to / sheltering from the surge, waiting for storage space, hungry, too cold), load, or why they are idle; buttons put a settler to work at any workplace with a free slot or take them off work (`Workforce.assign` / `unassign`: the load goes to storage first, refused if it does not fit; a settler taken off work is not auto-assigned again; saved). Idle settlers stand by the shelter with a label saying why. Workers hold their profession's tool and swing it while working, and bob while walking. Buildings get distinct placeholder silhouettes on completion: log pile, chopping block and axe (lumber camp), fish drying rack, barrel and ice drill (fishing station), barrels and sacks (storage expansion, storage depot), door and window (shelter), pipes (geothermal).
 
 **Verified:** `tests/game/test_settlers_and_buildings.gd` (6). Manual check of the look still needed (a window).
+
+### FB-08 / FB-15 Fuel not explained; no plan for what comes next (fixed, QOL-F)
+
+**Cause:** the objective was one line ("Goal: build the shelter") with no quantities or order; nothing said that fires burn wood from storage (only an alert once the fires were out); mechanics were explained nowhere in the game.
+
+**Fix:** the objective lists sub-objectives with quantities: per material delivered of total, carried, spare in storage above the fuel reserve, still to gather, and the next priority ("Next: gather 10 stone (you have enough wood)", or "bring it to the plot"); a plot not open yet says what opens it; rescue lists thawing, a free bed and stored food; the surge lists stored wood and enough heat (`game/ui/objectives.gd`). O / d-pad up shows a light column on the objective's place (also for 8 s when a goal starts); off screen, an arrow at the screen edge points to it with the distance (`presentation/vfx/objective_marker.gd`). Eleven short tips (`game/ui/tips.gd`) show once, when they first matter, one at a time (urgent ones first), and close when the player does the thing or presses X: gathering, delivering, opening storage, putting in, taking out, fuel, heat coverage, supply caches, rescuing, settlers at work, the Cold Surge. The fuel tip says fires burn wood from storage, not the backpack, shows the stored wood and how long it lasts, and stays until the player stores wood.
+
+**Verified:** `tests/game/test_objectives_and_tips.gd` (5): quantities and "stone is the remaining priority"; what opens a closed plot; highlight on a new goal and on O, arrow when off screen; tips close when done or dismissed and do not return; the fuel tip shows endurance and closes only after the player stores wood. `test_hud_layout.gd` now also shows the objective lines and a tip at every logical size. Manual check needed (a window); tips are not saved yet (no game save before Phase 10).
 

@@ -96,7 +96,7 @@ func test_a_plot_you_carry_nothing_for_says_what_it_needs() -> void:
 	assert_string_contains(_interaction.prompt, "Campfire needs wood")
 	await wait_process_frames(2)
 	var hud_text: String = ""
-	for child: Node in _main.get_node("HUD").get_children():
+	for child: Node in _main.get_node("HUD").find_children("*", "Label", true, false):
 		if child is Label and (child as Label).text == _interaction.prompt:
 			hud_text = (child as Label).text
 	assert_eq(hud_text, _interaction.prompt, "the HUD shows the prompt")

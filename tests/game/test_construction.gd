@@ -70,8 +70,9 @@ func test_stages_appear_progressively() -> void:
 func test_label_shows_remaining_materials() -> void:
 	_ledger.produce(PLAYER, "wood", 3000)
 	_construction.deliver(CAMPFIRE, PLAYER, "wood", 3000)
-	await wait_process_frames(2)
 	var site: ConstructionSite = _site(CAMPFIRE)
+	_teleport(site.global_position + Vector3(1.0, 0, 0)) # QOL-D: plot text only near the player
+	await wait_process_frames(2)
 	assert_eq((site.get_node("%Label") as Label3D).text, "CAMPFIRE")
 	assert_eq((site.get_node("Needs/Need_wood") as Label3D).text, "5 more (3/8)", "a wood icon row says what is missing")
 
@@ -80,8 +81,9 @@ func test_plot_rows_show_an_icon_per_material_and_the_heat_a_building_uses() -> 
 	_construction.deliver(CAMPFIRE, PLAYER, "wood", 0)
 	_ledger.produce(PLAYER, "wood", 8000)
 	_construction.deliver(CAMPFIRE, PLAYER, "wood", 8000)
-	await wait_process_frames(2)
 	var shelter: ConstructionSite = _site(SHELTER)
+	_teleport(shelter.global_position + Vector3(1.0, 0, 0)) # QOL-D: plot text only near the player
+	await wait_process_frames(2)
 	var icons: Array[String] = []
 	for child: Node in shelter.get_node("Needs").get_children():
 		if child is Sprite3D:

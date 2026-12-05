@@ -50,7 +50,7 @@ Permanent HUD: top bar (storage, heat used/capacity, settlers, backpack), weathe
 
 ## Readability (Phase 8D)
 
-Icons live in `assets/icons/` (original SVG) and are read through `Icons` (`game/core/icons.gd`): `texture()` for 3D sprites, `bbcode()` for rich-text HUD lines. Plot rows are built by `ConstructionSite` (`Needs/Need_<resource>`, `Needs/Need_heat`, `Needs/Hint`). Objectives come from `Tutorial.STEPS` (sim, derived from state) and their text from `hud.gd`.
+Icons live in `assets/icons/` (original SVG) and are read through `Icons` (`game/core/icons.gd`): `texture()` for 3D sprites, `bbcode()` for rich-text HUD lines. Plot rows are built by `ConstructionSite` (`Needs/Need_<resource>`, `Needs/Need_heat`, `Needs/Hint`). Objectives come from `Tutorial.STEPS` (sim, derived from state); `Objectives` (`game/ui/objectives.gd`) turns the step into a title, sub-objectives with quantities, the next priority and its place, which `ObjectiveMarker` (presentation) highlights (O) and points to off screen. QOL-F: `Tips` (`game/ui/tips.gd`) shows one contextual tip at a time, once, closed by doing it or X; tests reading a fresh game should expect the first tip.
 
 ## Population (sim/population/population.gd)
 

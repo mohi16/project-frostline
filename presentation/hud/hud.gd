@@ -35,24 +35,13 @@ const ZONE_TEXT: Dictionary[int, String] = {
 	PlayerSurvival.Zone.SHELTER: "Sheltered - not losing warmth",
 	PlayerSurvival.Zone.SHELTER_HEATED: "Warm shelter - warming up fast",
 }
-const OBJECTIVES: Dictionary[String, String] = {
-	"gather_wood": "Goal: chop a tree and walk over the logs to pick them up",
-	"build_campfire": "Goal: bring wood to the glowing campfire plot",
-	"build_shelter": "Goal: build the shelter - a bed and a warm place to wake up",
-	"build_relay": "Goal: build a heat relay to push the frost line out",
-	"rescue_survivor": "Goal: thaw the ground around a survivor in the ice, then walk up to them",
-	"build_lumber_camp": "Goal: build the lumber camp - a settler will chop wood for you",
-	"build_storage": "Goal: expand your storage (it opens the reserve campfires)",
-	"survive_surge": "Goal: get ready for the Cold Surge - store wood, add heat",
-	"build_geothermal": "Goal: build the geothermal station on the hot spring",
-	"build_fishing_station": "Goal: build the fishing station by the frozen lake",
-	"": "Settlement established! Look beyond the frost line for more survivors.",
-}
+## QOL-F: sub-objective lines, smaller than the goal.
+const OBJECTIVE_LINE_SIZE: int = 20
 const ICON_SIZE: int = 24
 
 @onready var _storage_label: RichTextLabel = %StorageLabel
 @onready var _status_label: Label = %StatusLabel
-@onready var _objective_label: Label = %ObjectiveLabel
+@onready var _objective_label: RichTextLabel = %ObjectiveLabel
 @onready var _blocked_label: Label = %BlockedLabel
 @onready var _pack_label: Label = %PackLabel
 @onready var _zone_label: Label = %ZoneLabel
@@ -68,6 +57,8 @@ const ICON_SIZE: int = 24
 @onready var _toast_label: Label = %ToastLabel
 @onready var _surge_label: Label = %SurgeLabel
 @onready var _weather_label: Label = %WeatherLabel
+@onready var _tip_panel: PanelContainer = %Tip
+@onready var _tip_label: RichTextLabel = %TipLabel
 
 var _death_message_until_msec: int = 0
 var _toast_until_msec: int = 0
@@ -126,6 +117,15 @@ func _process(_delta: float) -> void:
 	_refresh_heat()
 	_refresh_surge()
 	_refresh_weather()
+	# Polled: it follows the player (nearest plot), reveals, heat and the surge, not only the ledger.
+	var objective: String = objective_text(get_tree())
+	if _objective_label.text != objective:
+		_objective_label.text = objective
+	var tips: Tips = get_tree().get_first_node_in_group(Tips.GROUP)
+	var tip: String = tips.text() if tips != null else ""
+	if _tip_label.text != tip:
+		_tip_label.text = tip
+	_tip_panel.visible = not tip.is_empty()
 	var wave: float = 0.5 + 0.5 * sin(Time.get_ticks_msec() / 1000.0 * PULSE_SPEED)
 	_status_label.modulate.a = lerpf(PULSE_MIN_ALPHA, 1.0, wave)
 	_warning_label.modulate.a = lerpf(WARNING_MIN_ALPHA, 1.0, wave)
@@ -314,6 +314,15 @@ static func plot_details(site: ConstructionSite) -> String:
 	return "\n".join(lines)
 
 
+## QOL-F (FB-15): the goal, its sub-objectives with quantities and the next priority.
+static func objective_text(tree: SceneTree) -> String:
+	var step: String = Objectives.current_step()
+	var text: String = Objectives.title(step) if step.is_empty() else "[b]Goal:[/b] %s   [color=#c8d2dc](O: show)[/color]" % Objectives.title(step)
+	for line: String in Objectives.lines(tree, step):
+		text += "\n[font_size=%d]   %s[/font_size]" % [OBJECTIVE_LINE_SIZE, line]
+	return text
+
+
 ## What an inspected building is and how it is doing.
 static func inspect_text(site: ConstructionSite) -> String:
 	var sim: Simulation = Sim.simulation
@@ -384,7 +393,6 @@ func _refresh() -> void:
 		_status_label.self_modulate = FULL_COLOR
 	else:
 		_status_label.text = ""
-	_objective_label.text = OBJECTIVES.get(Tutorial.current_step(Sim.simulation), "")
 
 
 # Polled. QOL-D top bar: storage (titled, so it is never read as the backpack), heat used of

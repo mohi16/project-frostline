@@ -1,4 +1,4 @@
-[gd_scene load_steps=50 format=3]
+[gd_scene load_steps=52 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -41,6 +41,8 @@
 [ext_resource type="Script" path="res://game/ui/game_menus.gd" id="37"]
 [ext_resource type="Script" path="res://presentation/vfx/heat_overlay.gd" id="38"]
 [ext_resource type="Script" path="res://presentation/vfx/building_identity.gd" id="39"]
+[ext_resource type="Script" path="res://game/ui/tips.gd" id="40"]
+[ext_resource type="Script" path="res://presentation/vfx/objective_marker.gd" id="41"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -282,6 +284,12 @@ script = ExtResource("38")
 
 [node name="BuildingIdentity" type="Node" parent="."]
 script = ExtResource("39")
+
+[node name="Tips" type="Node" parent="."]
+script = ExtResource("40")
+
+[node name="ObjectiveMarker" type="Node3D" parent="."]
+script = ExtResource("41")
 
 [node name="InteractionHighlight" type="Node3D" parent="."]
 script = ExtResource("36")

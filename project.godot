@@ -81,6 +81,14 @@ heat_overlay={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":72)]
 }
+highlight_objective={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":79), Object(InputEventJoypadButton,"button_index":11,"pressure":0.0,"pressed":false)]
+}
+dismiss_tip={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"physical_keycode":88), Object(InputEventJoypadButton,"button_index":2,"pressure":0.0,"pressed":false)]
+}
 tool_action={
 "deadzone": 0.3,
 "events": [Object(InputEventMouseButton,"resource_local_to_scene":false,"resource_name":"","device":32,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"button_mask":0,"position":Vector2(0, 0),"global_position":Vector2(0, 0),"factor":1.0,"button_index":1,"canceled":false,"pressed":false,"double_click":false,"script":null)

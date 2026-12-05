@@ -7,6 +7,7 @@ extends CanvasLayer
 ## changes an amount itself. While a panel is open the player stands still. Close with the same key,
 ## Esc / gamepad B, or the Close button. Keyboard, mouse and gamepad (focus navigation) all work.
 
+const GROUP: StringName = &"game_menus"
 const LAYER: int = 20
 const RESOURCES: Array[String] = ["wood", "stone", "food"]
 const SMALL_STEP: int = 1
@@ -39,6 +40,7 @@ var _opened_frame: int = -1
 
 
 func _ready() -> void:
+	add_to_group(GROUP)
 	layer = LAYER
 	storage_panel = _build_storage_panel()
 	inventory_panel = _build_inventory_panel()
