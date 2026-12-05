@@ -269,3 +269,15 @@ User request after playtesting 7C: manual gathering was too passive. Trees and r
 
 **Approved** by the user after the manual playtest; `gathering-redesign` (with 7B and 7C underneath) merged into `main` at `2246d35`, CI green. Phase 7 continues: Region 1 tuning, rendering measurement, then the playtest gate.
 
+## 2026-12-06 — Phase 7D: Region 1 pacing
+
+User approved the gathering redesign and chose to finish Phase 7 before Phase 8 (branch `phase-7d` from `main`).
+
+**Problem:** every check passed, but the efficient player reached the first warm shelter in 54 s, about 75 s at human speed, against the spec's 2-3 min. The pacing test only had upper bounds, so it could not catch a milestone that came too early.
+
+**Changes:** basic shelter 12/4 -> 24 wood / 8 stone; heat relay 20/15 -> 16 wood / 12 stone (keeps the first cache inside 3-5 min). The pacing test is now two-sided for player-paced milestones at human speed (scripted time x 1.4, the midpoint of the 1.3-1.5 estimate). Results in ECONOMY.md (Phase 7D): warm shelter 90.6 s (127 s at human speed), first cache 159.5 s (223 s), heating share 21.8%, geothermal 824.8 s, prepared player loses nothing, ignoring player loses 2 zones and recovers at once. Physics bot: shelter 102 s, all 11 plots by 957 s, 0 deaths.
+
+**Tests changed:** fixtures that pushed a whole building cost through one 12-unit backpack now deliver in backpack-sized loads; expectations derive from the building data instead of hard-coded 12/4 costs.
+
+**Next in Phase 7:** the rendering measurement (needs a window: ask first), then the playtest gate with outside testers (docs/PLAYTEST.md).
+

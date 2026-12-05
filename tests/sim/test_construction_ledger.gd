@@ -143,8 +143,8 @@ func test_cancel_and_deliver_in_same_tick_stay_consistent() -> void:
 func test_outstanding_need_sums_active_sites() -> void:
 	_construction.start_site("bld_fire")
 	_construction.start_site("bld_shelter")
-	assert_eq(_construction.get_outstanding("wood"), 20000)
-	assert_eq(_construction.get_outstanding("stone"), 4000)
+	assert_eq(_construction.get_outstanding("wood"), CAMPFIRE.cost_milli["wood"] + SHELTER.cost_milli["wood"])
+	assert_eq(_construction.get_outstanding("stone"), SHELTER.cost_milli["stone"])
 
 
 func test_storage_expansion_raises_capacity_on_completion() -> void:
@@ -195,10 +195,13 @@ func test_save_round_trip_keeps_reserved_materials() -> void:
 	assert_eq(restored.construction.get_state("bld_shelter"), ConstructionLedger.ACTIVE)
 	assert_eq(restored.construction.get_delivered("bld_shelter", "wood"), 5000)
 	assert_eq(restored.ledger.transfer("bld_shelter", PLAYER, "wood", 1000).reason, "reserved")
-	restored.ledger.produce(PLAYER, "wood", 7000)
-	restored.ledger.produce(PLAYER, "stone", 4000)
-	restored.construction.deliver("bld_shelter", PLAYER, "wood", 7000)
-	restored.construction.deliver("bld_shelter", PLAYER, "stone", 4000)
+	for resource_id: String in ["wood", "stone"]:
+		var remaining: int = restored.construction.get_remaining("bld_shelter", resource_id)
+		while remaining > 0:
+			var load: int = mini(remaining, BALANCE.backpack_capacity_milli)
+			restored.ledger.produce(PLAYER, resource_id, load)
+			restored.construction.deliver("bld_shelter", PLAYER, resource_id, load)
+			remaining -= load
 	assert_eq(restored.construction.get_state("bld_shelter"), ConstructionLedger.COMPLETE)
 
 

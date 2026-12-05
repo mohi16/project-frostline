@@ -53,16 +53,16 @@ func test_stages_appear_progressively() -> void:
 	_complete(CAMPFIRE)
 	var stages: Node3D = site.get_node("%Stages")
 	assert_eq(_visible_stages(stages), 0)
-	_ledger.produce(PLAYER, "wood", 8000)
-	_construction.deliver(SHELTER, PLAYER, "wood", 8000)
-	assert_eq(_visible_stages(stages), 2, "8 of 16 units = half of 4 stages")
-	_ledger.produce(PLAYER, "wood", 4000)
-	_ledger.produce(PLAYER, "stone", 3000)
-	_construction.deliver(SHELTER, PLAYER, "wood", 4000)
-	_construction.deliver(SHELTER, PLAYER, "stone", 3000)
+	var wood: int = site.def.cost_milli["wood"]
+	var stone: int = site.def.cost_milli["stone"]
+	@warning_ignore("integer_division") # whole units of an even total
+	var half: int = (wood + stone) / 2
+	_deliver(SHELTER, "wood", half)
+	assert_eq(_visible_stages(stages), 2, "half the materials = half of 4 stages")
+	_deliver(SHELTER, "wood", wood - half)
+	_deliver(SHELTER, "stone", stone - 1000)
 	assert_eq(_visible_stages(stages), 3, "last stage waits for completion")
-	_ledger.produce(PLAYER, "stone", 1000)
-	_construction.deliver(SHELTER, PLAYER, "stone", 1000)
+	_deliver(SHELTER, "stone", 1000)
 	assert_eq(_visible_stages(stages), stages.get_child_count())
 
 
@@ -200,3 +200,13 @@ func _teleport(pos: Vector3) -> void:
 
 func _frames(seconds: float) -> int:
 	return ceili(seconds * PHYSICS_HZ)
+
+
+## Delivers by command in backpack-sized loads (costs can exceed one load).
+func _deliver(site_id: String, resource_id: String, amount: int) -> void:
+	while amount > 0:
+		var load: int = mini(amount, Sim.balance.backpack_capacity_milli)
+		_ledger.produce(PLAYER, resource_id, load)
+		_construction.deliver(site_id, PLAYER, resource_id, load)
+		amount -= load
+

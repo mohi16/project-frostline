@@ -19,6 +19,11 @@ const EARLY_BUILDINGS: Array[String] = [
 	"res://data/buildings/storage_expansion.tres", "res://data/buildings/heat_relay.tres",
 	"res://data/buildings/geothermal_station.tres",
 ]
+## Humans are expected 1.3-1.5x slower than the scripted player (7B estimate, checked at the
+## playtest gate); player-paced milestones are checked at the midpoint.
+const HUMAN_SLOWDOWN: float = 1.4
+## Milestones the player's speed decides (the others are scheduled or follow the first surge).
+const PLAYER_PACED: Array[String] = ["first_resource_s", "first_construction_s", "warm_shelter_s", "first_cache_s"]
 ## Spec 14 pacing targets, seconds [min, max] (manual milestones only; survivors/workers excluded).
 const PACING: Dictionary = {
 	"first_resource_s": [0.0, 10.0],

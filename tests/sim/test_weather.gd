@@ -186,5 +186,10 @@ func _build(site_id: String, def: BuildingDef, position: Vector2) -> void:
 	_sim.heat.register_site(site_id, def, position)
 	_sim.construction.start_site(site_id)
 	for resource_id: String in def.cost_milli:
-		_sim.ledger.produce(Simulation.PLAYER_INVENTORY, resource_id, def.cost_milli[resource_id])
-		_sim.construction.deliver(site_id, Simulation.PLAYER_INVENTORY, resource_id, def.cost_milli[resource_id])
+		# In backpack-sized loads: costs can exceed what the player carries at once.
+		var remaining: int = def.cost_milli[resource_id]
+		while remaining > 0:
+			var load: int = mini(remaining, BALANCE.backpack_capacity_milli)
+			_sim.ledger.produce(Simulation.PLAYER_INVENTORY, resource_id, load)
+			_sim.construction.deliver(site_id, Simulation.PLAYER_INVENTORY, resource_id, load)
+			remaining -= load

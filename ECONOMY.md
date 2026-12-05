@@ -54,7 +54,7 @@ Trees and rocks are no longer gathered automatically. The player holds the tool 
 | Building | Cost | Effect now | Opens when |
 |---|---|---|---|
 | Campfire | 8 wood | Heat source (Phase 5A) | New game |
-| Basic shelter | 12 wood, 4 stone | Warm respawn point (Phase 4), needs 1 heat (5A); housing in Phase 8 | Campfire complete |
+| Basic shelter | 24 wood, 8 stone (7D; was 12/4) | Warm respawn point (Phase 4), needs 1 heat (5A); housing in Phase 8 | Campfire complete |
 | Storage expansion | 15 wood, 5 stone | Storage +40 wood, +20 stone, +20 food | Shelter complete |
 
 - Each active site is a **reserved** ledger inventory capped at its cost. `transfer` cannot take from it; only `release` (cancel refund) and `consume` (completion) can. Over-delivery is rejected and stays with the player.
@@ -62,7 +62,7 @@ Trees and rocks are no longer gathered automatically. The player holds the tool 
 - **Cancel** (hold C / gamepad B for 1 s at a site): refunds everything delivered, storage first, overflow to the backpack. All or nothing: if storage plus backpack cannot hold the whole refund, nothing moves and the site says "No room to refund". The site stays open with nothing delivered. No cancellation cost.
 - **Storage step** (at the depot): deposit what active sites do not need, then pick up from storage what they still need. The backpack therefore keeps construction materials when passing storage.
 - **No-softlock rule:** the player never gathers more of a resource than active sites still need plus free storage for it. Every carried unit can always be delivered or deposited. The HUD says "<resource> storage is full" when this stops gathering.
-- Softlock check for the first shelter: shelter needs 16 units with a 12-unit backpack, so partial deliveries are required and supported. Sites accept materials directly, so storage capacity never blocks building. Nodes regrow and manual gathering is always available.
+- Softlock check for the first shelter: shelter needs 32 units (7D; 16 before) with a 12-unit backpack, so partial deliveries are required and supported. Sites accept materials directly, so storage capacity never blocks building. Nodes regrow and manual gathering is always available.
 
 ## Survival and death (Phase 4)
 
@@ -148,7 +148,7 @@ Values from spec 9, all in `data/balance/default_balance.tres`. The weather mult
 
 - `ColdSurge` advances only on sim ticks: first warning at 420 s, arrival at 600 s, end at 780 s. Later arrivals are 1200 s apart until progression can set intervals. The weather definition supplies duration and multipliers; balance supplies warning, arrival, recurrence and chilled values.
 - During warning and event, the storage step deposits fuel up to **30 wood** and only withdraws construction wood above that reserve. Backpack deliveries still work directly. The ordinary **10-wood** reserve returns after the event.
-- Two reserve campfires (8 wood each) open after storage expansion. North and south outpost shelters (12 wood + 4 stone each) open after their relay *and* the first Cold Surge (since the gathering redesign). The fully expanded map needs **4.5 heat normally / 9 during the surge**. Campfire + geothermal provide 8 capacity; both reserve fires raise it to 12. Geothermal remains free and supplies output first.
+- Two reserve campfires (8 wood each) open after storage expansion. North and south outpost shelters (24 wood + 8 stone each since 7D) open after their relay *and* the first Cold Surge (since the gathering redesign). The fully expanded map needs **4.5 heat normally / 9 during the surge**. Campfire + geothermal provide 8 capacity; both reserve fires raise it to 12. Geothermal remains free and supplies output first.
 - The warning recommends fuel and reserve fires for expansion. Actual demand and capacity stay visible in the heat panel. A small settlement with geothermal can already withstand the event; Phase 7 owns the pressure/pacing calibration.
 - Actual frozen consumers and zones that lose thawed ground are recorded once each during the surge. After a surge that froze consumers, settlement recovery productivity is **0.5 for exactly 120 s**. This hook applies to future workers in Phase 8, not the player. A prepared settlement incurs no chilled penalty; losing empty territory alone also incurs none. The last affected-building/zone count stays visible with instructions to add heat/fuel; normal heat and gradual thaw restore buildings automatically.
 - No resources or buildings are deleted by the event. Ordinary exposure/death rules still apply to a player who stays outside; the fuel-free campsite stove and shelters remain emergency refuge. Survivor retreat and survivor safety are implemented with population in Phase 8; equipment repair waits for Phase 12.
@@ -227,6 +227,25 @@ Effective rates moved about 10% toward the spec's manual bands; the efficient sc
 **Level gating changed with it:** the outpost shelters now open after the first Cold Surge (`requires_surges = 1`, like geothermal). With the scripted player finishing every pre-surge plot by about 6 minutes, the fully expanded camp needed 9 heat during the surge against 6 from the campfire and both reserve fires, so even a prepared player had to lose a building. Before the surge the camp now needs 5 during the surge against 6. **The scripted "ignores the warning" player** now skips the reserve campfires until the surge has passed (they are the preparation the warning recommends); it used to build them as ordinary plots, which made it a prepared player by accident.
 
 **Scripted-player fixes found while re-measuring** (not game rules): stay at a plot until everything carried that it needs is delivered; carry fuel wood all the way home instead of turning back when a plot takes a unit on the way; only fetch leftover logs when they are about as close as the nearest standing tree (within 10 m extra); hold the tool only when the wanted node is the target, and step round the far side of a neighbour otherwise; finish unloading at storage before heading out again, and unload there when the pack is full of things the current plot does not need.
+
+## Phase 7D: Region 1 pacing (2026-12-06)
+
+After the gathering redesign every check passed, but the efficient player reached the first warm shelter in 54 s (about 70-80 s at human speed) against the spec's 2-3 min. Changes:
+- **Basic shelter 12 wood / 4 stone -> 24 wood / 8 stone** (one more pack trip). Outposts use the same building.
+- **Heat relay 20 wood / 15 stone -> 16 wood / 12 stone**, so the first relay (and with it the first buried cache) stays inside 3-5 min despite the later shelter.
+- The pacing test now checks player-paced milestones on both sides: scripted time x 1.4 (midpoint of the 1.3-1.5 human estimate) must be inside the spec window. The old upper-bound-only test let the 54 s shelter pass.
+
+| | After gathering redesign | After 7D | x1.4 (human estimate) | Target |
+|---|---:|---:|---:|---|
+| First resource / construction | 0.8 s / 12.9 s | 0.8 s / 12.9 s | 1 s / 18 s | < 10 s / < 60 s |
+| Warm shelter | 53.9 s | 90.6 s | 127 s | 2-3 min |
+| First buried cache | 148.3 s | 159.5 s | 223 s | 3-5 min |
+| Heating share before geothermal | 24.7% | 21.8% | | 15-30% |
+| Geothermal | 819.2 s | 824.8 s | | 10-15 min |
+| Prepared / ignoring player in the surge | nothing lost / 2 zones lost, recovered at once | nothing lost / 2 zones lost, recovered at once | | nothing lost / recovers <= 3 min |
+| Max identical gathering for an early building | 0.57 min | 0.69 min | | <= ~2 min |
+
+Round trips are unchanged by costs (wood 35.0, stone 28.8 per min for the scripted player; about 25 and 21 at human speed, inside the spec's 18-29 wood band).
 
 ## Calibration log (spec 16.3)
 

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 id = "basic_shelter"
 display_name = "Basic Shelter"
-cost_milli = Dictionary[String, int]({"wood": 12000, "stone": 4000})
+cost_milli = Dictionary[String, int]({"wood": 24000, "stone": 8000})
 storage_bonus_milli = Dictionary[String, int]({})
 shelter_radius = 1.2
 heat_demand = 1.0

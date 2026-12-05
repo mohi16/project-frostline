@@ -23,6 +23,7 @@ The user shared two mood references (2026-12-04): a dark, foggy low-poly snow fo
 - **Gathering redesign, drops:** a felled tree drops all its logs along its fall line; a rock cracks into fragments as it is mined. Pieces are picked up by walking over them (automatic, like delivery), respect backpack capacity and the no-softlock rule, and stay on the ground until collected (no decay).
 - **Gathering redesign, regrowth:** a stump or rubble can be harvested again once one piece has regrown (not only when full), so nearby nodes are never locked for minutes.
 - **Gathering redesign, targeting:** the tool strikes the nearest tree or rock in reach and keeps it while the tool is in use, so a neighbour never steals a swing mid-chop.
+- **Phase 7D, costs:** basic shelter 24 wood / 8 stone (was 12/4) so the first warm shelter takes 2-3 min at human speed; heat relays 16 wood / 12 stone (was 20/15) so the first buried cache still arrives at 3-5 min.
 - **Gathering redesign, start:** two storm-felled logs lie next to camp in a new game: the first wood within seconds, and the first lesson that logs are collected by walking over them.
 - **Phase 4, health recovery:** 1/s while not exposed and warmth > 0 (spec is silent; without it damage would be permanent).
 - **Phase 4, heat without fuel:** *superseded in 5A* (the campfire burns wood; the stove stays fuel-free as the permanent warm spot).
