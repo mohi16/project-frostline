@@ -366,4 +366,6 @@ User asked for faster manual testing. Debug builds only (`game/debug/debug_keys.
 
 **Moved to Phase 10:** the dev quick save/load. Loading happens after the world's nodes register, and drops, workers, survivors and plots only rebuild from signals a load does not emit; making the game layer rebuild from a save is Phase 10's job. F1/F2/F4 cover fast setup meanwhile.
 
+**CI** on `phase-8d` (`1dd7e1f`): 245/245. Merged into `main` at the user's instruction (auto-approve).
+
 **Next:** the Phase 7 playtest gate (docs/PLAYTEST.md) with at least five outside players. It needs people, so development stops here until its results are in.
