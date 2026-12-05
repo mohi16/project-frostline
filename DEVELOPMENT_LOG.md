@@ -314,3 +314,4 @@ Phase 8 split: **8A** survivors, population, housing, food consumption; **8B** w
 
 **Tests:** 7 simulation tests (thaw reveal, beds, food requirement, no eating before anyone joins, exact eating and flows, shortage ramp and recovery, saves) and 5 scene tests (frozen until thawed, rescue by walking up and walking home, waits without a bed or food and says why, level has three survivors).
 
+**CI** on `phase-8a` (`6f2b838`): 222/222. **Approved** by the user and merged into `main`; 8B starts.
