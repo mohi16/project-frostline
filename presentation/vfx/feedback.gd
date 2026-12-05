@@ -114,7 +114,7 @@ func _on_produced(inventory_id: String, _resource_id: String, _amount: int) -> v
 
 
 func _on_transferred(from_id: String, to_id: String, _resource_id: String, _amount: int) -> void:
-	if (from_id == STORAGE or from_id == PlayerSurvival.CACHE) and to_id == PLAYER:
+	if (from_id == STORAGE or from_id == PlayerSurvival.CACHE or from_id.begins_with(Harvesting.DROP_PREFIX)) and to_id == PLAYER:
 		_play(_pickup_sound, _streak_pitch())
 	elif from_id == PLAYER and to_id == STORAGE:
 		_play(_deposit_sound, _streak_pitch())
@@ -163,29 +163,7 @@ func _streak_pitch() -> float:
 
 
 func _burst(at: Vector3) -> void:
-	var particles: CPUParticles3D = CPUParticles3D.new()
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = Vector3.ONE * 0.12
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = BURST_COLOR
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mesh.material = material
-	particles.mesh = mesh
-	particles.amount = BURST_AMOUNT
-	particles.lifetime = BURST_LIFETIME
-	particles.one_shot = true
-	particles.explosiveness = 1.0
-	particles.direction = Vector3.UP
-	particles.spread = 60.0
-	particles.initial_velocity_min = BURST_SPEED * 0.5
-	particles.initial_velocity_max = BURST_SPEED
-	particles.scale_amount_min = 0.5
-	particles.scale_amount_max = 1.2
-	add_child(particles)
-	particles.global_position = at
-	particles.emitting = true
-	particles.finished.connect(particles.queue_free)
-
+	Burst.spawn(self, at, BURST_COLOR, BURST_AMOUNT, BURST_SPEED, 0.12, BURST_LIFETIME)
 
 func _squash_depot() -> void:
 	var depots: Array[Node] = get_tree().get_nodes_in_group(DEPOSIT_GROUP)

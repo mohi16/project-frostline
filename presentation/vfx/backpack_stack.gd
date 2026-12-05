@@ -1,7 +1,7 @@
 extends Node3D
 ## Shows carried resources as a physical stack on the backpack, one block per whole unit.
 ## Reads the ledger only. Blocks fly between the backpack and whatever sent or received them
-## (storage or a construction site); gathered blocks drop in from above.
+## (storage, a construction site or a log/fragment on the ground); gathered blocks drop in from above.
 
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const ITEM_SIZE: Vector3 = Vector3(0.5, 0.15, 0.36)
@@ -117,6 +117,11 @@ func _point_for(inventory_id: String) -> Node3D:
 		return _nearest(get_tree().get_nodes_in_group(DEPOSIT_GROUP))
 	if inventory_id == PlayerSurvival.CACHE:
 		return get_tree().get_first_node_in_group(CACHE_GROUP)
+	if inventory_id.begins_with(Harvesting.DROP_PREFIX):
+		for piece: Node in get_tree().get_nodes_in_group(GroundDrops.GROUP):
+			if piece.get_meta(&"drop_id", "") == inventory_id:
+				return piece
+		return null
 	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
 		if (node as ConstructionSite).site_id == inventory_id:
 			return node
