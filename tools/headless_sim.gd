@@ -1,6 +1,6 @@
 extends Node
 ## Command line for the headless economy simulation (spec 15 step 1). Opens no window.
-##   godot --headless --path . res://tools/headless_sim.tscn -- [--policy=prepares|ignores_warning]
+##   godot --headless --path . res://tools/headless_sim.tscn -- [--policy=prepares|ignores_warning|casual|ignores_heating|stockpiles]
 ##        [--seconds=780] [--out=res://.godot/sim_reports]
 ## A scene rather than a -s script, so the Sim autoload exists when the runner compiles.
 ## Writes <policy>.json (summary + samples) and <policy>.csv, prints the summary, exits 1 if any
@@ -15,7 +15,7 @@ func _ready() -> void:
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--") and arg.contains("="):
 			options[arg.substr(2, arg.find("=") - 2)] = arg.substr(arg.find("=") + 1)
-	var policy: HeadlessRun.Policy = HeadlessRun.Policy.IGNORES_WARNING if options["policy"] == "ignores_warning" else HeadlessRun.Policy.PREPARES
+	var policy: HeadlessRun.Policy = HeadlessRun.policy_named(options["policy"])
 	var run: HeadlessRun = HeadlessRun.new()
 	run.setup(self, policy)
 	run.run(float(options["seconds"]))

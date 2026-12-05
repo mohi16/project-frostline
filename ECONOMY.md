@@ -283,6 +283,25 @@ Data: `data/gather_nodes/fishing_hole.tres`, `data/tools/starting_rod.tres`, `da
 - **Cold Surge:** a worker standing beyond the frost line shelters (state, 0 output) at the nearest finished shelter until the surge ends; during a surge only nodes on thawed ground are claimed. The lake lies beyond the south relay's thaw, so the fisher shelters during surges unless the south reserve fire thaws its hole.
 - **Stopped workers** (starving, workplace unheated, sheltering) first carry what they hold to storage, then stand still or shelter.
 
+## Economy simulation, step 2 (Phase 9A)
+
+`tools/headless_run.gd`, `tools/balance_checks.gd`. Archetypes (spec 15 step 2): **prepares** (efficient), **ignores_warning**, **casual** (walks at 0.7x), **ignores_heating** (never fuels, ignores the warning), **stockpiles** (keeps storage wood at 75% once the shelter stands). Every scripted player rescues a survivor as soon as one can join, keeps 1-3 minutes of food in storage (forage or fish), and builds a workplace only when a settler is free. Not yet modelled: automation-heavy and over-recruiting players (they need more workplaces and upgrades).
+
+Run through the first surge (780 s), per archetype:
+
+| | prepares | ignores_warning | casual | ignores_heating | stockpiles |
+|---|---:|---:|---:|---:|---:|
+| First survivor | 240.9 s | 240.9 s | 248.5 s | 291.3 s | 235.5 s |
+| First worker | 329.1 s | 329.1 s | 343.9 s | 326.2 s | 294.2 s |
+| Worker utilization | 79% | 27% | 73% | 27% | 84% |
+| Heat short | 12% | 42% | 15% | 44% | 10% |
+| Food shortage | 13% | 11% | 8% | 4% | 14% |
+| Deaths / invariant breaks | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+Spec 14 Phase 9 checks: first survivor 240.9 s (x1.4 = 5.6 min, target 4-6), first automated worker 329.1 s (x1.4 = 7.7 min, target 6-9); one fisher (9.1 food/min) feeds 4.6 people (target 3-5). Production upgrades do not exist yet, so their payback check waits for them. Phase 7 checks unchanged: warm shelter 90.4 s, first cache 159.0 s, heating share 24.6%, geothermal 865.4 s, prepared player loses nothing, ignoring player recovers at once. Physics bot: all 14 plots by 1031.9 s, 0 deaths.
+
+**Findings:** before the reserve fires the lumber camp competes for the campfire's 2 heat (fixed for the prepared player by opening the west reserve fire after the shelter; players who ignore heat keep a mostly idle worker). Food is the next pressure: with one settler and the player eating 4/min before the fishing station, every archetype spends 8-14% of the run in a food shortage even while foraging. The fishing station opening only after the first surge is the likely lever; watch it in the playtest notes before changing it.
+
 ## Calibration log (spec 16.3)
 
 ### 2026-12-05, Phase 7A: headless runner vs physics bot

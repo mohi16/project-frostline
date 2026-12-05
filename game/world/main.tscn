@@ -153,7 +153,7 @@ requires_site = "bld_storage_expansion"
 [node name="ReserveCampfireWest" parent="." instance=ExtResource("7")]
 position = Vector3(-11, 0, 0)
 site_id = "bld_reserve_fire_west"
-requires_site = "bld_storage_expansion"
+requires_site = "bld_shelter"
 
 [node name="LumberCampSite" parent="." instance=ExtResource("33")]
 position = Vector3(7, 0, -9)

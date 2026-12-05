@@ -182,11 +182,16 @@ grow_horizontal = 0
 theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 24
 
-[node name="HeatLabel" type="Label" parent="Heat"]
+[node name="HeatLabel" type="RichTextLabel" parent="Heat"]
 unique_name_in_owner = true
 layout_mode = 2
-label_settings = SubResource("text")
-horizontal_alignment = 2
+theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/normal_font_size = 24
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
 
 [node name="WarningLabel" type="Label" parent="."]
 unique_name_in_owner = true

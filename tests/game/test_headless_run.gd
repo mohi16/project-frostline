@@ -1,7 +1,8 @@
 extends GutTest
 ## Phase 7A: the headless economy simulation (spec 15 step 1) is deterministic, keeps every
 ## transaction invariant each tick through the first Cold Surge, and the debug overlay shows the
-## spec 15 lines. Runs prints their summaries for the development log.
+## spec 15 lines. Phase 9A: every archetype (spec 15 step 2) keeps the invariants, nobody dies, and the
+## summary carries the step 2 measurements and warnings. Runs print their summaries for the log.
 
 const SHORT_SECONDS: float = 180.0
 const FIRST_SURGE_END_SECONDS: float = 780.0
@@ -30,6 +31,22 @@ func test_player_ignoring_the_warning_keeps_every_invariant() -> void:
 	_report(run)
 	assert_eq(run.violations, [] as Array[String])
 	assert_eq(run.summary["deaths"], 0)
+
+
+func test_every_archetype_keeps_every_invariant_and_reports_step_2_measurements() -> void:
+	for policy: HeadlessRun.Policy in [HeadlessRun.Policy.CASUAL, HeadlessRun.Policy.IGNORES_HEATING, HeadlessRun.Policy.STOCKPILES]:
+		var run: HeadlessRun = _run(policy, FIRST_SURGE_END_SECONDS)
+		_report(run)
+		var name: String = run.summary["policy"]
+		assert_eq(run.violations, [] as Array[String], name)
+		assert_eq(run.summary["deaths"], 0, name + ": the stove keeps everyone alive (no death spirals)")
+		for key: String in ["storage", "heat_shortage_share", "food_shortage_share", "worker_utilization", "warnings", "first_survivor_s"]:
+			assert_true(run.summary.has(key), name + " reports " + key)
+		for resource_id: String in HeadlessRun.RESOURCES:
+			var stats: Dictionary = run.summary["storage"][resource_id]
+			assert_between(float(stats["zero_share"]) + float(stats["full_share"]), 0.0, 1.0, name + " " + resource_id)
+	assert_eq(HeadlessRun.policy_named("stockpiles"), HeadlessRun.Policy.STOCKPILES)
+	assert_eq(HeadlessRun.policy_named("nonsense"), HeadlessRun.Policy.PREPARES)
 
 
 func test_debug_overlay_shows_the_spec_lines() -> void:

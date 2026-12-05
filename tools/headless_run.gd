@@ -1,6 +1,6 @@
 class_name HeadlessRun
 extends RefCounted
-## Headless economy simulation (spec 15 step 1, spec 16.3): the real level, data and rules without
+## Headless economy simulation (spec 15 steps 1 and 2, spec 16.3): the real level, data and rules without
 ## rendering or physics. A scripted manual player decides where to walk; it moves in straight lines
 ## at player speed x Simulation.movement_multiplier (terrain and weather), with no collisions. The
 ## game's own ExposureSensor and InteractionComponent run every 1/60 s and the simulation ticks at
@@ -16,7 +16,31 @@ enum Policy {
 	## skips the reserve campfires (the surge preparation the warning recommends) until the surge
 	## has passed, and keeps only the ordinary fuel reserve.
 	IGNORES_WARNING,
+	## Phase 9 archetypes (spec 15 step 2).
+	## PREPARES at a slower walk (CASUAL_SPEED): a player who wanders and takes their time.
+	CASUAL,
+	## Never fuels anything and ignores the warning: relies on the campsite stove (spec 14 no death spirals).
+	IGNORES_HEATING,
+	## PREPARES, but once the shelter stands keeps storage wood at STOCKPILE_SHARE of its capacity first.
+	STOCKPILES,
 }
+
+const POLICY_NAMES: Dictionary[Policy, String] = {
+	Policy.PREPARES: "prepares", Policy.IGNORES_WARNING: "ignores_warning", Policy.CASUAL: "casual",
+	Policy.IGNORES_HEATING: "ignores_heating", Policy.STOCKPILES: "stockpiles",
+}
+const CASUAL_SPEED: float = 0.7
+const STOCKPILE_SHARE: float = 0.75
+## Warnings (spec 15 step 2) when a share of the run's ticks crosses these.
+const PERSISTENT_SHARE: float = 0.25
+const BOTTLENECK_SHARE: float = 0.1
+const LOW_UTILIZATION: float = 0.5
+## Only what storage feeds (fuel, eating) can run short; stone goes straight into plots.
+const SHORTAGE_RESOURCES: Array[String] = ["wood", "food"]
+## Every player keeps the settlement fed (the HUD warns when food runs out): below FOOD_LOW_MINUTES of
+## eating in storage they forage or fish until FOOD_TARGET_MINUTES are stored.
+const FOOD_LOW_MINUTES: float = 1.0
+const FOOD_TARGET_MINUTES: float = 3.0
 
 ## Loaded at setup, not preloaded: a preload compiles the game scripts while this tool script is
 ## parsed, before the Sim autoload exists when run from the command line.
@@ -64,6 +88,7 @@ var _refueling: bool = false
 ## Carrying fuel wood home: keeps going until it is unloaded, even if a slot frees up on the way
 ## (passing a plot takes materials), instead of turning back for one more log.
 var _hauling_home: bool = false
+var _feeding: bool = false
 var _warming_seconds: float = 0.0
 var _completed: Dictionary = {}
 var _first_resource: float = -1.0
@@ -79,6 +104,17 @@ var _pre_surge_buildings: Array[String] = []
 var _pre_surge_zones: Array[String] = []
 var _recovery_s: float = -1.0
 var _probe_progress: float = 0.0
+var _first_survivor_s: float = -1.0
+var _first_worker_s: float = -1.0
+## Per-tick economy counters (spec 15 step 2).
+var _ticks: int = 0
+var _zero_ticks: Dictionary = {}
+var _full_ticks: Dictionary = {}
+var _stored_sum: Dictionary = {}
+var _heat_short_ticks: int = 0
+var _food_short_ticks: int = 0
+var _employed_ticks: int = 0
+var _working_ticks: int = 0
 
 
 ## Loads the level under parent with a fresh simulation and stops the real-time tick.
@@ -136,6 +172,7 @@ func run(seconds: float) -> void:
 			_sim.tick()
 			_check_invariants()
 			_track_milestones()
+			_track_economy()
 		if _step % sample_steps == 0:
 			samples.append(_sample())
 	_summarize()
@@ -158,15 +195,30 @@ func teardown() -> void:
 
 
 static func policy_name(policy: Policy) -> String:
-	return "prepares" if policy == Policy.PREPARES else "ignores_warning"
+	return POLICY_NAMES[policy]
+
+
+## The policy with that name, or PREPARES.
+static func policy_named(policy_id: String) -> Policy:
+	for policy: Policy in POLICY_NAMES:
+		if POLICY_NAMES[policy] == policy_id:
+			return policy
+	return Policy.PREPARES
+
+
+func _ignores_warning() -> bool:
+	return _policy == Policy.IGNORES_WARNING or _policy == Policy.IGNORES_HEATING
 
 
 func _decide(dt: float) -> void:
-	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt):
+	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt) or _food_step(dt) or _rescue_step(dt) or _stockpile_step(dt):
 		return
 	var active: Array[String] = _sim.construction.get_active_sites()
-	if _policy == Policy.IGNORES_WARNING and not _surge.has("ended_s"):
+	if _ignores_warning() and not _surge.has("ended_s"):
 		active.assign(active.filter(func(site_id: String) -> bool: return not RESERVE_FIRES.has(site_id)))
+	# Like a player following the goals: a workplace waits until a settler is free to work there.
+	var idle_settlers: int = _sim.population.get_population() - _sim.workforce.get_workers().size()
+	active.assign(active.filter(func(site_id: String) -> bool: return idle_settlers > 0 or _sim.construction.get_def(site_id).worker_slots == 0))
 	if not active.is_empty():
 		# Like a player: sustainable heat first once it opens, then plots in id order.
 		_build_step("bld_geothermal" if active.has("bld_geothermal") else active[0], dt)
@@ -196,25 +248,64 @@ func _warm_up_step(dt: float) -> bool:
 	return true
 
 
-## PREPARES only: during the warning, reserve campfires first, then the surge fuel reserve.
+func _food_step(dt: float) -> bool:
+	var per_minute: int = _sim.population.food_per_minute_milli()
+	if per_minute <= 0:
+		return false
+	var stored: int = _sim.ledger.get_amount(STORAGE, Population.FOOD)
+	var target: int = mini(roundi(per_minute * FOOD_TARGET_MINUTES), _sim.ledger.get_capacity(STORAGE, Population.FOOD))
+	if stored < per_minute * FOOD_LOW_MINUTES:
+		_feeding = true
+	elif stored >= target:
+		_feeding = false
+	if not _feeding:
+		return false
+	_haul(Population.FOOD, target, dt)
+	return true
+
+
+## Every player walks up to a survivor who can join now (the goal line asks for it).
+func _rescue_step(dt: float) -> bool:
+	for node: Node in _main.get_tree().get_nodes_in_group(SurvivorSpot.GROUP):
+		var spot: SurvivorSpot = node
+		if _sim.population.rescue_blocker(spot.survivor_id).is_empty():
+			_go_to(spot.global_position, _balance.rescue_range - REACH_MARGIN, dt)
+			return true
+	return false
+
+
+## STOCKPILES only: once the shelter stands, tops storage wood up to STOCKPILE_SHARE of its capacity
+## before building on. Wood a plot needs stays in the pack (storage step), so it is delivered first.
+func _stockpile_step(dt: float) -> bool:
+	if _policy != Policy.STOCKPILES or not _sim.construction.is_building_complete("basic_shelter") \
+			or not _site_needing_carried().is_empty():
+		return false
+	var target: int = roundi(_sim.ledger.get_capacity(STORAGE, "wood") * STOCKPILE_SHARE)
+	if _sim.ledger.get_amount(STORAGE, "wood") >= target and not _hauling_home:
+		return false
+	_haul("wood", target, dt)
+	return true
+
+
+## Preparing players only: during the warning, reserve campfires first, then the surge fuel reserve.
 func _prepare_step(dt: float) -> bool:
-	if _policy != Policy.PREPARES or not _sim.cold_surge.warning:
+	if _ignores_warning() or not _sim.cold_surge.warning:
 		return false
 	for site_id: String in RESERVE_FIRES:
 		if _sim.construction.get_state(site_id) == ConstructionLedger.ACTIVE:
 			_build_step(site_id, dt)
 			return true
 	if _sim.ledger.get_amount(STORAGE, "wood") < _balance.surge_fuel_reserve_milli:
-		_haul_wood(_balance.surge_fuel_reserve_milli, dt)
+		_haul("wood", _balance.surge_fuel_reserve_milli, dt)
 		return true
 	return false
 
 
 ## Keeps the fire fuelled: below half the reserve, fetch wood until the reserve is full.
 func _fuel_step(dt: float) -> bool:
-	if not _sim.heat.is_fuel("wood"):
+	if not _sim.heat.is_fuel("wood") or _policy == Policy.IGNORES_HEATING:
 		return false
-	var reserve: int = _balance.fuel_reserve_milli if _policy == Policy.IGNORES_WARNING else _sim.fuel_reserve_milli("wood")
+	var reserve: int = _balance.fuel_reserve_milli if _ignores_warning() else _sim.fuel_reserve_milli("wood")
 	var stored: int = _sim.ledger.get_amount(STORAGE, "wood")
 	if stored < reserve * 0.5:
 		_refueling = true
@@ -222,14 +313,14 @@ func _fuel_step(dt: float) -> bool:
 		_refueling = false
 	if not _refueling:
 		return false
-	_haul_wood(reserve, dt)
+	_haul("wood", reserve, dt)
 	return true
 
 
-func _haul_wood(target_milli: int, dt: float) -> void:
-	var missing: int = target_milli - _sim.ledger.get_amount(STORAGE, "wood")
-	var carried: int = _sim.ledger.get_amount(PLAYER, "wood")
-	var full: bool = _sim.ledger.get_free_capacity(PLAYER, "wood") == 0
+func _haul(resource_id: String, target_milli: int, dt: float) -> void:
+	var missing: int = target_milli - _sim.ledger.get_amount(STORAGE, resource_id)
+	var carried: int = _sim.ledger.get_amount(PLAYER, resource_id)
+	var full: bool = _sim.ledger.get_free_capacity(PLAYER, resource_id) == 0
 	var site_id: String = _site_needing_carried()
 	if full and carried == 0 and not site_id.is_empty():
 		# A pack full of materials storage keeps for construction: deliver them to make room.
@@ -240,7 +331,7 @@ func _haul_wood(target_milli: int, dt: float) -> void:
 		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
 	else:
 		_hauling_home = false
-		_gather_step("wood", dt)
+		_gather_step(resource_id, dt)
 
 
 ## An active site that needs something the player carries, or "".
@@ -319,7 +410,8 @@ func _go_to(point: Vector3, stop_distance: float, dt: float) -> void:
 	var distance: float = offset.length()
 	if distance <= stop_distance:
 		return
-	var speed: float = _balance.player_move_speed * _sim.movement_multiplier(Vector2(from.x, from.z))
+	var speed: float = _balance.player_move_speed * _sim.movement_multiplier(Vector2(from.x, from.z)) \
+		* (CASUAL_SPEED if _policy == Policy.CASUAL else 1.0)
 	var step: float = minf(speed * dt, distance - stop_distance)
 	var move: Vector2 = offset / distance * step
 	_player.global_position = Vector3(from.x + move.x, from.y, from.z + move.y)
@@ -408,6 +500,50 @@ func _track_milestones() -> void:
 			recovered = recovered and heated.has(zone_id)
 		if recovered:
 			_recovery_s = _seconds() - float(_surge["ended_s"])
+
+
+func _track_economy() -> void:
+	_ticks += 1
+	for resource_id: String in RESOURCES:
+		var stored: int = _sim.ledger.get_amount(STORAGE, resource_id)
+		_stored_sum[resource_id] = _stored_sum.get(resource_id, 0) + stored
+		if stored == 0:
+			_zero_ticks[resource_id] = _zero_ticks.get(resource_id, 0) + 1
+		elif stored >= _sim.ledger.get_capacity(STORAGE, resource_id):
+			_full_ticks[resource_id] = _full_ticks.get(resource_id, 0) + 1
+	if _sim.heat.deficit > 0.0:
+		_heat_short_ticks += 1
+	if _sim.population.food_efficiency() < 1.0:
+		_food_short_ticks += 1
+	if _first_survivor_s < 0.0 and _sim.population.get_population() > 0:
+		_first_survivor_s = _seconds()
+	for settler_id: String in _sim.workforce.get_workers():
+		_employed_ticks += 1
+		if _sim.workforce.state(settler_id) == Workforce.WORKING:
+			_working_ticks += 1
+			if _first_worker_s < 0.0:
+				_first_worker_s = _seconds()
+
+
+func _share(ticks: int) -> float:
+	return snappedf(ticks / float(maxi(_ticks, 1)), 0.001)
+
+
+## Persistent shortages, large surpluses and bottlenecks over the run (spec 15 step 2).
+func _warnings(storage: Dictionary, utilization: float) -> Array[String]:
+	var warnings: Array[String] = []
+	for resource_id: String in storage:
+		if SHORTAGE_RESOURCES.has(resource_id) and storage[resource_id]["zero_share"] > PERSISTENT_SHARE:
+			warnings.append("shortage: %s storage empty %d%% of the time" % [resource_id, roundi(storage[resource_id]["zero_share"] * 100.0)])
+		if storage[resource_id]["full_share"] > PERSISTENT_SHARE:
+			warnings.append("surplus: %s storage full %d%% of the time" % [resource_id, roundi(storage[resource_id]["full_share"] * 100.0)])
+	if _share(_heat_short_ticks) > BOTTLENECK_SHARE:
+		warnings.append("bottleneck: heat short %d%% of the time" % roundi(_share(_heat_short_ticks) * 100.0))
+	if _share(_food_short_ticks) > BOTTLENECK_SHARE:
+		warnings.append("bottleneck: food shortage %d%% of the time" % roundi(_share(_food_short_ticks) * 100.0))
+	if _employed_ticks > 0 and utilization < LOW_UTILIZATION:
+		warnings.append("bottleneck: workers working only %d%% of their time" % roundi(utilization * 100.0))
+	return warnings
 
 
 ## Finished heat consumers whose ground is thawed (they work), sorted.
@@ -567,7 +703,20 @@ func _summarize() -> void:
 		"pre_geothermal": _pre_geothermal if not _pre_geothermal.is_empty() else _wood_income_snapshot(),
 		"geothermal_built": not _pre_geothermal.is_empty(),
 		"surge_recovery_s": snappedf(_recovery_s, 0.1),
+		"first_survivor_s": snappedf(_first_survivor_s, 0.1),
+		"first_worker_s": snappedf(_first_worker_s, 0.1),
+		"population": _sim.population.get_population(),
 	}
+	var storage: Dictionary = {}
+	for resource_id: String in RESOURCES:
+		storage[resource_id] = {"average_milli": roundi(_stored_sum.get(resource_id, 0) / float(maxi(_ticks, 1))),
+			"zero_share": _share(_zero_ticks.get(resource_id, 0)), "full_share": _share(_full_ticks.get(resource_id, 0))}
+	var utilization: float = snappedf(_working_ticks / float(_employed_ticks), 0.001) if _employed_ticks > 0 else 0.0
+	summary["storage"] = storage
+	summary["heat_shortage_share"] = _share(_heat_short_ticks)
+	summary["food_shortage_share"] = _share(_food_short_ticks)
+	summary["worker_utilization"] = utilization
+	summary["warnings"] = _warnings(storage, utilization)
 
 
 func _seconds() -> float:

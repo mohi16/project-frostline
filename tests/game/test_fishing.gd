@@ -58,6 +58,8 @@ func test_fisher_fishes_and_carries_food_to_storage_at_the_target_rate() -> void
 	var rate: float = (_delivered + carried) / float(ResourceLedger.MILLI_PER_UNIT) / minutes
 	print("FISHER RATE: %.1f food/min (%.1f delivered, %.1f carried) over %.1f min" % [rate, _delivered / 1000.0, carried / 1000.0, minutes])
 	assert_between(rate, RATE_MIN, RATE_MAX, "feeds about four people with a little to spare")
+	var fed: float = rate * 60000.0 / Sim.balance.food_per_person_per_minute_milli / 60.0
+	assert_between(fed, 3.0, 5.0, "spec 14 (Phase 9): one fisher feeds 3-5 survivors")
 	_assert_conserved()
 
 

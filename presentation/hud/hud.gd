@@ -60,7 +60,7 @@ const LOSS_COLOR: String = "#ff9a8a"
 @onready var _death_message: Label = %DeathMessage
 @onready var _death_fade: ColorRect = %DeathFade
 @onready var _vignette: ShaderMaterial = (%FrostVignette as ColorRect).material
-@onready var _heat_label: Label = %HeatLabel
+@onready var _heat_label: RichTextLabel = %HeatLabel
 @onready var _toast_label: Label = %ToastLabel
 @onready var _surge_label: Label = %SurgeLabel
 @onready var _weather_label: Label = %WeatherLabel
@@ -133,10 +133,10 @@ func _refresh_heat() -> void:
 	if heat.get_zones().is_empty() and not construction.is_building_complete("campfire"):
 		_heat_label.text = ""
 		return
-	var lines: PackedStringArray = ["Heat: %.1f used of %.1f   (demand %.1f)" % [heat.output, heat.capacity, heat.demand]]
+	var lines: PackedStringArray = ["%s %.1f used of %.1f   (demand %.1f)" % [Icons.bbcode("heat", ICON_SIZE), heat.output, heat.capacity, heat.demand]]
 	var wood_per_minute: float = heat.fuel_per_minute.get("wood", 0) / float(ResourceLedger.MILLI_PER_UNIT)
 	var minutes: float = heat.fuel_minutes_left(Simulation.STORAGE)
-	lines.append("Fuel: %.1f wood/min%s" % [wood_per_minute, "" if minutes == INF else " - lasts %d min" % floori(minutes)])
+	lines.append("Fuel %s %.1f/min%s" % [Icons.bbcode("wood", ICON_SIZE), wood_per_minute, "" if minutes == INF else " - lasts %d min" % floori(minutes)])
 	var warn: bool = false
 	if construction.is_building_complete("campfire") and Sim.simulation.ledger.get_amount(Simulation.STORAGE, "wood") == 0:
 		lines.append("Campfire out - store wood to fuel it")
@@ -164,7 +164,9 @@ func _refresh_heat() -> void:
 	if not unheated.is_empty():
 		lines.append("Unheated: " + ", ".join(unheated))
 		warn = true
-	_heat_label.text = "\n".join(lines)
+	var text: String = "[right]%s[/right]" % "\n".join(lines)
+	if _heat_label.text != text:
+		_heat_label.text = text
 	_heat_label.self_modulate = DANGER_COLOR if warn else NORMAL_COLOR
 
 

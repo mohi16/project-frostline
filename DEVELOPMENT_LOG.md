@@ -376,3 +376,15 @@ The user ran the playtest gate (docs/PLAYTEST.md) with outside players after 8D 
 
 Next by the revised order: Phase 9, full economy simulation.
 
+## 2026-12-06 — Phase 9A: economy simulation step 2, and a Phase 13 slice
+
+**Built:** three archetypes in the headless runner (casual, ignores_heating, stockpiles) next to prepares / ignores_warning; per-tick measurements (time at zero / full and average stock per resource, heat and food shortage share, worker utilization, first survivor and first worker) and warnings for persistent shortages, surpluses and bottlenecks, written to the JSON/CSV reports. Balance checks gain the Phase 9 survivor and worker milestones; the fishing test checks that one fisher feeds 3-5.
+
+**Player model:** the scripted players now follow the goals: rescue a survivor who can join, keep food in storage, build a workplace only when a settler is free. Before that the bots built an empty lumber camp first and let their settlers starve: first survivor 399 s, first worker 477 s, worker utilization 29%.
+
+**Tuning:** the west reserve campfire opens after the shelter instead of after storage expansion: the campfire alone could not heat shelter, two relays and the lumber camp, so the first worker stood in an unheated camp. Results in ECONOMY.md (Phase 9A): first survivor 240.9 s, first worker 329.1 s, utilization 79% for the prepared player; every archetype plays through the first surge with no deaths and no broken invariants. Food shortages (8-14% of the run) are the next pressure.
+
+**Phase 13 slice (user request, icons instead of text):** the heat panel leads with the heat icon and shows fuel with the wood icon (rich text, right-aligned).
+
+**Tests:** archetype test (invariants, no deaths, step 2 fields), fisher-feeds check, heat panel icon. Full suite 246/246 locally.
+

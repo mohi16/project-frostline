@@ -24,7 +24,8 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 8C | Fishing station, workers and cold/Cold Surges, productivity modifiers | Done; merged at the user's instruction (auto-approve) |
 | 8D | Readability pass: resource icons, worker statuses, objectives, building requirements, production/demand feedback (dev quick save/load moved to Phase 10) | Done; merged at the user's instruction (auto-approve) |
 | 7 gate | Playtest gate with 5+ outside players (docs/PLAYTEST.md), deferred to here | Passed (2026-12-06, run and reported by the user) |
-| 9 | Full economy simulation | Not started |
+| 9A | Economy simulation step 2: archetypes, step 2 measurements and warnings, survivor/worker pacing checks, fisher check | Done; merged at the user's instruction (auto-approve) |
+| 9B | Automation-heavy / over-recruit archetypes, 50-worker stress test, upgrade payback once upgrades exist | Not started |
 | 10 | Persistence and reliability (includes the dev quick save/load moved from 8D) | Not started |
 | 12 | Exploration and equipment | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |

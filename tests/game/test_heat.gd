@@ -68,7 +68,9 @@ func test_hud_reports_campfire_out_of_fuel() -> void:
 	_complete("bld_campfire")
 	_complete("bld_shelter")
 	await wait_physics_frames(SIM_TICK_FRAMES)
-	var text: String = (_main.get_node("HUD").get_node("%HeatLabel") as Label).text
+	var label: RichTextLabel = _main.get_node("HUD").get_node("%HeatLabel")
+	var text: String = label.get_parsed_text()
+	assert_string_contains(label.text, Icons.path("heat"), "the heat line leads with the heat icon")
 	assert_string_contains(text, "Campfire out")
 	assert_string_contains(text, "Unheated: Basic Shelter")
 
