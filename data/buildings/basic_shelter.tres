@@ -11,3 +11,4 @@ storage_bonus_milli = Dictionary[String, int]({})
 shelter_radius = 1.2
 heat_demand = 1.0
 heat_priority = 0
+housing = 2

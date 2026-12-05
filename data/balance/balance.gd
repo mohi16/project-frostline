@@ -95,3 +95,17 @@ extends Resource
 @export var path_speed_multiplier: float = 1.15
 ## Width (metres) of an old road segment; inside it a revealed, thawed road counts as path.
 @export var road_width: float = 2.5
+
+@export_group("Population (spec 12)")
+## Food each settler eats per minute (milli-units). The player eats too once anyone has joined.
+@export var food_per_person_per_minute_milli: int = 2000
+## A food shortage lowers settlement productivity gradually over this many seconds...
+@export var food_shortage_ramp_seconds: float = 180.0
+## ...down to this multiplier; it recovers at the same speed once food is back.
+@export var food_shortage_min_efficiency: float = 0.5
+## Rescuing needs stored food for this many minutes of the grown settlement (spec: recruiting is
+## limited by food supply).
+@export var rescue_food_minutes: float = 2.0
+## Distance (metres) at which the player rescues a freed survivor.
+@export var rescue_range: float = 2.0
+

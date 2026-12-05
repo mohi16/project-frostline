@@ -93,6 +93,16 @@ func get_active_sites() -> Array[String]:
 	return ids
 
 
+## Finished sites, sorted.
+func get_completed_sites() -> Array[String]:
+	var ids: Array[String] = []
+	for site_id: String in _states:
+		if _states[site_id] == COMPLETE:
+			ids.append(site_id)
+	ids.sort()
+	return ids
+
+
 func is_building_complete(building_id: String) -> bool:
 	for site_id: String in _states:
 		if _states[site_id] == COMPLETE and _defs[site_id].id == building_id:

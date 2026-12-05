@@ -66,3 +66,9 @@ starting_tools = [ExtResource("8"), ExtResource("9")]
 drop_pickup_range = 1.3
 drop_spread = 1.3
 drop_seconds_per_unit = 0.06
+food_per_person_per_minute_milli = 2000
+food_shortage_ramp_seconds = 180.0
+food_shortage_min_efficiency = 0.5
+rescue_food_minutes = 2.0
+rescue_range = 2.0
+

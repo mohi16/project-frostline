@@ -1,6 +1,7 @@
 class_name ThawDiscoveries
 extends RefCounted
-## Things buried under the snow (spec 2.1): supply caches and old road segments. Each is revealed
+## Things buried under the snow (spec 2.1): supply caches, old road segments and survivors frozen
+## in the ice (points: revealed only, their meaning lives elsewhere, e.g. Population). Each is revealed
 ## permanently the first time its point lies on thawed ground. Cache contents become resources only
 ## when collected (production), so they count like gathering in the conservation check.
 
@@ -12,6 +13,8 @@ signal cache_emptied(cache_id: String)
 var _caches: Dictionary[String, Dictionary] = {}
 ## road segment id -> {"from": Vector2, "to": Vector2}
 var _roads: Dictionary[String, Dictionary] = {}
+## point id -> position (survivors)
+var _points: Dictionary[String, Vector2] = {}
 var _revealed: Dictionary[String, bool] = {}
 ## cache id -> resource id -> milli-units still inside
 var _remaining: Dictionary[String, Dictionary] = {}
@@ -25,6 +28,11 @@ func register_cache(cache_id: String, def: BuriedCacheDef, position: Vector2) ->
 
 func register_road_segment(segment_id: String, from: Vector2, to: Vector2) -> void:
 	_roads[segment_id] = {"from": from, "to": to}
+
+
+## A plain point revealed when its ground thaws (a survivor frozen in the ice).
+func register_point(point_id: String, position: Vector2) -> void:
+	_points[point_id] = position
 
 
 func is_revealed(discovery_id: String) -> bool:
@@ -77,6 +85,9 @@ func tick(heat: HeatNetwork) -> void:
 	for cache_id: String in _sorted(_caches.keys()):
 		if not is_revealed(cache_id) and heat.is_point_thawed(_caches[cache_id]["position"]):
 			_reveal(cache_id)
+	for point_id: String in _sorted(_points.keys()):
+		if not is_revealed(point_id) and heat.is_point_thawed(_points[point_id]):
+			_reveal(point_id)
 	for segment_id: String in _sorted(_roads.keys()):
 		var segment: Dictionary = _roads[segment_id]
 		var middle: Vector2 = (segment["from"] + segment["to"]) * 0.5

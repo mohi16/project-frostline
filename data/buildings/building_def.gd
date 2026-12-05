@@ -16,5 +16,7 @@ extends Resource
 @export var heat_demand: float = 0.0
 ## Who gets heat first when supply is short (spec 11): 0 residential, 1 food, 2 other production.
 @export var heat_priority: int = 2
+## Settlers the finished building houses (spec 13: basic shelter 2); 0 = none.
+@export var housing: int = 0
 ## Heated radius (metres) of a heat relay; 0 = not a relay. Upkeep scales with it (Balance).
 @export var relay_radius: float = 0.0

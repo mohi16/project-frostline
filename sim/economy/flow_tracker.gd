@@ -3,13 +3,14 @@ extends RefCounted
 ## Per-minute resource flows for the debug overlay and the headless simulation (spec 15): what was
 ## gathered or found (production), used up by finished buildings (construction), burned as fuel
 ## (heating) and lost by documented rules (losses), summed over the last minute of ticks.
-## Reads ledger signals only; it never changes stock. Fuel is the only thing consumed from storage
-## and completion the only thing consumed from site inventories, so consumption splits by inventory.
+## Reads ledger signals only; it never changes stock. Settlers eat food from storage (eating), fuel
+## burns from storage (heating) and completion consumes site inventories (construction).
 
 const PRODUCTION: String = "production"
 const CONSTRUCTION: String = "construction"
 const HEATING: String = "heating"
 const LOSSES: String = "losses"
+const EATING: String = "eating"
 
 var _window: int
 var _index: int = 0
@@ -23,7 +24,7 @@ func _init(ledger: ResourceLedger, tick_rate_hz: int) -> void:
 	_window = tick_rate_hz * 60
 	ledger.produced.connect(func(_inventory: String, resource_id: String, amount: int) -> void: _add(PRODUCTION, resource_id, amount))
 	ledger.consumed.connect(func(inventory: String, resource_id: String, amount: int) -> void:
-		_add(HEATING if inventory == Simulation.STORAGE else CONSTRUCTION, resource_id, amount))
+		_add(_consumption_category(inventory, resource_id), resource_id, amount))
 	ledger.lost.connect(func(_inventory: String, resource_id: String, amount: int) -> void: _add(LOSSES, resource_id, amount))
 
 
@@ -35,7 +36,7 @@ func per_minute(category: String, resource_id: String) -> int:
 ## Production minus everything spent or lost over the last minute, milli-units.
 func net_per_minute(resource_id: String) -> int:
 	return per_minute(PRODUCTION, resource_id) - per_minute(CONSTRUCTION, resource_id) \
-		- per_minute(HEATING, resource_id) - per_minute(LOSSES, resource_id)
+		- per_minute(HEATING, resource_id) - per_minute(EATING, resource_id) - per_minute(LOSSES, resource_id)
 
 
 ## One fixed tick: everything recorded since the last tick enters the window, the oldest tick leaves.
@@ -84,3 +85,10 @@ func _add(category: String, resource_id: String, amount: int) -> void:
 		_rings[key] = ring
 		_sums[key] = 0
 	_pending[key] = _pending.get(key, 0) + amount
+
+
+static func _consumption_category(inventory: String, resource_id: String) -> String:
+	if inventory != Simulation.STORAGE:
+		return CONSTRUCTION
+	return EATING if resource_id == Population.FOOD else HEATING
+

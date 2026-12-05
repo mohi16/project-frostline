@@ -19,6 +19,8 @@ var heat: HeatNetwork
 var discoveries: ThawDiscoveries = ThawDiscoveries.new()
 var weather: Weather
 var cold_surge: ColdSurge
+## Settlers, housing and food (Phase 8A).
+var population: Population
 ## Per-minute flows for the debug overlay and the headless simulation (spec 15).
 var flows: FlowTracker
 
@@ -34,6 +36,7 @@ func _init(balance: Balance) -> void:
 	heat = HeatNetwork.new(balance, ledger, construction)
 	weather = Weather.new(balance)
 	cold_surge = ColdSurge.new(balance)
+	population = Population.new(balance, ledger, construction, discoveries)
 	_apply_weather()
 	flows = FlowTracker.new(ledger, balance.sim_tick_rate_hz)
 	ledger.add_inventory(PLAYER_INVENTORY, {}, balance.backpack_capacity_milli)
@@ -54,6 +57,7 @@ func tick() -> void:
 	cold_surge.observe_heat(heat)
 	discoveries.tick(heat)
 	survival.tick()
+	population.tick()
 	flows.tick()
 	ticked.emit(tick_count)
 
@@ -70,6 +74,7 @@ func to_save_data() -> Dictionary:
 		"discoveries": discoveries.to_save_data(),
 		"weather": weather.to_save_data(),
 		"cold_surge": cold_surge.to_save_data(),
+		"population": population.to_save_data(),
 		"flows": flows.to_save_data(),
 	}
 
@@ -86,6 +91,7 @@ func load_save_data(data: Dictionary) -> void:
 	discoveries.load_save_data(data.get("discoveries", {}))
 	weather.load_save_data(data.get("weather", {}))
 	cold_surge.load_save_data(data.get("cold_surge", {}))
+	population.load_save_data(data.get("population", {}))
 	flows.load_save_data(data.get("flows", {}))
 	_apply_weather()
 
