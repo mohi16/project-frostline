@@ -400,3 +400,5 @@ Next by the revised order: Phase 9, full economy simulation.
 
 **Tests:** archetype test covers all seven archetypes; stress test. Full suite 247/247 locally.
 
+**CI** on `phase-9b` (`3c121a1`): 247/247 (stress on the CI runner: tick 0.12 ms, worker step 0.41 ms). Merged into `main` at the user's instruction (auto-approve).
+
