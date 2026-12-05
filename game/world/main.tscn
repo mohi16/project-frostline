@@ -115,11 +115,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 9)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0, 9)
 site_id = "bld_geothermal"
 requires_site = "bld_storage_expansion"
+requires_surges = 1
 
 [node name="RelaySiteNorth" parent="." instance=ExtResource("15")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -2)
 site_id = "bld_relay_1"
-requires_site = "bld_geothermal"
+requires_site = "bld_shelter"
 
 [node name="RelaySiteFarNorth" parent="." instance=ExtResource("15")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, -6)
@@ -129,7 +130,7 @@ requires_site = "bld_relay_1"
 [node name="RelaySiteSouth" parent="." instance=ExtResource("15")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 11)
 site_id = "bld_relay_3"
-requires_site = "bld_geothermal"
+requires_site = "bld_shelter"
 
 [node name="ReserveCampfireNorth" parent="." instance=ExtResource("7")]
 position = Vector3(-3, 0, -11)

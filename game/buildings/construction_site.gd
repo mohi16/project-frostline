@@ -15,6 +15,8 @@ const REVEAL_SECONDS: float = 0.4
 @export var site_id: String = ""
 ## Site that must be complete before this one opens; empty = open from the start.
 @export var requires_site: String = ""
+## Cold Surges that must have passed before this one opens (e.g. 1 = after the first surge).
+@export var requires_surges: int = 0
 
 var _hint: String = ""
 var _hint_until_msec: int = 0
@@ -33,13 +35,13 @@ func _ready() -> void:
 	construction.site_started.connect(_on_site_event)
 	construction.site_completed.connect(_on_site_event)
 	construction.site_completed.connect(_on_site_completed)
+	Sim.simulation.cold_surge.ended.connect(_try_open)
 	construction.site_cancelled.connect(_on_site_event)
 	construction.delivered.connect(_on_delivered)
 	for stage: Node in _stages.get_children():
 		(stage as Node3D).visible = false
 	_refresh(false)
-	if requires_site.is_empty() or construction.get_state(requires_site) == ConstructionLedger.COMPLETE:
-		construction.start_site(site_id)
+	_try_open()
 
 
 func _process(_delta: float) -> void:
@@ -72,8 +74,17 @@ func _on_site_event(changed_id: String) -> void:
 
 # Only completion unlocks: starting or cancelling the required site must not.
 func _on_site_completed(completed_id: String) -> void:
-	if completed_id == requires_site and get_state().is_empty():
-		Sim.simulation.construction.start_site(site_id)
+	if completed_id == requires_site:
+		_try_open()
+
+
+## Opens the plot once its required site is complete and enough Cold Surges have passed.
+func _try_open() -> void:
+	var sim: Simulation = Sim.simulation
+	if not get_state().is_empty() or sim.cold_surge.completed_count < requires_surges:
+		return
+	if requires_site.is_empty() or sim.construction.get_state(requires_site) == ConstructionLedger.COMPLETE:
+		sim.construction.start_site(site_id)
 
 
 func _on_delivered(changed_id: String, _resource_id: String, _amount: int) -> void:

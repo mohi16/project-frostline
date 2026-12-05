@@ -15,7 +15,7 @@ Phases from spec section 18. Each phase stops for approval before the next.
 | 6B | Cold Surge gameplay | Done; CI 164/164, merged with approval (manual QA pending) |
 | 6C | Weather presentation and game feel | Done; CI 171/171 + clean launch, 1280x800 rendered QA, merged with approval (manual playtest pending) |
 | 7A | Headless simulation, debug overlay, invariant sweep | Done; CI 183/183, merged with approval |
-| 7B | Balance checks and Region 1 tuning (start to end of first surge) | Not started |
+| 7B | Balance checks and Region 1 tuning (start to end of first surge) | Done on branch `phase-7b`; continuing into 7C at the user's request |
 | 7C | Android smoke test, performance/renderer review, playtest script, gate | Not started |
 | 8 | Survivors and worker automation | Not started |
 | 9 | Full economy simulation | Not started |

@@ -218,3 +218,15 @@ Phase 7 split (proposed, like Phase 6): 7A headless simulation, debug overlay an
 
 **Tests added:** flow tracker (category split, exact one-minute window, transfers not counted, losses and net, save/load), headless runner (determinism, both policies through the first surge with every invariant), overlay lines. CI result: see the run on branch `phase-7a`.
 - CI on `phase-7a` (`d2dfb61`): 183/183, identical headless results on Linux. User approved; merged into `main`.
+
+## 2026-12-05 — Phase 7B: balance checks and Region 1 tuning
+
+**Built:** runner milestones (warm shelter, first buried cache), wood income and heating up to geothermal, pre-surge snapshot at the warning and recovery time after the surge, and a round-trip probe in early-game snow. `tools/balance_checks.gd` evaluates the spec 14 checks and the pacing table; `tools/balance_report.tscn` prints them; `tests/game/test_balance_checks.gd` asserts them. `ConstructionSite.requires_surges` opens a plot after N Cold Surges.
+
+**Baseline -> tuned** (full table in ECONOMY.md): heating share 6.1% -> 20.9%; geothermal 4.6 -> 14.6 min; the player who ignores the warning went from losing nothing to running out of fuel with the shelter and an outpost frozen and 4 zones lost, recovering 16.8 s after the surge; prepared player still loses nothing. Changes: geothermal opens after the first surge and costs 20/10; relays open after the shelter.
+
+**Measurement fixes found while tuning:** the first round-trip probe ran the full interaction rules and delivered part of its load to an open plot (one 7.0 s "trip"); it now gathers with the same cycle/yield directly and unloads at storage. Check 5 first snapshotted at the surge's start, when the over-expanding player was already short, making recovery a meaningless 0 s; it now snapshots at the warning.
+
+**Tests changed:** build-by-command fixtures open plots explicitly (plot order is game-layer logic with its own test); the unlock-order test now covers relays after the shelter and geothermal after the first surge.
+
+**Open for the gate:** the efficient scripted player is faster than the spec's manual bands (wood 38.7/min vs 18-29, round trips 18-19 s vs 25-40 s, warm shelter 106 s vs 2-3 min); humans are expected 1.3-1.5x slower. Verify with real playtesters in 7C.

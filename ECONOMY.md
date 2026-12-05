@@ -153,6 +153,33 @@ Phase 4 re-run with a bot that walks to the nearest fire below 35 warmth and sta
 
 Not changed now: spec section 18 puts Region 1 tuning at the Phase 7 gate, with human playtests. Candidate levers then: move the guaranteed trees farther out, lower tree capacity, or raise the shelter cost.
 
+## Phase 7B balance checks and Region 1 tuning
+
+Measured by `tools/balance_checks.gd` (run: `godot --headless --path . res://tools/balance_report.tscn`; asserted by `tests/game/test_balance_checks.gd`) with the efficient scripted player from a new game to 16:00 (first surge 10:00-13:00 plus the recovery window).
+
+**Tuning applied (spec 13/14 "initial test values"):**
+- Geothermal station opens only after the first Cold Surge has passed (`requires_surges = 1`) instead of after the storage expansion. Before: built at 4.6 min, which made the first surge trivial and wood heating negligible.
+- Geothermal cost 25 wood / 15 stone -> **20 wood / 10 stone**, so an efficient player finishes it inside the 10-15 min window after 13:00.
+- Heat relays (north, south) open after the shelter instead of after geothermal: territory and the first buried cache arrive in the campfire era.
+
+| Spec 14 check / pacing | Before 7B | After 7B | Target |
+|---|---:|---:|---|
+| Max identical gathering for an early building | 0.5 min* | 0.52 min | <= ~2 min |
+| Pre-geothermal heating share of wood income | 6.1% | **20.9%** | 15-30% |
+| Prepared player: frozen buildings in the first surge | none | none | none |
+| Player ignoring the warning: recovery after the surge ends | 0 s (nothing lost) | **16.8 s** (fuel ran out; shelter and outpost froze; 4 zones lost) | <= 3 min |
+| First resource / first construction | 3.9 s / 12.7 s | 3.9 s / 12.7 s | < 10 s / < 60 s |
+| Warm shelter | 106 s | 106 s | 2-3 min |
+| First buried cache | 284 s | 286 s | 3-5 min |
+| Warning / first surge | 7:00 / 10:00 | 7:00 / 10:00 | ~7 / ~10 min |
+| Geothermal | 4.6 min | **14.6 min** | 10-15 min |
+
+\* the first probe let construction plots take part of the load; the probe now gathers with the game's cycle and yield rules and unloads at storage only.
+
+Recovery is measured against what worked **when the surge was announced** (spec: "pre-surge production"): an over-expanding player can already be short before the surge arrives.
+
+**Efficient player vs humans:** the scripted player walks straight lines without hesitation. Measured early-game round trips in snow: wood 18.4-19.0 s (38.7/min), stone 18.6-28.7 s (32.6/min), against the spec's 25-40 s and 18-29 wood/min for manual play. Humans are expected to be about 1.3-1.5x slower, which lands in the spec bands; warm shelter (106 s for the bot) likewise. The tests therefore assert upper bounds for pacing, plus both bounds for the scheduled warning, surge and geothermal. Human pacing is checked at the Phase 7 playtest gate (`docs/PLAYTEST.md`).
+
 ## Calibration log (spec 16.3)
 
 ### 2026-12-05, Phase 7A: headless runner vs physics bot

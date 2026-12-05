@@ -56,6 +56,15 @@ var _first_resource: float = -1.0
 var _surge: Dictionary = {}
 var _heating_total: Dictionary = {}
 var _construction_total: Dictionary = {}
+var _warm_shelter_s: float = -1.0
+var _first_cache_s: float = -1.0
+## Wood produced and burned for heat up to the moment geothermal was finished (spec 14 check).
+var _pre_geothermal: Dictionary = {}
+## Heat consumers working and zones heated when the surge was announced; recovery waits for all.
+var _pre_surge_buildings: Array[String] = []
+var _pre_surge_zones: Array[String] = []
+var _recovery_s: float = -1.0
+var _probe_progress: float = 0.0
 
 
 ## Loads the level under parent with a fresh simulation and stops the real-time tick.
@@ -75,8 +84,11 @@ func setup(parent: Node, policy: Policy) -> void:
 	_sensor = _player.get_node("ExposureSensor")
 	_interaction = _player.get_node("InteractionComponent")
 	_sim.construction.site_completed.connect(func(site_id: String) -> void: _completed[site_id] = _seconds())
-	_sim.cold_surge.warned.connect(func() -> void: _surge["warned_s"] = _seconds())
-	_sim.cold_surge.started.connect(func() -> void: _surge["started_s"] = _seconds())
+	_sim.cold_surge.warned.connect(_on_surge_warned)
+	_sim.cold_surge.started.connect(_on_surge_started)
+	_sim.discoveries.revealed.connect(func(discovery_id: String) -> void:
+		if _first_cache_s < 0.0 and discovery_id.begins_with("cache"):
+			_first_cache_s = _seconds())
 	_sim.cold_surge.ended.connect(_on_surge_ended)
 	_sim.ledger.consumed.connect(func(inventory: String, resource_id: String, amount: int) -> void:
 		var totals: Dictionary = _heating_total if inventory == STORAGE else _construction_total
@@ -99,6 +111,7 @@ func run(seconds: float) -> void:
 		if _step % steps_per_tick == 0:
 			_sim.tick()
 			_check_invariants()
+			_track_milestones()
 		if _step % sample_steps == 0:
 			samples.append(_sample())
 	_summarize()
@@ -214,12 +227,7 @@ func _build_step(site_id: String, dt: float) -> void:
 
 
 func _gather_step(resource_id: String, dt: float) -> void:
-	var best: GatherNode = null
-	for node: Node in _main.get_tree().get_nodes_in_group(GatherNode.GROUP):
-		var candidate: GatherNode = node
-		if candidate.def.resource_id == resource_id and candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT \
-				and (best == null or _distance(candidate.global_position) < _distance(best.global_position)):
-			best = candidate
+	var best: GatherNode = _nearest_gatherable(resource_id)
 	if best != null:
 		_go_to(best.global_position, _balance.gather_range - REACH_MARGIN, dt)
 
@@ -294,10 +302,136 @@ func _sample() -> Dictionary:
 	return row
 
 
+# Pre-surge production = what worked when the surge was announced (spec 14 check 5).
+func _on_surge_warned() -> void:
+	_surge["warned_s"] = _seconds()
+	_pre_surge_buildings = _working_buildings()
+	_pre_surge_zones = _heated_zones()
+
+
+func _on_surge_started() -> void:
+	_surge["started_s"] = _seconds()
+
+
 func _on_surge_ended() -> void:
 	_surge["ended_s"] = _seconds()
 	_surge["frozen_buildings"] = _sim.cold_surge.affected_buildings.duplicate()
 	_surge["lost_zones"] = _sim.cold_surge.affected_zones.duplicate()
+
+
+func _track_milestones() -> void:
+	var ledger: ResourceLedger = _sim.ledger
+	if _warm_shelter_s < 0.0:
+		for site_id: String in _working_buildings():
+			if _sim.construction.get_def(site_id).shelter_radius > 0.0:
+				_warm_shelter_s = _seconds()
+	if _pre_geothermal.is_empty() and _sim.construction.is_building_complete("geothermal_station"):
+		_pre_geothermal = _wood_income_snapshot()
+	if _surge.has("ended_s") and _recovery_s < 0.0 and not _sim.cold_surge.active:
+		var working: Array[String] = _working_buildings()
+		var heated: Array[String] = _heated_zones()
+		var recovered: bool = true
+		for site_id: String in _pre_surge_buildings:
+			recovered = recovered and working.has(site_id)
+		for zone_id: String in _pre_surge_zones:
+			recovered = recovered and heated.has(zone_id)
+		if recovered:
+			_recovery_s = _seconds() - float(_surge["ended_s"])
+
+
+## Finished heat consumers whose ground is thawed (they work), sorted.
+func _working_buildings() -> Array[String]:
+	var ids: Array[String] = []
+	for node: Node in _main.get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		var site: ConstructionSite = node
+		if site.def.heat_demand > 0.0 and site.get_state() == ConstructionLedger.COMPLETE 				and _sim.heat.is_building_operating(site.site_id):
+			ids.append(site.site_id)
+	ids.sort()
+	return ids
+
+
+## Zones heated and fully thawed, sorted.
+func _heated_zones() -> Array[String]:
+	var ids: Array[String] = []
+	var zones: Dictionary = _sim.heat.get_zones()
+	for zone_id: String in zones:
+		if zones[zone_id]["heated"]:
+			ids.append(zone_id)
+	ids.sort()
+	return ids
+
+
+func _wood_income_snapshot() -> Dictionary:
+	return {"at_s": snappedf(_seconds(), 0.1), "wood_produced": _sim.ledger.total_produced.get("wood", 0),
+		"wood_heating": _heating_total.get("wood", 0)}
+
+
+## Manual round trips in early-game snow from a fresh start (spec 12): walk to the nearest node of
+## the resource, gather until the backpack is full, walk back to storage and unload. Unloading is a
+## plain transfer plus the game's per-unit deposit time, so open plots cannot keep the load.
+## Returns {"units_per_minute": float, "trip_seconds": Array}.
+func measure_round_trips(resource_id: String, trips: int) -> Dictionary:
+	var dt: float = 1.0 / PHYSICS_HZ
+	@warning_ignore("integer_division") # 60 physics steps per second over a 10 Hz tick = 6
+	var steps_per_tick: int = PHYSICS_HZ / _balance.sim_tick_rate_hz
+	var start: float = _seconds()
+	var trip_seconds: Array = []
+	var delivered: int = 0
+	var depot: Vector3 = _depot().global_position
+	var unload_reach: float = _balance.deposit_range + REACH_MARGIN
+	for trip: int in trips:
+		var trip_start: float = _seconds()
+		var unloading: bool = false
+		var wait_steps: int = 0
+		while true:
+			if unloading:
+				if wait_steps == 0:
+					break
+				wait_steps -= 1
+			elif _sim.ledger.get_free_capacity(PLAYER, resource_id) > 0:
+				_probe_gather(resource_id, dt)
+			elif _distance(depot) > unload_reach:
+				_go_to(depot, unload_reach - 0.1, dt)
+			else:
+				var load: int = _sim.ledger.get_amount(PLAYER, resource_id)
+				delivered += _sim.ledger.transfer(PLAYER, STORAGE, resource_id, load).accepted
+				_sim.ledger.add_capacity(STORAGE, resource_id, load)
+				unloading = true
+				@warning_ignore("integer_division") # whole units
+				wait_steps = roundi(load / ResourceLedger.MILLI_PER_UNIT * _balance.deposit_seconds_per_unit * PHYSICS_HZ)
+				continue
+			_sensor._physics_process(dt)
+			_step += 1
+			if _step % steps_per_tick == 0:
+				_sim.tick()
+		trip_seconds.append(snappedf(_seconds() - trip_start, 0.1))
+	var minutes: float = (_seconds() - start) / 60.0
+	return {"units_per_minute": snappedf(delivered / float(ResourceLedger.MILLI_PER_UNIT) / minutes, 0.1), "trip_seconds": trip_seconds}
+
+
+# Probe-only gathering: walk to the nearest node, then one gather per cycle_seconds, the same timing
+# and yield as InteractionComponent, without its delivery/storage priorities interfering.
+func _probe_gather(resource_id: String, dt: float) -> void:
+	var best: GatherNode = _nearest_gatherable(resource_id)
+	if best == null:
+		return
+	if _distance(best.global_position) > _balance.gather_range:
+		_probe_progress = 0.0
+		_go_to(best.global_position, _balance.gather_range - REACH_MARGIN, dt)
+		return
+	_probe_progress += dt
+	if _probe_progress >= best.def.cycle_seconds:
+		_probe_progress = 0.0
+		_sim.resource_nodes.gather(best.node_id, _sim.ledger, PLAYER)
+
+
+func _nearest_gatherable(resource_id: String) -> GatherNode:
+	var best: GatherNode = null
+	for node: Node in _main.get_tree().get_nodes_in_group(GatherNode.GROUP):
+		var candidate: GatherNode = node
+		if candidate.def.resource_id == resource_id and candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT 				and (best == null or _distance(candidate.global_position) < _distance(best.global_position)):
+			best = candidate
+	return best
 
 
 func _summarize() -> void:
@@ -322,6 +456,11 @@ func _summarize() -> void:
 		"lost_milli": ledger.total_lost.duplicate(),
 		"stored_milli": stored,
 		"invariant_violations": violations.size(),
+		"warm_shelter_s": snappedf(_warm_shelter_s, 0.1),
+		"first_cache_s": snappedf(_first_cache_s, 0.1),
+		"pre_geothermal": _pre_geothermal if not _pre_geothermal.is_empty() else _wood_income_snapshot(),
+		"geothermal_built": not _pre_geothermal.is_empty(),
+		"surge_recovery_s": snappedf(_recovery_s, 0.1),
 	}
 
 

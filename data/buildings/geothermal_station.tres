@@ -7,6 +7,6 @@
 script = ExtResource("1")
 id = "geothermal_station"
 display_name = "Geothermal Station"
-cost_milli = Dictionary[String, int]({"wood": 25000, "stone": 15000})
+cost_milli = Dictionary[String, int]({"wood": 20000, "stone": 10000})
 storage_bonus_milli = Dictionary[String, int]({})
 heat_source = ExtResource("2")

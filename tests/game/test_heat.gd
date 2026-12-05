@@ -25,18 +25,21 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
-func test_geothermal_opens_after_storage_and_relays_after_geothermal() -> void:
-	for site_id: String in ["bld_campfire", "bld_shelter"]:
-		_complete(site_id)
-	assert_eq(_sim.construction.get_state("bld_geothermal"), "")
-	_complete("bld_storage_expansion")
-	assert_eq(_sim.construction.get_state("bld_geothermal"), ConstructionLedger.ACTIVE)
+func test_plot_order_relays_after_shelter_geothermal_after_the_first_surge() -> void:
+	_complete("bld_campfire")
 	assert_eq(_sim.construction.get_state("bld_relay_1"), "")
-	_complete("bld_geothermal")
+	_complete("bld_shelter")
 	assert_eq(_sim.construction.get_state("bld_relay_1"), ConstructionLedger.ACTIVE)
 	assert_eq(_sim.construction.get_state("bld_relay_3"), ConstructionLedger.ACTIVE)
 	assert_eq(_sim.construction.get_state("bld_relay_2"), "")
-
+	_complete("bld_storage_expansion")
+	assert_eq(_sim.construction.get_state("bld_geothermal"), "", "closed until a Cold Surge has passed")
+	_sim.cold_surge.schedule_next_in(0.0)
+	while _sim.cold_surge.completed_count == 0:
+		_sim.tick()
+	assert_eq(_sim.construction.get_state("bld_geothermal"), ConstructionLedger.ACTIVE)
+	_complete("bld_relay_1")
+	assert_eq(_sim.construction.get_state("bld_relay_2"), ConstructionLedger.ACTIVE)
 
 func test_relays_extend_where_the_player_stays_warm() -> void:
 	_sim.ledger.produce(STORAGE, "wood", 30000)
@@ -72,6 +75,9 @@ func test_hud_reports_campfire_out_of_fuel() -> void:
 
 func _complete(site_id: String) -> void:
 	var def: BuildingDef = _sim.construction.get_def(site_id)
+	# Fixtures build in any order; plot unlocking (game layer) is tested separately.
+	if _sim.construction.get_state(site_id).is_empty():
+		_sim.construction.start_site(site_id)
 	for resource_id: String in def.cost_milli:
 		var amount: int = _sim.construction.get_remaining(site_id, resource_id)
 		while amount > 0:

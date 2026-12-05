@@ -207,6 +207,9 @@ func _finish_campsite_by_command(include_reserves: bool = true) -> void:
 		if not include_reserves and site_id.begins_with("bld_reserve_fire"):
 			continue
 		var def: BuildingDef = _sim.construction.get_def(site_id)
+		# Fixtures build in any order; plot unlocking (game layer) is tested separately.
+		if _sim.construction.get_state(site_id).is_empty():
+			_sim.construction.start_site(site_id)
 		for resource_id: String in def.cost_milli:
 			var amount: int = _sim.construction.get_remaining(site_id, resource_id)
 			while amount > 0:

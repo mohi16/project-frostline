@@ -85,6 +85,9 @@ func _build_camp() -> void:
 	var sim: Simulation = Sim.simulation
 	for site_id: String in SITES:
 		var def: BuildingDef = sim.construction.get_def(site_id)
+		# Fixtures build in any order; plot unlocking (game layer) is tested separately.
+		if sim.construction.get_state(site_id).is_empty():
+			sim.construction.start_site(site_id)
 		for resource_id: String in def.cost_milli:
 			var remaining: int = def.cost_milli[resource_id]
 			while remaining > 0:
