@@ -86,7 +86,7 @@ func _on_swung(_target: GatherNode, _tool: ToolDef, well_timed: bool, landed: bo
 
 
 func _hint_text(tool: ToolDef) -> String:
-	var verb: String = "chop" if tool.kind == "axe" else "mine"
+	var verb: String = {"axe": "chop", "pickaxe": "mine", "rod": "fish"}.get(tool.kind, "use the tool")
 	if harvest.swings < HOLD_HINT_SWINGS:
 		return "Hold LMB / Space / RT to %s" % verb
 	if not _well_timed_seen:

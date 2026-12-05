@@ -359,3 +359,11 @@ User asked for faster manual testing. Debug builds only (`game/debug/debug_keys.
 **Tests:** 2 workforce simulation tests (weather and the surge's 0.25x; sheltering on frozen ground until the surge ends, saved), 4 fishing scene tests (holes need the rod; fisher rate and conservation; the player fishes by hand; the fisher on the frozen lake shelters during a surge and returns after), worker scene tests updated (a stopped worker carries its load home first). Full suite 242/242 locally.
 
 **CI** on `phase-8c` (`2a1848f`): 242/242, rates identical to local. Merged into `main` at the user's instruction (auto-approve); 8D next.
+
+## 2026-12-06 — Phase 8D: readability pass (in progress)
+
+**Done so far on `phase-8d`:** original SVG icons (`assets/icons/`: wood, stone, food, heat); HUD storage and backpack lines with icons and net change per minute; plot rows under each building name (icon + "5 more (3/8)", plus "uses N heat" for heated buildings); objectives extended to the Region 1 flow (relay, rescue, lumber camp, storage, surge, geothermal, fishing station); rod hint "Hold ... to fish"; out-of-food hint mentions fishing. Construction and tutorial tests pass locally (12/12, 17/17).
+
+**Moved to Phase 10:** the dev quick save/load. Loading happens after the world's nodes register, and drops, workers, survivors and plots only rebuild from signals a load does not emit; making the game layer rebuild from a save is Phase 10's job. F1/F2/F4 cover fast setup meanwhile.
+
+**Left:** full suite and CI, ECONOMY/README/AGENTS notes, merge, then stop at the Phase 7 playtest gate (needs outside players).

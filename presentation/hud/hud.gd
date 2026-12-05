@@ -1,5 +1,6 @@
 extends CanvasLayer
-## Minimal HUD: storage, backpack fill and a clear message when something is full. Read-only.
+## Minimal HUD: storage (with icons and net change per minute), backpack, objectives and a clear
+## message when something is full. Read-only.
 
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const NORMAL_COLOR: Color = Color(0.95, 0.97, 1.0)
@@ -27,16 +28,26 @@ const ZONE_TEXT: Dictionary[int, String] = {
 	PlayerSurvival.Zone.SHELTER_HEATED: "Warm shelter - warming up fast",
 }
 const OBJECTIVES: Dictionary[String, String] = {
-	"gather_wood": "Goal: walk up to a tree to gather wood",
-	"build_campfire": "Goal: bring wood to the campfire plot",
-	"build_shelter": "Goal: build the shelter",
-	"build_storage": "Goal: expand your storage",
+	"gather_wood": "Goal: chop a tree and walk over the logs to pick them up",
+	"build_campfire": "Goal: bring wood to the glowing campfire plot",
+	"build_shelter": "Goal: build the shelter - a bed and a warm place to wake up",
+	"build_relay": "Goal: build a heat relay to push the frost line out",
+	"rescue_survivor": "Goal: thaw the ground around a survivor in the ice, then walk up to them",
+	"build_lumber_camp": "Goal: build the lumber camp - a settler will chop wood for you",
+	"build_storage": "Goal: expand your storage (it opens the reserve campfires)",
+	"survive_surge": "Goal: get ready for the Cold Surge - store wood, add heat",
 	"build_geothermal": "Goal: build the geothermal station on the hot spring",
-	"": "Campsite established!",
+	"build_fishing_station": "Goal: build the fishing station by the frozen lake",
+	"": "Settlement established! Look beyond the frost line for more survivors.",
 }
+const ICON_SIZE: int = 24
+## Net change per minute shown only from this size (units), so idle storage stays quiet.
+const RATE_SHOWN_FROM: float = 0.5
+const GAIN_COLOR: String = "#9fe39f"
+const LOSS_COLOR: String = "#ff9a8a"
 
-@onready var _storage_label: Label = %StorageLabel
-@onready var _backpack_label: Label = %BackpackLabel
+@onready var _storage_label: RichTextLabel = %StorageLabel
+@onready var _backpack_label: RichTextLabel = %BackpackLabel
 @onready var _backpack_bar: ProgressBar = %BackpackBar
 @onready var _status_label: Label = %StatusLabel
 @onready var _objective_label: Label = %ObjectiveLabel
@@ -71,6 +82,7 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	_refresh_storage()
 	_refresh_blocked()
 	_refresh_survival()
 	_refresh_heat()
@@ -214,23 +226,16 @@ func _on_ledger_changed(_inventory_id: String, _resource_id: String, _amount: in
 
 func _refresh() -> void:
 	var ledger: ResourceLedger = Sim.simulation.ledger
-	var parts: PackedStringArray = []
-	for resource_id: String in Sim.balance.storage_capacity_milli:
-		parts.append("%s %s/%s" % [resource_id.capitalize(), _units(ledger.get_amount(Simulation.STORAGE, resource_id)), _units(ledger.get_capacity(Simulation.STORAGE, resource_id))])
-	# Titled, so storage amounts are never read as what the player carries.
-	_storage_label.text = "Storage:  " + "   ".join(parts)
 	var population: Population = Sim.simulation.population
-	if population.get_population() > 0:
-		_storage_label.text += "\nSettlers %d (beds %d, %d working)   eating %s food/min" % [population.get_population(), population.housing_capacity(),
-			_working(), _units(population.food_per_minute_milli())]
+	_refresh_storage()
 	var carried: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
 	var full: bool = carried >= capacity
 	var contents: PackedStringArray = []
 	for resource_id: String in ledger.get_resources(PLAYER):
 		if ledger.get_amount(PLAYER, resource_id) >= ResourceLedger.MILLI_PER_UNIT:
-			contents.append("%s %s" % [_units(ledger.get_amount(PLAYER, resource_id)), resource_id])
-	_backpack_label.text = "Backpack %s/%s" % [_units(carried), _units(capacity)] + ("" if contents.is_empty() else ":  " + ", ".join(contents))
+			contents.append("%s %s" % [Icons.bbcode(resource_id, ICON_SIZE), _units(ledger.get_amount(PLAYER, resource_id))])
+	_backpack_label.text = "Backpack %s/%s" % [_units(carried), _units(capacity)] + ("" if contents.is_empty() else ":  " + "  ".join(contents))
 	_backpack_bar.max_value = capacity
 	_backpack_bar.value = carried
 	_backpack_bar.modulate = FULL_COLOR if full else NORMAL_COLOR
@@ -241,7 +246,7 @@ func _refresh() -> void:
 		if excess and ledger.get_free_capacity(Simulation.STORAGE, resource_id) == 0:
 			blocked.append(resource_id.capitalize())
 	if population.get_hunger_seconds() > 0.0 and ledger.get_amount(Simulation.STORAGE, Population.FOOD) == 0:
-		_status_label.text = "Out of food - settlers slow down (%d%%). Forage berries and store them." % roundi(population.food_efficiency() * 100.0)
+		_status_label.text = "Out of food - settlers slow down (%d%%). Forage berries or fish at the lake, then store it." % roundi(population.food_efficiency() * 100.0)
 		_status_label.self_modulate = BLOCKED_COLOR
 	elif not blocked.is_empty():
 		_status_label.text = "Storage full: %s" % ", ".join(blocked)
@@ -252,6 +257,26 @@ func _refresh() -> void:
 	else:
 		_status_label.text = ""
 	_objective_label.text = OBJECTIVES.get(Tutorial.current_step(Sim.simulation), "")
+
+
+# Polled: the per-minute flows change every tick. Titled, so storage is never read as the backpack.
+func _refresh_storage() -> void:
+	var ledger: ResourceLedger = Sim.simulation.ledger
+	var parts: PackedStringArray = []
+	for resource_id: String in Sim.balance.storage_capacity_milli:
+		var part: String = "%s %s/%s" % [Icons.bbcode(resource_id, ICON_SIZE), _units(ledger.get_amount(Simulation.STORAGE, resource_id)),
+			_units(ledger.get_capacity(Simulation.STORAGE, resource_id))]
+		var net: float = Sim.simulation.flows.net_per_minute(resource_id) / float(ResourceLedger.MILLI_PER_UNIT)
+		if absf(net) >= RATE_SHOWN_FROM:
+			part += " [color=%s]%+.0f/min[/color]" % [GAIN_COLOR if net > 0.0 else LOSS_COLOR, net]
+		parts.append(part)
+	var text: String = "Storage   " + "    ".join(parts)
+	var population: Population = Sim.simulation.population
+	if population.get_population() > 0:
+		text += "\nSettlers %d (beds %d, %d working)   eating %s %s/min" % [population.get_population(), population.housing_capacity(),
+			_working(), _units(population.food_per_minute_milli()), Icons.bbcode(Population.FOOD, ICON_SIZE)]
+	if _storage_label.text != text:
+		_storage_label.text = text
 
 
 # Polled: the player's interaction state is not a simulation event.

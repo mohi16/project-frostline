@@ -1,7 +1,8 @@
 class_name ConstructionSite
 extends Node3D
 ## A building plot. Materials and progress live in the simulation; this node shows them:
-## stages appear as materials arrive, and the label lists what is still missing.
+## stages appear as materials arrive; under the name, one row per material (icon, what is still
+## missing) and, for buildings that need heat, how much they use (Phase 8D).
 
 const GROUP: StringName = &"construction_sites"
 const STAGE_POP_SECONDS: float = 0.3
@@ -20,10 +21,22 @@ const REVEAL_SECONDS: float = 0.4
 
 ## Gap on the ground between the plot's ring and its label, metres.
 const LABEL_GAP: float = 0.2
+## Rows under the name, in the camera's plane (metres): first row's top, row step, icon and text x.
+const ROWS_TOP: float = 0.45
+const ROW_HEIGHT: float = 0.42
+const ICON_X: float = -0.42
+const TEXT_X: float = -0.18
+## 64 px icons at this size are about 0.35 m.
+const ICON_PIXEL_SIZE: float = 0.0055
+const HEAT: String = "heat"
 
 var _hint: String = ""
 var _hint_until_msec: int = 0
 var _bump_tween: Tween
+## Camera-facing rows under the name: per material (and heat), plus a hint line.
+var _needs: Node3D
+var _need_labels: Dictionary[String, Label3D] = {}
+var _hint_label: Label3D
 
 @onready var _stages: Node3D = %Stages
 @onready var _plot: Node3D = %Plot
@@ -44,6 +57,7 @@ func _ready() -> void:
 	for stage: Node in _stages.get_children():
 		(stage as Node3D).visible = false
 	_place_label()
+	_build_needs()
 	_refresh(false)
 	_try_open()
 
@@ -51,8 +65,16 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var state: String = get_state()
 	_label.visible = state == ConstructionLedger.ACTIVE or is_paused()
+	_needs.visible = state == ConstructionLedger.ACTIVE
 	if _label.visible:
-		_label.text = _label_text() if state == ConstructionLedger.ACTIVE else "%s\nFROZEN - needs heat" % def.display_name.to_upper()
+		_label.text = def.display_name.to_upper() if state == ConstructionLedger.ACTIVE else "%s\nFROZEN - needs heat" % def.display_name.to_upper()
+	if _needs.visible:
+		var camera: Camera3D = get_viewport().get_camera_3d()
+		if camera != null:
+			_needs.global_basis = camera.global_basis.orthonormalized()
+		for need_id: String in _need_labels:
+			_need_labels[need_id].text = need_text(need_id)
+		_hint_label.text = _hint if Time.get_ticks_msec() < _hint_until_msec else ""
 
 
 # The label hangs from the front edge of the plot's ring as the camera sees it: right under the
@@ -148,16 +170,52 @@ func _show_stages(count: int, animate: bool) -> void:
 		stage.visible = should_show
 
 
-func _label_text() -> String:
-	var construction: ConstructionLedger = Sim.simulation.construction
-	var lines: PackedStringArray = [def.display_name.to_upper()]
-	for resource_id: String in def.cost_milli:
-		var cost: int = _units(def.cost_milli[resource_id])
-		var have: int = _units(construction.get_delivered(site_id, resource_id))
-		lines.append("%s: %s (%d/%d)" % [resource_id.capitalize(), "done" if have >= cost else "%d more" % (cost - have), have, cost])
-	if Time.get_ticks_msec() < _hint_until_msec:
-		lines.append(_hint)
-	return "\n".join(lines)
+## Text of one row: a material's "5 more (3/8)" or "done (8/8)", or the heat the building uses.
+func need_text(need_id: String) -> String:
+	if need_id == HEAT:
+		return "uses %s heat" % String.num(def.heat_demand, 1)
+	var cost: int = _units(def.cost_milli[need_id])
+	var have: int = _units(Sim.simulation.construction.get_delivered(site_id, need_id))
+	return "%s (%d/%d)" % ["done" if have >= cost else "%d more" % (cost - have), have, cost]
+
+
+func _build_needs() -> void:
+	_needs = Node3D.new()
+	_needs.name = "Needs"
+	add_child(_needs)
+	_needs.global_position = _label.global_position
+	var ids: Array[String] = Array(def.cost_milli.keys(), TYPE_STRING, &"", null)
+	ids.sort()
+	if def.heat_demand > 0.0:
+		ids.append(HEAT)
+	for i: int in ids.size():
+		var y: float = -(ROWS_TOP + ROW_HEIGHT * i)
+		var icon: Sprite3D = Sprite3D.new()
+		icon.texture = Icons.texture(ids[i])
+		icon.pixel_size = ICON_PIXEL_SIZE
+		icon.no_depth_test = true
+		icon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		icon.position = Vector3(ICON_X, y - ROW_HEIGHT * 0.4, 0.0)
+		_needs.add_child(icon)
+		_need_labels[ids[i]] = _row_label("Need_" + ids[i], y)
+	_hint_label = _row_label("Hint", -(ROWS_TOP + ROW_HEIGHT * ids.size()))
+
+
+func _row_label(label_name: String, y: float) -> Label3D:
+	var text: Label3D = Label3D.new()
+	text.name = label_name
+	text.pixel_size = _label.pixel_size
+	text.font_size = _label.font_size
+	text.outline_size = _label.outline_size
+	text.modulate = _label.modulate
+	text.outline_modulate = _label.outline_modulate
+	text.no_depth_test = true
+	text.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	text.position = Vector3(TEXT_X, y, 0.0)
+	_needs.add_child(text)
+	return text
 
 
 func _tween() -> Tween:

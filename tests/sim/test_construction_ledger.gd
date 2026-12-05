@@ -214,6 +214,19 @@ func test_tutorial_follows_campsite_order() -> void:
 	assert_eq(Tutorial.current_step(_sim), "build_shelter")
 
 
+func test_tutorial_covers_the_region_1_flow() -> void:
+	var ids: Array[String] = []
+	for step: Dictionary in Tutorial.STEPS:
+		ids.append(step["id"])
+	assert_eq(ids, ["gather_wood", "build_campfire", "build_shelter", "build_relay", "rescue_survivor", "build_lumber_camp",
+		"build_storage", "survive_surge", "build_geothermal", "build_fishing_station"] as Array[String])
+	for id: String in ["rescue_survivor", "survive_surge"]:
+		var step: Dictionary = Tutorial.STEPS[ids.find(id)]
+		assert_false(Tutorial._is_done(_sim, step), id + " not done in a new game")
+	_sim.cold_surge.completed_count = 1
+	assert_true(Tutorial._is_done(_sim, Tutorial.STEPS[ids.find("survive_surge")]), "done once a surge has passed")
+
+
 func _assert_conserved() -> void:
 	for resource_id: String in ["wood", "stone", "food"]:
 		var expected: int = _ledger.starting_stock.get(resource_id, 0) + _ledger.total_produced.get(resource_id, 0) - _ledger.total_consumed.get(resource_id, 0) - _ledger.total_lost.get(resource_id, 0)
