@@ -415,3 +415,5 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **Tests:** `test_interaction_bugs.gd` (5), `test_settler_movement.gd` (2). Full suite 254/254 locally after these two fixes.
 
+**CI** on `qol-a` (`556d2be`): 254/254. **Approved** by the user and merged into `main`.
+
