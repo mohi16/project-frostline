@@ -33,7 +33,7 @@ const WARM_ENOUGH: float = 95.0
 const SAMPLE_SECONDS: float = 10.0
 const MAX_VIOLATIONS: int = 20
 const RESOURCES: Array[String] = ["wood", "stone", "food"]
-const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south"]
+const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west"]
 ## Sound-making presentation nodes. Removed: the runner needs rules, not sound, and a cue still
 ## playing when the run quits is reported as a leaked playback.
 const SOUND_NODES: Array[String] = ["Feedback", "HarvestFeedback", "WeatherAudio"]
@@ -53,6 +53,7 @@ var _player: CharacterBody3D
 var _sensor: ExposureSensor
 var _interaction: InteractionComponent
 var _harvest: HarvestComponent
+var _scheduler: TaskScheduler
 ## Set by _gather_step for this step: hold the tool (chopping or mining).
 var _tool_held: bool = false
 var _sim: Simulation
@@ -97,6 +98,9 @@ func setup(parent: Node, policy: Policy) -> void:
 	_sensor = _player.get_node("ExposureSensor")
 	_interaction = _player.get_node("InteractionComponent")
 	_harvest = _player.get_node("HarvestComponent")
+	# Workers step with the runner's clock, not the engine's.
+	_scheduler = _main.get_node("TaskScheduler")
+	_scheduler.manual_step = true
 	_sim.construction.site_completed.connect(func(site_id: String) -> void: _completed[site_id] = _seconds())
 	_sim.cold_surge.warned.connect(_on_surge_warned)
 	_sim.cold_surge.started.connect(_on_surge_started)
@@ -124,6 +128,7 @@ func run(seconds: float) -> void:
 		_interaction._physics_process(dt)
 		# The relaxed player: holds the tool at trees and rocks, never taps for timing bonuses.
 		_harvest.step(dt, _tool_held, false)
+		_scheduler.step(dt)
 		_step += 1
 		if _first_resource < 0.0 and _sim.ledger.get_inventory_total(PLAYER) > 0:
 			_first_resource = _seconds()
@@ -146,6 +151,7 @@ func teardown() -> void:
 	_sensor = null
 	_interaction = null
 	_harvest = null
+	_scheduler = null
 	_sim = null
 	Sim.reset()
 	Sim.set_process(true)
@@ -258,7 +264,8 @@ func _build_step(site_id: String, dt: float) -> void:
 		if lacking.is_empty() and remaining - carried > 0:
 			lacking = resource_id
 	var at_site: bool = _distance(_site(site_id).global_position) <= _balance.site_range
-	var can_gather: bool = not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) > 0
+	# Pieces come in whole units: less room than one means the pack is full for gathering.
+	var can_gather: bool = not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) >= ResourceLedger.MILLI_PER_UNIT
 	if carries_needed and (at_site or not can_gather):
 		# Once there, stay until everything carried that the site needs is delivered.
 		_go_to(_site(site_id).global_position, _balance.site_range - REACH_MARGIN, dt)

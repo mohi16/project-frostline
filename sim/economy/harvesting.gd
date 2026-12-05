@@ -46,8 +46,9 @@ func _init(ledger: ResourceLedger, nodes: ResourceNodes, balance: Balance) -> vo
 
 
 ## A swing that lands on a node. well_timed (decided by the actor's input) multiplies the damage by the
-## tool's timing multiplier. Returns {"ok": bool, "reason": String, "damage": float, "drops": Array}.
-func strike(actor_id: String, node_id: String, tool: ToolDef, well_timed: bool) -> Dictionary:
+## tool's timing multiplier. speed scales the actor's swing rate (workers' productivity; the player
+## swings at 1.0). Returns {"ok": bool, "reason": String, "damage": float, "drops": Array}.
+func strike(actor_id: String, node_id: String, tool: ToolDef, well_timed: bool, speed: float = 1.0) -> Dictionary:
 	if not _nodes.has_id(node_id):
 		return _rejected("unknown_node")
 	var def: GatherNodeDef = _nodes.get_def(node_id)
@@ -57,7 +58,9 @@ func strike(actor_id: String, node_id: String, tool: ToolDef, well_timed: bool) 
 		return _rejected("broken")
 	if _tick < _ready_tick.get(actor_id, 0) - COOLDOWN_TOLERANCE_TICKS:
 		return _rejected("cooldown")
-	_ready_tick[actor_id] = _tick + roundi(tool.swing_seconds * _hz)
+	if speed <= 0.0:
+		return _rejected("stopped")
+	_ready_tick[actor_id] = _tick + roundi(tool.swing_seconds / speed * _hz)
 	var damage: float = tool.damage * (tool.timing_damage_multiplier if well_timed else 1.0)
 	var drops: Array[String] = []
 	var pieces: Array[int] = _nodes.take_damage(node_id, damage)

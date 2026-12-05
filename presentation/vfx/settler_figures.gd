@@ -1,7 +1,7 @@
 extends Node3D
 ## Rescued settlers as figures (Phase 8A): each walks from where they were found to the nearest
-## finished shelter and potters about near it. Presentation only: settlers have no jobs until
-## workers arrive (8B), which replace these figures with game-layer workers.
+## finished shelter and potters about near it. Presentation only. Settlers with a job are shown by
+## their Worker node instead (Phase 8B), so their figure goes away when they are employed.
 
 const WALK_SPEED: float = 1.6
 const WANDER_RADIUS: float = 2.6
@@ -17,8 +17,10 @@ var _figures: Dictionary[String, Dictionary] = {}
 func _ready() -> void:
 	var population: Population = Sim.simulation.population
 	population.rescued.connect(_on_rescued)
+	Sim.simulation.workforce.assigned.connect(_on_assigned)
 	for survivor_id: String in population.get_members():
-		_spawn(survivor_id, _home_for(survivor_id))
+		if Sim.simulation.workforce.get_job(survivor_id).is_empty():
+			_spawn(survivor_id, _home_for(survivor_id))
 
 
 func _process(delta: float) -> void:
@@ -38,6 +40,12 @@ func _process(delta: float) -> void:
 			var home: Vector3 = _home_for(survivor_id)
 			figure["target"] = home + Vector3(randf_range(-1.0, 1.0), 0.0, randf_range(-1.0, 1.0)).normalized() * randf_range(0.8, WANDER_RADIUS)
 			figure["pause"] = randf_range(WANDER_PAUSE_MIN, WANDER_PAUSE_MAX)
+
+
+func _on_assigned(settler_id: String, _site_id: String) -> void:
+	if _figures.has(settler_id):
+		(_figures[settler_id]["node"] as Node3D).queue_free()
+		_figures.erase(settler_id)
 
 
 func _on_rescued(survivor_id: String) -> void:

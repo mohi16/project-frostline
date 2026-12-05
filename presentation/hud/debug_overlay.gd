@@ -76,6 +76,8 @@ static func text_for(sim: Simulation, balance: Balance) -> String:
 	lines.append("People %d settlers, %d/%d beds, %d eating, food efficiency %d%%%s" % [population.get_population(),
 		population.get_population(), population.housing_capacity(), population.eaters(), roundi(population.food_efficiency() * 100.0),
 		" STARVING" if population.is_starving() else ""])
+	for settler_id: String in sim.workforce.get_workers():
+		lines.append("Worker %s at %s: %s, productivity %.2f" % [settler_id, sim.workforce.get_job(settler_id), sim.workforce.state(settler_id), sim.workforce.productivity(settler_id)])
 	var heat: HeatNetwork = sim.heat
 	lines.append("Heat   %.2f used of %.2f, demand %.2f (x%s %s), short %.2f" % [heat.output, heat.capacity, heat.demand,
 		String.num(sim.weather.state.demand_multiplier, 2), sim.weather.state.display_name, heat.deficit])

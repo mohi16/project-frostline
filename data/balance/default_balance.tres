@@ -71,4 +71,10 @@ food_shortage_ramp_seconds = 180.0
 food_shortage_min_efficiency = 0.5
 rescue_food_minutes = 2.0
 rescue_range = 2.0
+worker_base_productivity = 0.15
+worker_productivity_min = 0.1
+worker_productivity_max = 2.0
+worker_speed_multiplier = 0.75
+worker_carry_capacity_milli = 8000
+worker_deposit_seconds_per_unit = 0.15
 

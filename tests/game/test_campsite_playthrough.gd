@@ -19,7 +19,7 @@ const DROP_DETOUR: float = 10.0
 ## Generous upper bound: failing it means a softlock, not slow play.
 const PLAYTHROUGH_LIMIT_SECONDS: float = 1200.0
 const ROUND_TRIPS: int = 3
-const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_reserve_fire_north", "bld_reserve_fire_south", "bld_outpost_north", "bld_outpost_south"]
+const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west", "bld_lumber_camp", "bld_outpost_north", "bld_outpost_south"]
 ## Like a careful player: head back to a fire at this warmth, leave once warmed to WARM_ENOUGH.
 const COLD_THRESHOLD: float = 35.0
 const WARM_ENOUGH: float = 95.0
@@ -92,6 +92,7 @@ func test_warning_allows_manual_fuel_stockpile_and_both_reserve_fires() -> void:
 	while _clock < Sim.balance.cold_surge_warning_seconds:
 		var ready: bool = _sim.construction.get_state("bld_reserve_fire_north") == ConstructionLedger.COMPLETE \
 			and _sim.construction.get_state("bld_reserve_fire_south") == ConstructionLedger.COMPLETE \
+			and _sim.construction.get_state("bld_reserve_fire_west") == ConstructionLedger.COMPLETE \
 			and _sim.ledger.get_amount(STORAGE, "wood") >= Sim.balance.surge_fuel_reserve_milli
 		if ready:
 			break
@@ -100,10 +101,11 @@ func test_warning_allows_manual_fuel_stockpile_and_both_reserve_fires() -> void:
 			if not active.is_empty():
 				_build_step(active[0])
 		await _tick()
-	print("SURGE PREPARATION: %.1fs for 30 stored wood and both reserve fires, %d deaths" % [_clock, _sim.survival.deaths])
+	print("SURGE PREPARATION: %.1fs for 30 stored wood and all three reserve fires, %d deaths" % [_clock, _sim.survival.deaths])
 	assert_lt(_clock, Sim.balance.cold_surge_warning_seconds, "all preparation fits inside the warning")
 	assert_eq(_sim.construction.get_state("bld_reserve_fire_north"), ConstructionLedger.COMPLETE)
 	assert_eq(_sim.construction.get_state("bld_reserve_fire_south"), ConstructionLedger.COMPLETE)
+	assert_eq(_sim.construction.get_state("bld_reserve_fire_west"), ConstructionLedger.COMPLETE)
 	assert_gte(_sim.ledger.get_amount(STORAGE, "wood"), Sim.balance.surge_fuel_reserve_milli)
 	assert_eq(_sim.survival.deaths, 0)
 	_assert_conserved()
@@ -205,7 +207,8 @@ func _build_step(site_id: String) -> void:
 		if lacking.is_empty() and remaining - carried > 0:
 			lacking = resource_id
 	var at_site: bool = _distance(_site(site_id)) <= Sim.balance.site_range
-	var can_gather: bool = not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) > 0
+	# Pieces come in whole units: less room than one means the pack is full for gathering.
+	var can_gather: bool = not lacking.is_empty() and _sim.ledger.get_free_capacity(PLAYER, lacking) >= ResourceLedger.MILLI_PER_UNIT
 	if carries_needed and (at_site or not can_gather):
 		# Once there, stay until everything carried that the site needs is delivered.
 		_pilot.call(&"go_to", _site(site_id).global_position, Sim.balance.site_range - REACH_MARGIN, STEP)

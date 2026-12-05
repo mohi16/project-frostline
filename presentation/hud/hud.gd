@@ -221,8 +221,8 @@ func _refresh() -> void:
 	_storage_label.text = "Storage:  " + "   ".join(parts)
 	var population: Population = Sim.simulation.population
 	if population.get_population() > 0:
-		_storage_label.text += "\nSettlers %d (beds %d)   eating %s food/min" % [population.get_population(), population.housing_capacity(),
-			_units(population.food_per_minute_milli())]
+		_storage_label.text += "\nSettlers %d (beds %d, %d working)   eating %s food/min" % [population.get_population(), population.housing_capacity(),
+			_working(), _units(population.food_per_minute_milli())]
 	var carried: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
 	var full: bool = carried >= capacity
@@ -264,3 +264,13 @@ func _refresh_blocked() -> void:
 # Whole units for display; partial units are never shown as progress the player cannot use.
 func _units(milli: int) -> String:
 	return str(floori(milli / float(ResourceLedger.MILLI_PER_UNIT)))
+
+
+func _working() -> int:
+	var workforce: Workforce = Sim.simulation.workforce
+	var count: int = 0
+	for settler_id: String in workforce.get_workers():
+		if workforce.state(settler_id) == Workforce.WORKING:
+			count += 1
+	return count
+

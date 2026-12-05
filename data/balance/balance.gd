@@ -109,3 +109,17 @@ extends Resource
 ## Distance (metres) at which the player rescues a freed survivor.
 @export var rescue_range: float = 2.0
 
+@export_group("Workers (spec 12)")
+## A worker's base productivity before modifiers (spec: workers start less productive than the
+## player). Scales their swing speed; target 6-10 units per minute including transport.
+@export var worker_base_productivity: float = 0.15
+## Bounds of the combined modifiers (not the base) for a working worker (spec: 0.1x-2.0x).
+@export var worker_productivity_min: float = 0.1
+@export var worker_productivity_max: float = 2.0
+## Walking speed relative to the player (before ground and weather).
+@export var worker_speed_multiplier: float = 0.75
+## What a worker carries per trip (milli-units).
+@export var worker_carry_capacity_milli: int = 8000
+## Seconds per unit a worker unloads at storage.
+@export var worker_deposit_seconds_per_unit: float = 0.15
+

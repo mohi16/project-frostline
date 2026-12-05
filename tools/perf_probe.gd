@@ -16,7 +16,7 @@ const BUDGET_DRAW_CALLS: int = 300
 const BUDGET_PRIMITIVES: int = 150000
 ## Everything in the Region 1 level, so the probe measures the largest early settlement.
 const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_relay_1", "bld_relay_3",
-	"bld_relay_2", "bld_reserve_fire_north", "bld_reserve_fire_south", "bld_outpost_north", "bld_outpost_south", "bld_geothermal"]
+	"bld_relay_2", "bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west", "bld_lumber_camp", "bld_outpost_north", "bld_outpost_south", "bld_geothermal"]
 
 
 func _ready() -> void:

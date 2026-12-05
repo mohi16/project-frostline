@@ -5,7 +5,7 @@ const MAIN_SCENE: PackedScene = preload("res://game/world/main.tscn")
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
 const CORE_SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_outpost_north", "bld_outpost_south"]
-const RESERVES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south"]
+const RESERVES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west"]
 
 var _main: Node3D
 var _sim: Simulation
@@ -90,7 +90,7 @@ func test_reserve_fires_and_stockpile_protect_the_expanded_camp() -> void:
 		_complete(site_id)
 	_sim.ledger.produce(STORAGE, "wood", 30000)
 	_until(600.0)
-	assert_eq(_sim.heat.capacity, 12.0)
+	assert_eq(_sim.heat.capacity, 14.0, "campfire and geothermal 8, three reserve fires 2 each")
 	assert_eq(_sim.heat.demand, 9.0)
 	_until(780.0)
 	assert_true(_sim.cold_surge.affected_buildings.is_empty())

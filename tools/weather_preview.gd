@@ -6,7 +6,7 @@ const OUTPUT_DIR: String = "res://.godot/weather_qa"
 const SETTLE_FRAMES: int = 240
 const WINDOW_SETTLE_FRAMES: int = 5
 const CAPTURE_SIZE: Vector2i = Vector2i(1280, 800)
-const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_outpost_north", "bld_outpost_south", "bld_reserve_fire_north", "bld_reserve_fire_south"]
+const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_outpost_north", "bld_outpost_south", "bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west", "bld_lumber_camp"]
 
 @export var player: CharacterBody3D
 

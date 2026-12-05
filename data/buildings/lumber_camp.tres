@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/buildings/building_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/professions/lumberjack.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "lumber_camp"
+display_name = "Lumber Camp"
+cost_milli = Dictionary[String, int]({"wood": 25000, "stone": 10000})
+storage_bonus_milli = Dictionary[String, int]({})
+heat_demand = 1.0
+heat_priority = 2
+worker_slots = 1
+profession = ExtResource("2")
+work_radius = 16.0
