@@ -279,5 +279,7 @@ User approved the gathering redesign and chose to finish Phase 7 before Phase 8 
 
 **Tests changed:** fixtures that pushed a whole building cost through one 12-unit backpack now deliver in backpack-sized loads; expectations derive from the building data instead of hard-coded 12/4 costs.
 
+**CI** on `phase-7d` (`008aeae`): 210/210, physics playthrough identical to local. **Approved** by the user and merged into `main`.
+
 **Next in Phase 7:** the rendering measurement (needs a window: ask first), then the playtest gate with outside testers (docs/PLAYTEST.md).
 
