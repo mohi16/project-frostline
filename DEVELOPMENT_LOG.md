@@ -388,3 +388,5 @@ Next by the revised order: Phase 9, full economy simulation.
 
 **Tests:** archetype test (invariants, no deaths, step 2 fields), fisher-feeds check, heat panel icon. Full suite 246/246 locally.
 
+**CI** on `phase-9a` (`2b03290`): 246/246. Merged into `main` at the user's instruction (auto-approve).
+
