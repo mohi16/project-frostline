@@ -5,6 +5,8 @@ extends Node3D
 ## every physics frame, unless the headless runner steps them itself (manual_step).
 
 const GROUP: StringName = &"task_scheduler"
+## How far from the home shelter's centre a new worker starts (outside its walls).
+const HOME_OFFSET: float = 3.0
 
 ## The headless runner drives step() itself.
 var manual_step: bool = false
@@ -95,8 +97,26 @@ func _spawn(settler_id: String) -> void:
 	var worker: Worker = WORKER_SCENE.instantiate()
 	worker.setup(settler_id, site, self)
 	add_child(worker)
-	worker.global_position = site.global_position + Vector3(1.5, 0.0, 1.5)
+	worker.global_position = _start_for(settler_id, site)
 	_workers[settler_id] = worker
+
+
+## Beside the settler's home shelter, on the side facing the workplace, so a new worker walks to work
+## from where their figure stood instead of appearing at the workplace (FB-10). The workplace itself
+## if nobody has a shelter.
+func _start_for(settler_id: String, site: ConstructionSite) -> Vector3:
+	var found: Vector2 = Sim.simulation.population.get_survivor_position(settler_id)
+	var home: ConstructionSite = null
+	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		var candidate: ConstructionSite = node
+		if candidate.def.housing > 0 and candidate.get_state() == ConstructionLedger.COMPLETE and (home == null \
+				or Vector2(candidate.global_position.x, candidate.global_position.z).distance_to(found) < Vector2(home.global_position.x, home.global_position.z).distance_to(found)):
+			home = candidate
+	if home == null:
+		return site.global_position + Vector3(1.5, 0.0, 1.5)
+	var toward: Vector3 = site.global_position - home.global_position
+	toward.y = 0.0
+	return home.global_position + (toward.normalized() if toward.length() > 0.01 else Vector3.RIGHT) * HOME_OFFSET
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:

@@ -182,6 +182,12 @@ func _found_step(cache_id: String, execute: bool) -> bool:
 	return false
 
 
+## Whether the player could take anything from that revealed cache right now (room in the pack and
+## somewhere to put it). For the cache's own label (FB-09).
+func can_take_from_cache(cache_id: String) -> bool:
+	return _found_step(cache_id, false)
+
+
 func _nearest_open_cache(reach: float) -> BuriedCache:
 	var best: BuriedCache = null
 	for node: Node in get_tree().get_nodes_in_group(BuriedCache.GROUP):
@@ -199,8 +205,11 @@ func _storage_one(execute: bool) -> bool:
 	var construction: ConstructionLedger = Sim.simulation.construction
 	for resource_id: String in ledger.get_resources(PLAYER):
 		# Heat before construction: fuel below the reserve gets topped up even with needed wood.
+		# Whole units (FB-07): the fires burn slivers every tick, and topping up each sliver moved a few
+		# thousandths of a unit per tick with a deposit sound each, while nothing visibly changed.
 		var fuel_short: int = _fuel_reserve(resource_id) - ledger.get_amount(STORAGE, resource_id)
-		var excess: int = maxi(ledger.get_amount(PLAYER, resource_id) - construction.get_outstanding(resource_id), mini(fuel_short, ledger.get_amount(PLAYER, resource_id)))
+		var fuel_top_up: int = mini(ResourceLedger.MILLI_PER_UNIT, ledger.get_amount(PLAYER, resource_id)) if fuel_short > 0 else 0
+		var excess: int = maxi(ledger.get_amount(PLAYER, resource_id) - construction.get_outstanding(resource_id), fuel_top_up)
 		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, excess)
 		if excess > 0 and ledger.get_free_capacity(STORAGE, resource_id) > 0:
 			return not execute or ledger.transfer(PLAYER, STORAGE, resource_id, amount).ok
@@ -208,7 +217,9 @@ func _storage_one(execute: bool) -> bool:
 		var missing: int = construction.get_outstanding(resource_id) - ledger.get_amount(PLAYER, resource_id)
 		var spare: int = ledger.get_amount(STORAGE, resource_id) - _fuel_reserve(resource_id)
 		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, mini(missing, spare))
-		if amount > 0 and ledger.get_free_capacity(PLAYER, resource_id) > 0:
+		# Only a whole unit above the reserve (FB-07): a fresh one-unit fuel top-up minus what the fire
+		# burned since was handed straight back, then topped up again, every tick.
+		if amount > 0 and spare >= ResourceLedger.MILLI_PER_UNIT and ledger.get_free_capacity(PLAYER, resource_id) > 0:
 			return not execute or ledger.transfer(STORAGE, PLAYER, resource_id, amount).ok
 	return false
 

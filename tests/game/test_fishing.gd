@@ -81,6 +81,11 @@ func test_fisher_on_the_frozen_lake_shelters_during_a_surge_and_returns_after() 
 	await _employ_settler()
 	var worker: Worker = (_main.get_node("TaskScheduler") as TaskScheduler).get_worker(SETTLER)
 	assert_true(await _wait_for(func() -> bool: return worker.task == Worker.Task.CHOP, 60.0), "fishing")
+	# The near hole's south-east edge lies inside the south relay's thaw, so which side the fisher
+	# stands on decides it; stand it at the far hole, clearly on frozen ice, when the surge hits.
+	var far_hole: Vector3 = _holes()[1].global_position
+	worker.global_position = far_hole + Vector3(-1.0, 0, 0)
+	assert_false(_sim.heat.is_point_thawed(Vector2(far_hole.x - 1.0, far_hole.z)), "frozen ice")
 	_sim.cold_surge.schedule_next_in(0.0)
 	assert_true(await _wait_for(func() -> bool: return _sim.workforce.state(SETTLER) == Workforce.SHELTERING, 5.0),
 		"the lake lies beyond the frost line")

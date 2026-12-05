@@ -161,7 +161,10 @@ func _unload_one() -> bool:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	for resource_id: String in ledger.get_resources(inventory()):
 		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, ledger.get_amount(inventory(), resource_id))
-		if amount > 0 and ledger.transfer(inventory(), Simulation.STORAGE, resource_id, amount).ok:
+		# Whole units only: the fires free slivers of room every tick, and a nearly full storage
+		# would otherwise take a sliver per tick (as FB-07 did for the player).
+		if amount > 0 and ledger.get_free_capacity(Simulation.STORAGE, resource_id) >= amount \
+				and ledger.transfer(inventory(), Simulation.STORAGE, resource_id, amount).ok:
 			_storage_full = false
 			if ledger.get_inventory_total(inventory()) == 0:
 				task = Task.IDLE

@@ -402,3 +402,16 @@ Next by the revised order: Phase 9, full economy simulation.
 
 **CI** on `phase-9b` (`3c121a1`): 247/247 (stress on the CI runner: tick 0.12 ms, worker step 0.41 ms). Merged into `main` at the user's instruction (auto-approve).
 
+## 2026-12-06 — QOL Update 1, QOL-A: playtest 1 bugs
+
+The first outside tester's feedback became "Frostline QOL Update 1" (user plan, subphases QOL-A to QOL-G, each stopping for approval; it takes priority over new content). All 16 reported problems are in `docs/FEEDBACK_REGISTER.md` with phase and status. Quick fixes made before the plan arrived (near-only labels, delivery delay, building purposes, a "Plots need" line) are parked unmerged on `playtest-fixes-1` for QOL-B/D/F.
+
+**QOL-A results** (details, reproduction and verification in the register):
+- **FB-07 endless deposit sound: fixed.** Two causes: fuel top-ups moved the slivers the fires burn each tick (a real transfer, so the sound played, of an invisible amount); and with whole units, storage handed the fresh top-up straight back (200 deposits in 30 s). Top-ups move whole units; storage hands out only whole units above the fuel reserve.
+- **FB-09 supply cache: not a functional bug.** Pickup is partial by design and stops when the backpack is full or storage has no room; nothing said so. The cache label now says it is loot and, close by, shows the backpack's fill or why nothing moves.
+- **FB-10 settler movement: fixed.** Idle settlers walked through the shelter's walls (a third of their time inside its footprint); new workers appeared at the workplace. Settlers now wander on a ring around the shelter; new workers start beside it and walk to work.
+
+**Side effects found by the suite:** workers now unload into storage only whole units (with the fires freeing slivers of room, a nearly full storage took a sliver per tick, like FB-07). The fisher surge test stands the fisher on clearly frozen ice: walking in from the shelter, it stood on the side of the near hole that the south relay thaws, so it kept fishing (correct by the rules).
+
+**Tests:** `test_interaction_bugs.gd` (5), `test_settler_movement.gd` (2). Full suite 254/254 locally after these two fixes.
+

@@ -29,6 +29,13 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 10 | Persistence and reliability (includes the dev quick save/load moved from 8D) | Not started |
 | 12 | Exploration and equipment | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |
+| QOL-A | QOL Update 1: bug investigation (deposit sound, supply cache, settler movement); feedback register | Done on `qol-a`; awaiting approval |
+| QOL-B | Intentional interactions (E / Tab / H), no automatic spending | Not started |
+| QOL-C | Inventory and storage interface, backpack 24 (provisional) | Not started |
+| QOL-D | Compact HUD, contextual world labels, heating overlay, responsive layout | Not started |
+| QOL-E | Building identity, worker overview and assignment | Not started |
+| QOL-F | Actionable objectives, contextual tutorials | Not started |
+| QOL-G | New independent playtest and acceptance | Not started |
 | R1 | Region 1 completion: polished vertical slice | Not started |
 | 13 | Visual polish and game feel | Not started |
 | Demo | External demo testing (longer-term engagement) | Not started |

@@ -1,0 +1,58 @@
+# Feedback issue register
+
+Playtest feedback is the source of truth for the QOL update (see ROADMAP.md, QOL Update 1). One row per reported problem: how to reproduce it, the cause, what was done and how it was verified. Status: **open**, **fixed** (verified by a test or measurement), **planned** (phase named), **accepted** (kept as a known limitation, with the reason).
+
+Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the developer, three screenshots).
+
+| ID | Feedback | Phase | Status |
+|---|---|---|---|
+| FB-01 | Too much text permanently on screen | QOL-D | planned |
+| FB-02 | World labels overlap and become unreadable (survivor label over a relay label) | QOL-D | planned |
+| FB-03 | HUD information clipped at the right edge (heat panel cut off in screenshots) | QOL-D | planned |
+| FB-04 | Storage functionality unclear | QOL-B, QOL-C | planned |
+| FB-05 | Players do not know how to get stored resources back | QOL-C | planned |
+| FB-06 | Backpack capacity too small (12) | QOL-C | planned (24, provisional) |
+| FB-07 | Storage deposit sound repeats endlessly while nothing is transferred | QOL-A | **fixed** |
+| FB-08 | Fuel delivery not explained (fires burn wood from storage) | QOL-F | planned |
+| FB-09 | Supply cache shows quantities but "isn't really working" / "can't place anything there" | QOL-A | **fixed** (feedback); interaction in QOL-B |
+| FB-10 | Survivors move strangely; unclear what they do | QOL-A (movement), QOL-E (tasks) | **fixed** (movement); tasks planned |
+| FB-11 | Accidental deliveries when walking past buildings | QOL-B | planned |
+| FB-12 | Backpack full of unwanted resources (e.g. only food) is hard to get rid of | QOL-C | planned |
+| FB-13 | Buildings hard to identify | QOL-E | planned |
+| FB-14 | Players walk around hoping to trigger interactions | QOL-B | planned |
+| FB-15 | No plan "now I need more of this"; no intermediate objectives | QOL-F | planned |
+| FB-16 | Worker tasks and responsibilities unclear | QOL-E | planned |
+
+## Details
+
+### FB-07 Endless deposit sound (fixed, QOL-A)
+
+**Reproduce:** campfire and shelter built, an open plot still needing wood, storage wood exactly at the fuel reserve (10), player standing at the storage depot carrying wood the plot needs. Before the fix: a deposit sound every tick, nothing visibly moves.
+
+**Cause (two parts):**
+1. The fires burn a few thousandths of a unit from storage every tick. The storage step topped the fuel reserve up by exactly that sliver from the backpack: a real, positive transfer (so the feedback played) of an invisible amount, every tick.
+2. Moving whole units instead exposed a ping-pong: the one-unit top-up left storage a little above the reserve, the "hand out what plots need" rule gave that spare straight back to the player, the fire burned a sliver, and the top-up repeated (measured: 200 deposits in 30 s).
+
+**Fix:** `InteractionComponent._storage_one`: fuel top-ups move whole units; storage hands out a resource only when at least one whole unit sits above the fuel reserve. Feedback was already correct: the ledger emits `transferred` only for accepted amounts above zero, and sounds, punches and depot squash react only to that signal.
+
+**Verified:** `tests/game/test_interaction_bugs.gd`: whole-unit top-ups, no pickups (no ping-pong), at most 2 deposits in 30 s; no transfer with an empty backpack; full storage takes nothing and a refused transfer emits nothing. The first test failed before the fix (2-3 milli-unit deposits per tick), then again on the ping-pong (200 deposits), and passes now.
+
+### FB-09 Supply cache "not working" (fixed as far as feedback goes, QOL-A)
+
+**Reproduce:** reach a revealed cache with a nearly full backpack: some units move, then nothing, and the crate still lists its contents (the screenshot's "food 1, stone 4, wood 6" is a 13-unit cache after two food filled the pack).
+
+**Cause:** not a functional bug. Pickup works and is partial by design (`tests/game/test_frost_line.gd` and the new partial test): it stops when the backpack is full, or when storage has no room for that resource and no plot needs it (no-softlock rule). Nothing said so, and the crate with a list of resources read like a container to put things into.
+
+**Fix:** the cache label says it is loot ("walk up to take it"), and within 4 m shows the backpack's fill, or "Backpack full (12/12) - unload at storage, then come back", or that storage has no room. `InteractionComponent.can_take_from_cache` exposes the same rule the pickup uses.
+
+**Verified:** `test_interaction_bugs.gd`: a full backpack takes nothing, loses nothing and the label says "Backpack full"; a partial pickup keeps the rest in the cache and says why it stopped. Intentional collection (press to take) is QOL-B.
+
+### FB-10 Survivors moving strangely (movement fixed, QOL-A)
+
+**Reproduce (headless trace, frame by frame, 60 s):** an idle rescued settler spent 1136 of 3600 frames within 1.3 m of the shelter's centre, i.e. walking through its walls; when the settler got a job, the figure vanished at the shelter and the worker appeared at the lumber camp about 15 m away. No frame-to-frame jumps and no worker jitter were found.
+
+**Cause:** `settler_figures.gd` picked wander targets 0.8-2.6 m from the shelter's centre and walked straight lines between them; `TaskScheduler` spawned a new worker at its workplace.
+
+**Fix:** idle settlers wander on a ring 2.6-3.4 m around the shelter, stepping at most 0.9 rad along it, so every straight walk stays outside the walls; they arrive from the side they come from. A new worker starts beside its home shelter, on the side facing the workplace, and walks to work.
+
+**Verified:** `tests/game/test_settler_movement.gd`: over 60 s an idle settler never comes within 2.2 m of the shelter's centre (trace after the fix: 0 frames); a new worker appears beside the shelter, not at the camp, and walks off. What settlers are doing (labels, worker overview) is QOL-E.
