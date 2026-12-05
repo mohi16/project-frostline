@@ -756,6 +756,8 @@ Frostline is a single-player offline game, so the threat model is small: untrust
 
 Follow these strictly. Split any phase that grows too large into subphases with their own acceptance criteria.
 
+**Build order (revised 2026-12-06).** Phase numbers stay as names; they are built in this order: 1-6, 7 (slice), 8A-8C, **8D readability pass**, **7 gate** (deferred to here), 9, 10, 12, 11, **Region 1 completion** (a polished vertical slice), 13, **external demo testing** (longer-term engagement), 15, 14. Reason: validate the combined loop with players before more systems; exploration gives automation a purpose; the cold is the antagonist, wildlife only if it improves the core loop. Every mechanic must strengthen the frost line loop: warmth is territory, territory is opportunity, opportunity creates new responsibilities.
+
 ### PHASE 1 — Technical foundation
 
 - Godot project (Godot 4.7.2, Mobile renderer, untyped declarations as errors).
@@ -851,6 +853,12 @@ Do not start Phase 8 until the gate passes. If it fails, fix the core loop inste
 - Productivity modifiers; workers react to cold and Cold Surges.
 
 Acceptance: workers physically gather and deliver; automation reduces repetitive labor; food consumption follows population rules; production is never counted twice.
+
+### PHASE 8D — Readability pass (before the gate)
+
+Gameplay readability, not polish: resource icons (HUD, plot labels, backpack vs storage), worker status indicators, clear building requirements, objective guidance, production and demand feedback, interaction discoverability. A development-only quick save/load on top of the existing save data (full persistence stays in Phase 10).
+
+Acceptance: a new player can tell backpack from storage, what each worker is doing and why one is not working, and what to do next, without being told.
 
 ### PHASE 9 — Full economy simulation
 

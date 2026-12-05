@@ -30,6 +30,7 @@ The user shared two mood references (2026-12-04): a dark, foggy low-poly snow fo
 - **Phase 8B, automatic jobs:** idle settlers take free worker slots on their own (join order); there is no job UI yet. A worker who cannot work (starving, workplace unheated) is a state with 0 output and stands still.
 - **Phase 8B, bounds cap the modifiers:** spec 12's 0.1x-2.0x bound applies to the combined modifiers (food, chill), not to the base rate, so a slow starting worker still feels hunger and chill fully.
 - **Phase 8B, third reserve fire:** the lumber camp adds 1 heat demand; a third reserve campfire (west, after storage expansion) keeps a prepared player from losing a building in the first surge.
+- **Phase 8B, workers leave the player's logs:** a worker collects only logs from trees it felled, so automation never takes what the player just chopped (or the storm-felled start logs). A label over each worker says what it is doing or why it stopped.
 - **Phase 8B, navigation:** workers walk straight lines with circle detours around standing trees and rocks (deterministic, headless-safe). A navigation mesh waits until buildings or terrain block paths.
 - **Gathering redesign, start:** two storm-felled logs lie next to camp in a new game: the first wood within seconds, and the first lesson that logs are collected by walking over them.
 - **Phase 4, health recovery:** 1/s while not exposed and warmth > 0 (spec is silent; without it damage would be permanent).

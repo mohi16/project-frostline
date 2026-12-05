@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases from spec section 18. Each phase stops for approval before the next.
+Phases from spec section 18. Each phase stops for approval before the next. Listed in build order (revised 2026-12-06, see the spec and DEVELOPMENT_LOG.md); the numbers are names.
 
 | Phase | Name | Status |
 |---|---|---|
@@ -22,10 +22,14 @@ Phases from spec section 18. Each phase stops for approval before the next.
 | 8A | Survivors, population, housing, food consumption | Done; CI 222/222, merged with approval |
 | 8B | Workers: professions, lumber camp, scheduling, navigation, physical transport | Done on `phase-8b`; awaiting CI and approval |
 | 8C | Fishing station, workers and cold/Cold Surges, productivity modifiers | Not started |
+| 8D | Readability pass: resource icons, worker statuses, objectives, building requirements, production/demand feedback, dev quick save/load | Not started |
+| 7 gate | Playtest gate with 5+ outside players (docs/PLAYTEST.md), deferred to here | Pending |
 | 9 | Full economy simulation | Not started |
 | 10 | Persistence and reliability | Not started |
-| 11 | Wildlife and defense | Not started |
 | 12 | Exploration and equipment | Not started |
-| 13 | Visual polish and game feel | Not started (user request: replace many texts with icons, e.g. wood/stone/food in HUD and plot labels) |
-| 14 | Mobile adaptation (conditional) | Not started |
+| 11 | Wildlife and defense | Not started (only if it improves the core loop) |
+| R1 | Region 1 completion: polished vertical slice | Not started |
+| 13 | Visual polish and game feel | Not started |
+| Demo | External demo testing (longer-term engagement) | Not started |
 | 15 | Content expansion | Not started |
+| 14 | Mobile adaptation (conditional) | Not started |

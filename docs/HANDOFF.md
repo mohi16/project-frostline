@@ -32,7 +32,7 @@ Workers: professions, lumber camp, task scheduling, navigation, physical transpo
 
 ## Next steps
 
-Fixture, tuning (base productivity 0.15: 8.0 wood/min), bot stall fix and docs are done; full suite 230/230 locally. Remaining: read the CI run for `phase-8b`, offer a playtest window (ask first), then wait for the user's approval to merge. Delete this file when merging.
+Fixture, tuning (base productivity 0.16: 8.0 wood/min), bot stall fix, worker fixes (own logs only, status label, storage full) and docs are done. Roadmap reordered (8C, then 8D readability pass, then the Phase 7 gate). Remaining: read the CI run for `phase-8b`, offer a playtest window (ask first), then wait for the user's approval to merge. Delete this file when merging.
 
 ## Pending user requests to remember
 

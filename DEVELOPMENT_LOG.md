@@ -320,9 +320,19 @@ Phase 8 split: **8A** survivors, population, housing, food consumption; **8B** w
 
 **Built:** `ProfessionDef` (lumberjack), lumber camp plot (after relay 1), `Workforce` (auto-assignment, states, bounded productivity, worker ledger inventories, saves), `Harvesting.strike` speed, `Worker` / `TaskScheduler` / `PathPlanner` in the game layer (claim, walk, chop, collect, carry, unload through the same rules as the player), third reserve fire. HUD shows how many settlers work; overlay lists workers. The headless runner steps the scheduler with its own clock.
 
-**Tuning:** the worker delivered about 15 wood/min at base productivity 0.4. Base 0.15 gives 8.0/min including transport (spec 12: 6-10). At 0.15 the old clamp (base x modifiers bounded to 0.1-2.0) would have flattened hunger and chill, so the bound now applies to the modifiers only, as spec 12 words it.
+**Tuning:** the worker delivered about 15 wood/min at base productivity 0.4. Base 0.16 gives 8.0/min including transport (spec 12: 6-10; measured as delivered plus carried, see the worker fixes below). At that base the old clamp (base x modifiers bounded to 0.1-2.0) would have flattened hunger and chill, so the bound now applies to the modifiers only, as spec 12 words it.
 
 **Bot fix:** the physics bot and the headless runner treated any free pack room as room to gather. With 11.811 of 12 stone they kept trying to gather a whole fragment instead of delivering, a pre-existing stall that the extra 8B plots exposed when the playthrough ran after the balance checks (9 of 13 plots in 20 min). Gathering now needs room for one whole unit. The playthrough still depends on which tests ran before it (also on `main`: storage expansion 320 s in the suite, 399 s alone); not investigated further.
 
-**Tests:** 5 workforce simulation tests, 3 scene tests (no worker without a settler; the lumberjack's delivered rate and produced-once conservation; starving stops the worker in place). Full suite 230/230 locally. Numbers in ECONOMY.md (Workers).
+**Worker fixes (after the roadmap review, before approval):** workers collect only drops they felled (`Harvesting` records the felling actor per drop, saved), so they never take the player's or the storm-felled logs; a status label over each worker; full storage is a visible state (the last unload failed). Without the storm logs the rate fell to 6.4/min, so base productivity went 0.15 -> 0.16.
 
+**Tests:** 5 workforce simulation tests, 6 scene tests (no worker without a settler; rate, produced-once conservation and storm logs untouched; the player fells the claimed tree: the worker moves on and leaves those logs; full storage keeps the load and says so, then unloads; an unheated camp stops a carrying worker in place with its load, which it delivers once heated; starving stops the worker in place). CI on the first push: 230/230; full suite after the fixes 233/233 locally. Numbers in ECONOMY.md (Workers).
+
+
+## 2026-12-06 — Roadmap reorder (user decision)
+
+After a design review the user adopted a new build order (spec 18 and ROADMAP.md updated): 8B, 8C, **8D readability pass** (resource icons, worker statuses, objectives, building requirements, production/demand feedback, dev-only quick save/load), **then the deferred Phase 7 playtest gate** with 5+ outside players, then 9, 10, 12 (exploration before wildlife), 11 (only if it improves the core loop), Region 1 completion, 13, external demo testing, 15, 14. Phase numbers stay as names.
+
+**Why:** the systems now exist; the open risk is whether they combine into a game people want to keep playing, which only players can answer. Exploration gives the time automation frees up a purpose; the cold is already the antagonist. Design rule added to the spec: every mechanic must strengthen the frost line loop (warmth is territory, territory is opportunity, opportunity creates new responsibilities).
+
+**Carried into later phases:** 8C must leave the settlement a food surplus (the spec's 8 food/min fisher feeds exactly four with nothing spare) and a manual way to recover; Phase 9 adds a synthetic 50-worker stress test (sim tick and draw calls, 236 of 300 used today). 8B also gets three worker fixes before approval: workers collect only logs from trees they felled, a status label over each worker, and a visible storage-full state.

@@ -42,7 +42,7 @@ Survivors register with `Population` (positions become `ThawDiscoveries` points)
 
 ## Workers (sim/population/workforce.gd, game/workers/)
 
-`Workforce` assigns idle settlers to free `BuildingDef.worker_slots` (join order, building id order), decides the state (idle / working / starving / no_heat: exactly 0 output) and `productivity()` = base x clamped modifiers. Workers carry in ledger inventories `Workforce.inventory_for(settler)`. The `TaskScheduler` node spawns one `Worker` per employed settler and hands out tree claims; a `Worker` produces only through `Harvesting.strike` / `collect` at its productivity and unloads into storage, like the player. `PathPlanner` routes around standing trees and rocks. Headless runs set `TaskScheduler.manual_step` and call `step()`.
+`Workforce` assigns idle settlers to free `BuildingDef.worker_slots` (join order, building id order), decides the state (idle / working / starving / no_heat: exactly 0 output) and `productivity()` = base x clamped modifiers. Workers carry in ledger inventories `Workforce.inventory_for(settler)`. The `TaskScheduler` node spawns one `Worker` per employed settler and hands out tree claims; a `Worker` produces only through `Harvesting.strike` / `collect` at its productivity, collects only drops it felled (`Harvesting.get_drop_actor`), and unloads into storage, like the player. `PathPlanner` routes around standing trees and rocks. Headless runs set `TaskScheduler.manual_step` and call `step()`.
 
 ## Heat (sim/heat/heat_network.gd)
 
