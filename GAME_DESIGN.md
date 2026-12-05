@@ -19,6 +19,11 @@ The user shared two mood references (2026-12-04): a dark, foggy low-poly snow fo
 - **Phase 3, storage serves construction:** at storage the backpack keeps and picks up what open sites need and unloads the rest.
 - **Phase 3, cancel:** full refund, storage first then backpack; refused (nothing moves) if it cannot all fit.
 - **Phase 3, no softlock:** the player never gathers what could not be delivered or stored.
+- **Gathering redesign, tools:** trees and rocks need the tool input (hold to swing; tap in the last quarter-second of a swing for a strong hit). Forage stays automatic. Holding is never punished: timed taps are about a third faster, mashing is no faster than holding. Starting tools only (worn axe, worn pickaxe); tool progression waits for equipment (Phase 12).
+- **Gathering redesign, drops:** a felled tree drops all its logs along its fall line; a rock cracks into fragments as it is mined. Pieces are picked up by walking over them (automatic, like delivery), respect backpack capacity and the no-softlock rule, and stay on the ground until collected (no decay).
+- **Gathering redesign, regrowth:** a stump or rubble can be harvested again once one piece has regrown (not only when full), so nearby nodes are never locked for minutes.
+- **Gathering redesign, targeting:** the tool strikes the nearest tree or rock in reach and keeps it while the tool is in use, so a neighbour never steals a swing mid-chop.
+- **Gathering redesign, start:** two storm-felled logs lie next to camp in a new game: the first wood within seconds, and the first lesson that logs are collected by walking over them.
 - **Phase 4, health recovery:** 1/s while not exposed and warmth > 0 (spec is silent; without it damage would be permanent).
 - **Phase 4, heat without fuel:** *superseded in 5A* (the campfire burns wood; the stove stays fuel-free as the permanent warm spot).
 - **Phase 4, warm shelter:** a warm shelter warms like a fire (8/s) and becomes the respawn point when used; an unheated shelter only stops warmth loss. *Since 5B "warm" means its ground is thawed.*

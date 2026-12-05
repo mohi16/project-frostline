@@ -246,3 +246,22 @@ User asked to continue into 7C after 7B (7B committed and pushed on `phase-7b`; 
 **Bug found by 7B's CI (fixed on `phase-7c`):** the physics playthrough bot completed only 3 of 11 plots. Traced to `InteractionComponent`: a buried cache that the thaw had **not yet revealed** was still chosen as a pickup target (priority 3, above gathering), the simulation correctly refused the pickup every time, and the player could not gather from trees next to it. Present since 5B; the new plot order sent players to the tree beside the north cache before the north relay thawed it. Fix: unrevealed caches are never pickup targets. Regression test: `test_buried_cache_does_not_block_gathering_next_to_it` (fails without the fix, passes with it). The `phase-7b` branch is superseded by `phase-7c`, which contains 7B, this fix and 7C.
 
 **Paused (2026-12-05):** after the cache fix, the balance report showed the efficient player much faster (warm shelter 54 s, heating share 30.2%, first cache 158 s, geothermal 884 s); the next step would have been a wider clearing toward the spec's 25-40 s round trips. Manual playtesting then showed gathering itself is too passive, so the user prioritised a gathering redesign (separate branch `gathering-redesign`). Region 1 tuning resumes on top of the new gathering rates. The physics playthrough now waits at storage until geothermal opens (after the first surge) and passes: all 11 plots, geothermal 14.2 min, 0 deaths.
+
+## 2026-12-06 — Gathering redesign (branch `gathering-redesign`)
+
+User request after playtesting 7C: manual gathering was too passive. Trees and rocks now need an explicit tool action; forage stays automatic. Isolated branch from `phase-7c`; no further phase until it is playtested and approved.
+
+**Built:**
+- Data: `ToolDef` (`data/tools/`, starting axe and pickaxe only), harvesting fields on `GatherNodeDef` (tool, durability, pieces, progressive), drop pickup range/spread/speed in balance.
+- Simulation: `Harvesting` (strike with per-actor cooldown, well-timed multiplier, drops as ledger inventories, collect as transfer, saved). `ResourceNodes.take_damage` (rocks crack per stage; trees fall and drop all logs).
+- Game: `tool_action` input (left mouse, Space, right trigger); `HarvestComponent` (hold to swing, timed tap in the last 0.25 s for x1.5, early press forfeits, `step()` shared with scripted players); `InteractionComponent` collects logs/fragments by walking over them (after pickups, before storage) and pauses foraging while the tool is in use.
+- Presentation: tool on the player with a chop animation, closing timing ring and input hint, logs and fragments on the ground (logs along the fall line, pop-in), tree lean/fall/sapling, rock shrink/rubble, chop/pick/crack/creak/thud/smash sounds, chips/dust/sparks, camera punch and rumble only on timed hits, falls and smashes; pickups fly from the log into the backpack stack.
+
+**Decisions (also in GAME_DESIGN.md):** drops never decay; regrown stumps/rubble are harvestable again after one piece (the first version waited for full regrowth, which locked the rocks near camp for 6 minutes and sent the player 45 m for stone); the tool keeps its target while in use; two storm-felled logs start next to camp (felling the first tree took 9.3 s against the < 10 s first-resource target); outposts open after the first surge, and the scripted ignoring player skips reserve fires (see ECONOMY.md, re-measured section).
+
+**Rates:** see ECONOMY.md. A relaxed player who only holds gets about the old per-node rate; timed taps are about a third faster.
+
+**Tests:** 16 simulation harvesting tests (strike counts, cooldown spam, per-actor cooldowns, wrong tool, regrowth after one piece, partly regrown trees, capacity, emptied drops, yield multiplier, fall line, deterministic fragments, saves and pre-redesign saves) and 9 scene tests (fell and collect by walking, rock cracks while mining, forage stays automatic, trees/rocks need the tool, mashing is no faster, letting go mid-swing awards nothing, timed taps fell faster, full backpack leaves logs on the ground, start logs). Physics playthrough and headless runner chop with the held tool and walk over drops.
+
+**Open:** manual playtest and approval (feel of the timing window, hint text, sound, whether chopping is more engaging). Region 1 tuning (7B/7C) resumes after that.
+

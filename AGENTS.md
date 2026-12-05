@@ -26,7 +26,11 @@ Read this before changing anything. The spec ([PROJECT_FROSTLINE_SPEC.md](PROJEC
 
 ## Player interactions (game/player/interaction_component.gd)
 
-One automatic action at a time, by fixed priority: cancel (held input at a site with materials) > deliver to a site in reach > pick up the dropped pack > storage step (deposit unneeded, pick up needed) > gather. Nearest wins within a kind. Never pick up what has nowhere to go (see ECONOMY.md).
+One automatic action at a time, by fixed priority: cancel (held input at a site with materials) > deliver to a site in reach > pick up the dropped pack or a revealed cache > collect a log/fragment on the ground > storage step (deposit unneeded, pick up needed) > forage (paused while the tool is in use). Nearest wins within a kind. Never pick up what has nowhere to go (see ECONOMY.md).
+
+## Harvesting (sim/economy/harvesting.gd, game/player/harvest_component.gd)
+
+Trees and rocks only yield through `Harvesting.strike` (tool, cooldown, damage) and their pieces become ground drops (ledger inventories) that `collect` moves into an inventory. Never award resources from animations or tweens. `HarvestComponent.step(delta, held, just_pressed)` is the one entry for tool input; scripted players and future workers call it (or the sim commands) with the same rules.
 
 ## Survival (sim/survival/player_survival.gd)
 

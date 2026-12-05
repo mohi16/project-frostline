@@ -17,6 +17,7 @@ Phases from spec section 18. Each phase stops for approval before the next.
 | 7A | Headless simulation, debug overlay, invariant sweep | Done; CI 183/183, merged with approval |
 | 7B | Balance checks and Region 1 tuning (start to end of first surge) | Done on branch `phase-7b`; continuing into 7C at the user's request |
 | 7C | Android smoke test, performance/renderer review, playtest script, gate | On branch `phase-7c`: playtest script done, sim tick measured; Android blocked (no export templates); rendering measurement and gate pending |
+| G | Gathering redesign (tool chopping/mining, ground drops) | On branch `gathering-redesign`; waits for manual playtest and approval before any further phase |
 | 8 | Survivors and worker automation | Not started |
 | 9 | Full economy simulation | Not started |
 | 10 | Persistence and reliability | Not started |

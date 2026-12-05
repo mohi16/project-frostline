@@ -18,7 +18,7 @@ Open the project in the Godot 4.7.2 editor and press F5 to play.
 
 Debug builds (editor, F5): **F3** toggles the developer overlay (flows, heat, fuel, surge, exposure), **F9** starts the Cold Surge warning now, **F10** starts the surge now.
 
-Controls: WASD / arrow keys or gamepad left stick. Walk up to trees, rocks or berry bushes to gather automatically; walk to the storage depot (orange flag) to unload. Carry materials onto a glowing building plot to build; hold C (gamepad B) on a plot to cancel and get the materials back. Away from fires you lose warmth; the bottom-left bars show warmth and health. If you freeze, you wake at camp (or your last warm shelter) and your pack waits under a light beam where you fell. Heat thaws the ground around your camp: walking is faster on thawed ground and faster still on old roads, and thawing new ground uncovers buried supply caches.
+Controls: WASD / arrow keys or gamepad left stick. Hold left mouse / Space / gamepad right trigger next to a tree or rock to chop or mine it (tap as the ring closes for a stronger hit); walk over the logs and stone fragments to pick them up. Berry bushes are gathered automatically; walk to the storage depot (orange flag) to unload. Carry materials onto a glowing building plot to build; hold C (gamepad B) on a plot to cancel and get the materials back. Away from fires you lose warmth; the bottom-left bars show warmth and health. If you freeze, you wake at camp (or your last warm shelter) and your pack waits under a light beam where you fell. Heat thaws the ground around your camp: walking is faster on thawed ground and faster still on old roads, and thawing new ground uncovers buried supply caches.
 
 ## Docs
 

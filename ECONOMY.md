@@ -24,6 +24,31 @@ Sim tick rate: 10 Hz. All values below live in `data/` and are initial test valu
 
 Gather reach: 2 m (centre to centre). Regrowth is integer milli-units per tick with the remainder carried, so a minute of ticks adds exactly the per-minute rate.
 
+*Since the gathering redesign (below), only the forage bush still uses yield/cycle; trees and rocks are harvested with tools.*
+
+## Tool harvesting (gathering redesign)
+
+Trees and rocks are no longer gathered automatically. The player holds the tool input (left mouse, Space, gamepad right trigger) next to one; forage stays automatic and pauses while the tool is in use. Values in `data/tools/` and `data/gather_nodes/`.
+
+| Tool | Damage | Swing | Well-timed window | Well-timed damage |
+|---|---:|---:|---:|---:|
+| Worn axe (trees) | 1.0 | 0.8 s | last 0.25 s of the swing | x1.5 |
+| Worn pickaxe (rocks) | 1.0 | 1.0 s | last 0.25 s of the swing | x1.5 |
+
+| Node | Holds | Pieces | Durability | How it breaks | Held swings / time | Timed taps |
+|---|---:|---:|---:|---|---:|---:|
+| Tree | 8 wood | 4 logs of 2 | 10 | Falls once the damage for every piece it holds is reached; all logs drop along the fall line | 10 / 7.2 s | 7 / 4.8 s |
+| Rock | 6 stone | 3 fragments of 2 | 7.5 | One fragment cracks off every 2.5 damage | 8 / 7.0 s | 6 / 5.0 s |
+
+- **Same effective rate as before for a relaxed player:** holding the button gives 8 wood in about 7 s at the tree (old automatic gathering: 8 wood in 8 s) and 6 stone in about 7 s (old: 7.5 s). Well-timed taps are about a third faster; nobody has to tap.
+- **Timing:** a fresh press inside the window queues a well-timed swing; a press before the window forfeits the bonus for that swing, so mashing gains nothing. A swing is never faster than the tool allows (the simulation enforces a per-actor cooldown with one tick of slack).
+- **Drops are simulation state:** every piece that breaks off becomes a ground drop, a ledger inventory created by production at that moment (`Harvesting`, `sim/economy/harvesting.gd`). Resources never come from animations: an interrupted swing or tween changes nothing, and the visuals only show what the simulation already did.
+- **Collecting:** walk within 1.3 m of a log or fragment: one unit every 0.06 s goes into the backpack (a transfer, not production), under the same no-softlock limit as gathering. What does not fit stays on the ground.
+- **Uncollected drops** stay where they landed until collected, never decay, and are saved. A new game starts with two storm-felled logs (2 wood each) next to camp.
+- **Regrowth:** an empty tree is a stump with a sapling and an empty rock is rubble; either can be harvested again once one piece (2 units) has regrown. A partly regrown node holds and takes damage for fewer pieces, so yield per swing stays the same.
+- **Workers (Phase 8)** use the same `Harvesting.strike` and `collect` commands, so the rules cannot differ.
+- Saves: node damage and broken state, drops, fall directions and swing cooldowns are saved; saves from before the redesign load as undamaged nodes with no drops.
+
 ## Construction (Phase 3)
 
 | Building | Cost | Effect now | Opens when |
@@ -123,7 +148,7 @@ Values from spec 9, all in `data/balance/default_balance.tres`. The weather mult
 
 - `ColdSurge` advances only on sim ticks: first warning at 420 s, arrival at 600 s, end at 780 s. Later arrivals are 1200 s apart until progression can set intervals. The weather definition supplies duration and multipliers; balance supplies warning, arrival, recurrence and chilled values.
 - During warning and event, the storage step deposits fuel up to **30 wood** and only withdraws construction wood above that reserve. Backpack deliveries still work directly. The ordinary **10-wood** reserve returns after the event.
-- Two reserve campfires (8 wood each) open after storage expansion. North and south outpost shelters (12 wood + 4 stone each) open after their relay. The fully expanded map needs **4.5 heat normally / 9 during the surge**. Campfire + geothermal provide 8 capacity; both reserve fires raise it to 12. Geothermal remains free and supplies output first.
+- Two reserve campfires (8 wood each) open after storage expansion. North and south outpost shelters (12 wood + 4 stone each) open after their relay *and* the first Cold Surge (since the gathering redesign). The fully expanded map needs **4.5 heat normally / 9 during the surge**. Campfire + geothermal provide 8 capacity; both reserve fires raise it to 12. Geothermal remains free and supplies output first.
 - The warning recommends fuel and reserve fires for expansion. Actual demand and capacity stay visible in the heat panel. A small settlement with geothermal can already withstand the event; Phase 7 owns the pressure/pacing calibration.
 - Actual frozen consumers and zones that lose thawed ground are recorded once each during the surge. After a surge that froze consumers, settlement recovery productivity is **0.5 for exactly 120 s**. This hook applies to future workers in Phase 8, not the player. A prepared settlement incurs no chilled penalty; losing empty territory alone also incurs none. The last affected-building/zone count stays visible with instructions to add heat/fuel; normal heat and gradual thaw restore buildings automatically.
 - No resources or buildings are deleted by the event. Ordinary exposure/death rules still apply to a player who stays outside; the fuel-free campsite stove and shelters remain emergency refuge. Survivor retreat and survivor safety are implemented with population in Phase 8; equipment repair waits for Phase 12.
@@ -179,6 +204,29 @@ Measured by `tools/balance_checks.gd` (run: `godot --headless --path . res://too
 Recovery is measured against what worked **when the surge was announced** (spec: "pre-surge production"): an over-expanding player can already be short before the surge arrives.
 
 **Efficient player vs humans:** the scripted player walks straight lines without hesitation. Measured early-game round trips in snow: wood 18.4-19.0 s (38.7/min), stone 18.6-28.7 s (32.6/min), against the spec's 25-40 s and 18-29 wood/min for manual play. Humans are expected to be about 1.3-1.5x slower, which lands in the spec bands; warm shelter (106 s for the bot) likewise. The tests therefore assert upper bounds for pacing, plus both bounds for the scheduled warning, surge and geothermal. Human pacing is checked at the Phase 7 playtest gate (`docs/PLAYTEST.md`).
+
+## Gathering redesign: re-measured (2026-12-06)
+
+Same tools as 7B (headless runner, relaxed player: holds the tool, never taps for timing; physics bot through the real input).
+
+| | Before redesign (7C) | After redesign | Target |
+|---|---:|---:|---|
+| Wood round trip / rate (early-game snow) | 18.4-19.0 s / 38.7 per min | 14.7-26.2 s / 35.0 per min | 25-40 s / 18-29 per min (manual) |
+| Stone round trip / rate | 18.6-28.7 s / 32.6 per min | 20.4-31.5 s / 28.8 per min | - |
+| First resource / first construction | 3.9 s / 12.7 s | 0.8 s (start logs) / 12.9 s | < 10 s / < 60 s |
+| Warm shelter | 53.5 s | 53.9 s | 2-3 min |
+| Pre-geothermal heating share | 30.2% | 24.7% | 15-30% |
+| Geothermal | 883.5 s | 819.2 s | 600-900 s |
+| Prepared player in the first surge | nothing lost | nothing lost | nothing lost |
+| Player ignoring the warning | outpost frozen, 1 zone lost, recovered 6.7 s | 2 zones lost (relays 1 and 3), recovered at once | loses something, recovers <= 3 min |
+
+Physics bot (real input and collisions): all 11 plots by 921 s with 0 deaths; surge preparation (30 stored wood and both reserve fires) in 79 s of the 180 s warning; round trips wood 32.9 per min, stone 22.1 per min.
+
+Effective rates moved about 10% toward the spec's manual bands; the efficient scripted player is still faster than the bands, as before (humans expected 1.3-1.5x slower).
+
+**Level gating changed with it:** the outpost shelters now open after the first Cold Surge (`requires_surges = 1`, like geothermal). With the scripted player finishing every pre-surge plot by about 6 minutes, the fully expanded camp needed 9 heat during the surge against 6 from the campfire and both reserve fires, so even a prepared player had to lose a building. Before the surge the camp now needs 5 during the surge against 6. **The scripted "ignores the warning" player** now skips the reserve campfires until the surge has passed (they are the preparation the warning recommends); it used to build them as ordinary plots, which made it a prepared player by accident.
+
+**Scripted-player fixes found while re-measuring** (not game rules): stay at a plot until everything carried that it needs is delivered; carry fuel wood all the way home instead of turning back when a plot takes a unit on the way; only fetch leftover logs when they are about as close as the nearest standing tree (within 10 m extra); hold the tool only when the wanted node is the target, and step round the far side of a neighbour otherwise; finish unloading at storage before heading out again, and unload there when the pack is full of things the current plot does not need.
 
 ## Calibration log (spec 16.3)
 
