@@ -100,11 +100,13 @@ func test_cancel_rejected_when_refund_cannot_fit_and_nothing_moves() -> void:
 	_ledger.produce(PLAYER, "wood", 10000)
 	_construction.deliver("bld_shelter", PLAYER, "wood", 10000)
 	_ledger.produce(STORAGE, "wood", 60000)
-	_ledger.produce(PLAYER, "stone", 4000)
+	# Leave less room in the backpack than the 10 wood refund needs (whatever its capacity).
+	var stone: int = _ledger.get_total_capacity(PLAYER) - 4000
+	_ledger.produce(PLAYER, "stone", stone)
 	var result: TransactionResult = _construction.cancel("bld_shelter", [STORAGE, PLAYER] as Array[String])
 	assert_eq(result.reason, "no_room_for_refund")
 	assert_eq(_construction.get_delivered("bld_shelter", "wood"), 10000)
-	assert_eq(_ledger.get_amount(PLAYER, "stone"), 4000)
+	assert_eq(_ledger.get_amount(PLAYER, "stone"), stone)
 	assert_eq(_ledger.get_amount(STORAGE, "wood"), 60000)
 
 

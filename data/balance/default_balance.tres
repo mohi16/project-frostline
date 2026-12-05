@@ -17,7 +17,7 @@ sim_tick_rate_hz = 10
 player_move_speed = 5.0
 player_acceleration = 40.0
 player_deceleration = 50.0
-backpack_capacity_milli = 12000
+backpack_capacity_milli = 24000
 storage_capacity_milli = Dictionary[String, int]({
 "wood": 60000,
 "stone": 40000,

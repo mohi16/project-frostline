@@ -21,6 +21,8 @@ extends Node
 signal hit(target: GatherNode)
 ## The player pressed interact on a finished building.
 signal inspected(site: ConstructionSite)
+## QOL-C: the player pressed interact at storage; the storage panel opens.
+signal storage_requested(depot: Node3D)
 
 enum Action { NONE, CANCEL, DELIVER, PICKUP, STORAGE, GATHER, COLLECT, RESCUE, INSPECT }
 
@@ -38,6 +40,8 @@ const STORAGE: String = Simulation.STORAGE
 const INTERACT_KEY: String = "E / (A)"
 ## Distance weight of facing: straight ahead counts as FACING_GAIN closer, behind as FACING_GAIN farther.
 const FACING_GAIN: float = 0.25
+## Upper bound on unit steps in one quick storage command (a full backpack each way and then some).
+const QUICK_STORAGE_LIMIT: int = 200
 ## Focus priority tiers (lower wins).
 enum Tier { RESCUE, DELIVER, PICKUP, STORAGE, PLOT_INFO, INSPECT, STORAGE_INFO }
 
@@ -59,6 +63,10 @@ var focus_action: Action = Action.NONE
 var prompt: String = ""
 ## A held interaction ended; nothing starts until the input is released.
 var awaiting_release: bool = false
+## QOL-C: interact at storage opens the storage panel. Scripted players (headless runner, tests) set
+## false: holding interact there then runs the quick step (deposit what plots don't need, take what
+## they do), as before.
+var storage_opens_panel: bool = true
 
 var _unit_timer: float = 0.0
 ## Ground drop being collected (COLLECT), or "".
@@ -132,6 +140,9 @@ func _choose(site: ConstructionSite, balance: Balance, interact_held: bool, inte
 	if focus_action == Action.INSPECT:
 		if interact_pressed:
 			return [Action.INSPECT, focus]
+	elif focus_action == Action.STORAGE and storage_opens_panel:
+		if interact_pressed:
+			storage_requested.emit(focus)
 	elif focus_action != Action.NONE and interact_held and not awaiting_release:
 		_locked = true
 		_locked_target = focus
@@ -195,7 +206,7 @@ func _select_focus(balance: Balance) -> void:
 			consider.call(Tier.PICKUP, cache, Action.PICKUP if _found_step(cache.cache_id, false) else Action.NONE, cache.global_position)
 	var depot: Node3D = _nearest_in_group(DEPOSIT_GROUP, balance.deposit_range)
 	if depot != null:
-		var useful: bool = _storage_one(false)
+		var useful: bool = storage_opens_panel or _storage_one(false)
 		consider.call(Tier.STORAGE if useful else Tier.STORAGE_INFO, depot, Action.STORAGE if useful else Action.NONE, depot.global_position)
 	if best.is_empty():
 		has_focus = false
@@ -231,6 +242,8 @@ func _prompt_for(node: Node3D, kind: Action) -> String:
 		return key + "Hold to take the supply cache" if kind == Action.PICKUP else "Supply cache - backpack full or no room in storage"
 	if node == null:
 		return key + "Hold to take your dropped pack" if kind == Action.PICKUP else "Your dropped pack - backpack full"
+	if kind == Action.STORAGE and storage_opens_panel:
+		return key + "Open storage"
 	return key + "Hold to use storage" if kind == Action.STORAGE else "Storage - nothing to deposit or take"
 
 
@@ -326,6 +339,21 @@ func _found_step(cache_id: String, execute: bool) -> bool:
 		if amount > 0 and Sim.simulation.ledger.get_free_capacity(PLAYER, resource_id) > 0:
 			return not execute or discoveries.collect(cache_id, resource_id, amount, Sim.simulation.ledger, PLAYER).ok
 	return false
+
+
+## QOL-C: the storage quick step as one command (storage panel button "Take what open plots need"):
+## tops up the fuel reserve, deposits what open plots do not need, takes what they do. Returns the
+## milli-units moved.
+func quick_storage() -> int:
+	var moved: int = 0
+	var ledger: ResourceLedger = Sim.simulation.ledger
+	var before: int = ledger.get_inventory_total(PLAYER)
+	for i: int in QUICK_STORAGE_LIMIT:
+		var carried: int = ledger.get_inventory_total(PLAYER)
+		if not _storage_one(true):
+			break
+		moved += absi(ledger.get_inventory_total(PLAYER) - carried)
+	return moved if moved > 0 else absi(ledger.get_inventory_total(PLAYER) - before)
 
 
 ## Whether the player could take anything from that revealed cache right now (room in the pack and

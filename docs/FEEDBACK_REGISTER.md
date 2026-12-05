@@ -9,15 +9,15 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 | FB-01 | Too much text permanently on screen | QOL-D | planned |
 | FB-02 | World labels overlap and become unreadable (survivor label over a relay label) | QOL-D | planned |
 | FB-03 | HUD information clipped at the right edge (heat panel cut off in screenshots) | QOL-D | planned |
-| FB-04 | Storage functionality unclear | QOL-B, QOL-C | QOL-B: explicit (hold E, prompt); interface in QOL-C |
-| FB-05 | Players do not know how to get stored resources back | QOL-C | planned |
-| FB-06 | Backpack capacity too small (12) | QOL-C | planned (24, provisional) |
+| FB-04 | Storage functionality unclear | QOL-B, QOL-C | **fixed** (QOL-B explicit, QOL-C storage panel) |
+| FB-05 | Players do not know how to get stored resources back | QOL-C | **fixed** (storage panel: take 1/5/all) |
+| FB-06 | Backpack capacity too small (12) | QOL-C | **changed** to 24 (provisional; shelter 30/10 keeps pacing) |
 | FB-07 | Storage deposit sound repeats endlessly while nothing is transferred | QOL-A | **fixed** |
 | FB-08 | Fuel delivery not explained (fires burn wood from storage) | QOL-F | planned |
 | FB-09 | Supply cache shows quantities but "isn't really working" / "can't place anything there" | QOL-A | **fixed** (feedback); interaction in QOL-B |
 | FB-10 | Survivors move strangely; unclear what they do | QOL-A (movement), QOL-E (tasks) | **fixed** (movement); tasks planned |
 | FB-11 | Accidental deliveries when walking past buildings | QOL-B | **fixed** (QOL-B) |
-| FB-12 | Backpack full of unwanted resources (e.g. only food) is hard to get rid of | QOL-C | planned |
+| FB-12 | Backpack full of unwanted resources (e.g. only food) is hard to get rid of | QOL-C | **fixed** (deposit, drop, take what plots need) |
 | FB-13 | Buildings hard to identify | QOL-E | planned |
 | FB-14 | Players walk around hoping to trigger interactions | QOL-B | **fixed** (QOL-B: highlight + prompt) |
 | FB-15 | No plan "now I need more of this"; no intermediate objectives | QOL-F | planned |

@@ -125,11 +125,14 @@ func test_empty_handed_death_keeps_existing_pack() -> void:
 func test_collecting_pack_partially_then_fully_removes_it() -> void:
 	_ledger.produce(PLAYER, "wood", 8000)
 	_kill_at(Vector3(3, 0, 3))
-	_ledger.produce(PLAYER, "stone", 8000)
+	# Room for only 4 wood, whatever the backpack's capacity.
+	var stone: int = _ledger.get_total_capacity(PLAYER) - 4000
+	_ledger.produce(PLAYER, "stone", stone)
 	var first: TransactionResult = _survival.collect_cache("wood", 6000)
 	assert_eq(first.accepted, 4000, "only what fits in the backpack")
 	assert_true(_survival.has_cache())
-	_ledger.transfer(PLAYER, STORAGE, "stone", 8000)
+	_ledger.add_capacity(STORAGE, "stone", stone)
+	_ledger.transfer(PLAYER, STORAGE, "stone", stone)
 	_survival.collect_cache("wood", 2000)
 	assert_false(_survival.has_cache())
 	_assert_conserved()

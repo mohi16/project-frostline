@@ -63,8 +63,8 @@ func test_thaw_reveals_a_cache_that_the_player_collects() -> void:
 	assert_true(cache.get_node("%Crate").visible)
 	_teleport(cache.global_position + Vector3(1.0, 0, 0))
 	await wait_physics_frames(ceili(13 * Sim.balance.cache_seconds_per_unit * PHYSICS_HZ) + 30)
-	assert_eq(_sim.ledger.get_inventory_total(PLAYER), Sim.balance.backpack_capacity_milli, "13 units found, backpack takes 12")
-	assert_true(_sim.discoveries.get_open_caches().has(cache.cache_id))
+	assert_eq(_sim.ledger.get_inventory_total(PLAYER), mini(13000, Sim.balance.backpack_capacity_milli), "13 units found, as many as the backpack takes")
+	assert_eq(_sim.discoveries.get_open_caches().has(cache.cache_id), 13000 > Sim.balance.backpack_capacity_milli, "leftovers stay only if the pack was too small")
 
 
 func test_refrozen_shelter_shows_frozen() -> void:

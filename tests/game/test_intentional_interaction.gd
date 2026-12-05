@@ -58,10 +58,13 @@ func test_standing_at_storage_moves_nothing_until_interact() -> void:
 	_teleport(_main.get_node("StorageDepot").global_position + Vector3(1.0, 0, 0))
 	await wait_physics_frames(PHYSICS_HZ * 2)
 	assert_eq(_sim.ledger.get_amount(PLAYER, "stone"), 4000, "walking past storage does not empty the backpack")
-	assert_string_contains(_interaction.prompt, "Hold to use storage")
+	assert_string_contains(_interaction.prompt, "Open storage")
 	Input.action_press(&"interact")
-	await wait_physics_frames(PHYSICS_HZ * 2)
-	assert_eq(_sim.ledger.get_amount(PLAYER, "stone"), 0, "unneeded stone deposited on purpose")
+	await wait_physics_frames(2)
+	Input.action_release(&"interact")
+	await wait_process_frames(2)
+	assert_true((_main.get_node("GameMenus") as GameMenus).storage_panel.visible, "E opens the storage panel (QOL-C)")
+	assert_eq(_sim.ledger.get_amount(PLAYER, "stone"), 4000, "opening it moves nothing")
 
 
 func test_a_held_interaction_never_switches_target_without_a_new_press() -> void:
@@ -77,11 +80,13 @@ func test_a_held_interaction_never_switches_target_without_a_new_press() -> void
 	_teleport(_main.get_node("StorageDepot").global_position + Vector3(1.0, 0, 0))
 	await wait_physics_frames(PHYSICS_HZ)
 	assert_eq(_sim.ledger.get_amount(PLAYER, "food"), 4000, "no silent switch to storage")
+	assert_false((_main.get_node("GameMenus") as GameMenus).storage_panel.visible, "nor opens storage")
 	Input.action_release(&"interact")
 	await wait_physics_frames(2)
 	Input.action_press(&"interact")
-	await wait_physics_frames(PHYSICS_HZ * 2)
-	assert_eq(_sim.ledger.get_amount(PLAYER, "food"), 0, "a fresh press uses storage")
+	await wait_physics_frames(2)
+	await wait_process_frames(2)
+	assert_true((_main.get_node("GameMenus") as GameMenus).storage_panel.visible, "a fresh press opens storage")
 
 
 func test_a_plot_you_carry_nothing_for_says_what_it_needs() -> void:

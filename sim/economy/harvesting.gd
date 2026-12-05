@@ -87,6 +87,24 @@ func place_drop(resource_id: String, amount: int, position: Vector2) -> String:
 	return _spawn_drop(resource_id, amount, position)
 
 
+## QOL-C: moves amount of a resource from an inventory onto the ground at position as a drop anyone
+## can pick up again (a transfer, never production or loss). Returns the drop id, or "" if nothing
+## moved.
+func drop_from(inventory_id: String, resource_id: String, amount: int, position: Vector2) -> String:
+	var moving: int = mini(amount, _ledger.get_amount(inventory_id, resource_id))
+	if moving <= 0:
+		return ""
+	var drop_id: String = DROP_PREFIX + str(_next_drop)
+	_next_drop += 1
+	_ledger.add_inventory(drop_id, {resource_id: moving} as Dictionary[String, int])
+	if not _ledger.transfer(inventory_id, drop_id, resource_id, moving).ok:
+		_ledger.remove_inventory(drop_id)
+		return ""
+	_drops[drop_id] = {"resource": resource_id, "position": position, "actor": ""}
+	drop_created.emit(drop_id)
+	return drop_id
+
+
 ## Ground direction (unit) the node last fell in, or zero if it never fell.
 func get_fall_direction(node_id: String) -> Vector2:
 	return _fall_dirs.get(node_id, Vector2.ZERO)

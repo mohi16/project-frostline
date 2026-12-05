@@ -304,6 +304,19 @@ Spec 14 Phase 9 checks: first survivor 240.9 s (x1.4 = 5.6 min, target 4-6), fir
 
 **Findings:** before the reserve fires the lumber camp competes for the campfire's 2 heat (fixed for the prepared player by opening the west reserve fire after the shelter; players who ignore heat keep a mostly idle worker). Food is the next pressure: with one settler and the player eating 4/min before the fishing station, every archetype spends 8-14% of the run in a food shortage even while foraging. The fishing station opening only after the first surge is the likely lever; watch it in the playtest notes before changing it.
 
+## Backpack 24 and shelter 30/10 (QOL-C, 2026-12-06)
+
+Playtest 1 found the 12-unit backpack too small (FB-06); the QOL plan doubles it to 24 as a provisional change, to be re-evaluated in later balancing. With 24 alone, the warm shelter came at 75.7 s (106 s at human speed, under spec 14's 2-3 min) because the 24 wood / 8 stone shelter now takes one trip. Shelter variants measured with the 24 backpack (headless, prepared player):
+
+| Shelter | Warm shelter | x1.4 | First survivor | x1.4 | First worker | Geothermal | Heating share |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 24 / 8 (old) | 75.7 s | 106 s | 200.8 s | 281 s | 314.2 s | 828.0 s | 23.5% |
+| 32 / 10 | 87.6 s | 123 s | 261.0 s | 365 s (over) | 304.8 s | 834.0 s | 21.1% |
+| 32 / 8 | 86.5 s | 121 s | 205.4 s | 288 s | 336.0 s | 878.9 s | 24.5% |
+| **30 / 10 (chosen)** | 87.0 s | 122 s | 235.7 s | 330 s | 317.1 s | 854.6 s | 25.1% |
+
+Chosen: **basic shelter 30 wood / 10 stone** (outposts are shelters too); every spec 14 check holds, with geothermal furthest from its 15-minute limit. Round trips: wood 35.1/min (unchanged, wood comes from nearby trees), stone 19.9/min (was 28.8): 24 stone per trip empties the nearby rocks (6 each, regrowing 1/min), so trips reach farther rocks. The physics bot's stone round-trip probe shows the same (one trip took 1095 s searching for standing rocks); re-evaluate stone supply near camp in the next balancing pass.
+
 ## Calibration log (spec 16.3)
 
 ### 2026-12-05, Phase 7A: headless runner vs physics bot

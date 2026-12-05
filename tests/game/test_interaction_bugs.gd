@@ -92,11 +92,12 @@ func test_fb09_full_backpack_at_a_cache_takes_nothing_and_says_so() -> void:
 
 func test_fb09_partial_pickup_keeps_the_rest_in_the_cache() -> void:
 	var cache: BuriedCache = await _revealed_cache()
-	_sim.ledger.produce(PLAYER, "wood", 9000)
+	# Room for 9 of the cache's 13 units, whatever the backpack's capacity.
+	_sim.ledger.produce(PLAYER, "wood", Sim.balance.backpack_capacity_milli - 9000)
 	_teleport(cache.global_position + Vector3(1.0, 0, 0))
 	await wait_physics_frames(PHYSICS_HZ * 2)
 	assert_eq(_sim.ledger.get_inventory_total(PLAYER), Sim.balance.backpack_capacity_milli, "the pack filled up")
-	assert_eq(_cache_total(cache), 13000 - (Sim.balance.backpack_capacity_milli - 9000), "the rest stays in the cache")
+	assert_eq(_cache_total(cache), 4000, "the rest stays in the cache")
 	await wait_process_frames(2)
 	assert_string_contains((cache.get_node("%Label") as Label3D).text, "Backpack full", "and the cache says why it stopped")
 	_assert_conserved()

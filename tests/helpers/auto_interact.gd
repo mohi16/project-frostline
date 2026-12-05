@@ -7,6 +7,9 @@ extends Node
 
 func _physics_process(_delta: float) -> void:
 	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
+	if interaction != null:
+		# A player who wants every interaction uses storage's quick step, not its panel.
+		interaction.storage_opens_panel = false
 	if interaction != null and interaction.awaiting_release:
 		Input.action_release(&"interact")
 	else:

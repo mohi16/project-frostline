@@ -141,6 +141,7 @@ func setup(parent: Node, policy: Policy) -> void:
 	_sensor = _player.get_node("ExposureSensor")
 	_interaction = _player.get_node("InteractionComponent")
 	_harvest = _player.get_node("HarvestComponent")
+	_interaction.storage_opens_panel = false
 	# Workers step with the runner's clock, not the engine's.
 	_scheduler = _main.get_node("TaskScheduler")
 	_scheduler.manual_step = true
@@ -168,7 +169,8 @@ func run(seconds: float) -> void:
 		_tool_held = false
 		_decide(dt)
 		_sensor._physics_process(dt)
-		# The scripted player wants every interaction: holds interact, lets go when a held one ends.
+		# The scripted player wants every interaction: holds interact, lets go when a held one ends,
+		# and uses storage's quick step rather than its panel.
 		_interaction.step(dt, not _interaction.awaiting_release, false, false)
 		# The relaxed player: holds the tool at trees and rocks, never taps for timing bonuses.
 		_harvest.step(dt, _tool_held, false)

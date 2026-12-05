@@ -74,6 +74,8 @@ var _toast_until_msec: int = 0
 ## QOL-B: the interaction prompt (what E does on the highlighted target) and inspected-building info.
 var _prompt_label: Label
 var _inspect_label: Label
+## QOL-C: the highlighted plot's materials: delivered, still needed, carried, in storage.
+var _plot_label: RichTextLabel
 var _inspect_until_msec: int = 0
 var _inspected: ConstructionSite = null
 ## Ledger events can come many times a tick (eating, every worker transfer): refresh once a frame.
@@ -89,6 +91,24 @@ func _ready() -> void:
 	Sim.simulation.discoveries.revealed.connect(_on_revealed)
 	_prompt_label = _bottom_label(-175.0, PROMPT_FONT_SIZE)
 	_inspect_label = _bottom_label(-345.0, 22)
+	_plot_label = RichTextLabel.new()
+	_plot_label.bbcode_enabled = true
+	_plot_label.fit_content = true
+	_plot_label.scroll_active = false
+	_plot_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_plot_label.anchor_left = 0.5
+	_plot_label.anchor_right = 0.5
+	_plot_label.anchor_top = 1.0
+	_plot_label.anchor_bottom = 1.0
+	_plot_label.offset_left = -360.0
+	_plot_label.offset_right = 360.0
+	_plot_label.offset_top = -300.0
+	_plot_label.offset_bottom = -180.0
+	_plot_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_plot_label.add_theme_font_size_override(&"normal_font_size", 22)
+	_plot_label.add_theme_constant_override(&"outline_size", 6)
+	_plot_label.add_theme_color_override(&"font_outline_color", Color(0.05, 0.08, 0.12))
+	add_child(_plot_label)
 	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
 	if interaction != null:
 		interaction.inspected.connect(_on_inspected)
@@ -254,9 +274,33 @@ func _refresh_prompt() -> void:
 	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
 	_prompt_label.text = interaction.prompt if interaction != null and interaction.has_focus else ""
 	_prompt_label.self_modulate = FULL_COLOR if interaction != null and interaction.focus_action != InteractionComponent.Action.NONE else NORMAL_COLOR
+	var plot: ConstructionSite = interaction.focus as ConstructionSite if interaction != null and interaction.has_focus else null
+	var plot_text: String = plot_details(plot) if plot != null and plot.get_state() == ConstructionLedger.ACTIVE else ""
+	if _plot_label.text != plot_text:
+		_plot_label.text = plot_text
 	_inspect_label.visible = _inspected != null and Time.get_ticks_msec() < _inspect_until_msec
 	if _inspect_label.visible:
 		_inspect_label.text = inspect_text(_inspected)
+
+
+## QOL-C: per material of an open plot: delivered of total, still needed, in the backpack, in storage
+## (above the fuel reserve), so the player can plan where to get the rest.
+static func plot_details(site: ConstructionSite) -> String:
+	var sim: Simulation = Sim.simulation
+	var lines: PackedStringArray = []
+	var ids: Array[String] = Array(site.def.cost_milli.keys(), TYPE_STRING, &"", null)
+	ids.sort()
+	for resource_id: String in ids:
+		var cost: int = site.def.cost_milli[resource_id]
+		var delivered: int = sim.construction.get_delivered(site.site_id, resource_id)
+		var need: int = cost - delivered
+		var carried: int = sim.ledger.get_amount(Simulation.PLAYER_INVENTORY, resource_id)
+		var spare: int = maxi(sim.ledger.get_amount(Simulation.STORAGE, resource_id) - StorageCommands.reserved(resource_id), 0)
+		var line: String = "[center]%s %d/%d delivered" % [Icons.bbcode(resource_id, ICON_SIZE), floori(delivered / 1000.0), floori(cost / 1000.0)]
+		if need > 0:
+			line += "  -  need %d: you carry %d, storage has %d" % [ceili(need / 1000.0), floori(carried / 1000.0), floori(spare / 1000.0)]
+		lines.append(line + "[/center]")
+	return "\n".join(lines)
 
 
 ## What an inspected building is and how it is doing.

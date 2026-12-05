@@ -425,3 +425,12 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Scripted players:** `InteractionComponent.step(delta, held, pressed, cancel)`; the headless runner and `tests/helpers/auto_interact.gd` hold interact and let go when a held interaction ends. Pacing unchanged (warm shelter 90.4 s, first survivor 240.7 s, first worker 309.1 s, geothermal 846.1 s, heating share 24.1%).
 
 **Tests:** `test_intentional_interaction.gd` (7). Full suite 261/261 locally. Not checked in a game window yet.
+
+## 2026-12-06 — QOL-C: inventory and storage
+
+**Built:** storage panel (E at the depot): per resource take/put 1, 5 or all, "Put everything in storage", "Take what open plots need", the fuel reserve shown ("10 kept for fires") and taken only with "Take fuel reserve too"; every refusal says why (backpack full, no room in storage, kept for the fires). Inventory panel (Tab / gamepad Y): backpack contents and capacity, drop 1 or all (`Harvesting.drop_from`: a transfer onto the ground as a normal pickup, landing beyond the pickup range). Open panels freeze the player; close with the same key, Esc / B or Close. `StorageCommands` (game layer) sends every move through the ledger. The HUD shows the highlighted plot's materials: delivered of total, still needed, carried, in storage above the reserve.
+
+**Balance:** backpack 12 -> 24 (provisional, FB-06); basic shelter 24/8 -> 30/10 to keep the warm shelter at about 2 minutes (table in ECONOMY.md). Stone round trips drop to 19.9/min (nearby rocks empty faster); noted for the next balancing pass.
+
+**Tests:** `test_storage_and_inventory.gd` (8, including the acceptance case: a pack of food is deposited (and the rest dropped when food storage is full), the shelter's stone and wood taken in one click, and delivered); QOL-B tests updated (E at storage opens the panel); four tests that assumed a 12-unit backpack now derive amounts from the capacity. Full suite green locally (265 passed in the full run, the 4 fixed files re-run: 43/43). Not checked in a game window yet.
+
