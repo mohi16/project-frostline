@@ -1,4 +1,4 @@
-[gd_scene load_steps=41 format=3]
+[gd_scene load_steps=43 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -32,6 +32,8 @@
 [ext_resource type="Script" path="res://presentation/vfx/ground_drops.gd" id="28"]
 [ext_resource type="Script" path="res://presentation/vfx/harvest_feedback.gd" id="29"]
 [ext_resource type="Script" path="res://presentation/vfx/flat_shadows.gd" id="30"]
+[ext_resource type="PackedScene" path="res://game/world/survivor_spot.tscn" id="31"]
+[ext_resource type="Script" path="res://presentation/vfx/settler_figures.gd" id="32"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -176,6 +178,21 @@ cache_id = "cache_far_north"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, 17)
 def = ExtResource("20")
 cache_id = "cache_south"
+
+[node name="SurvivorFarNorth" parent="." instance=ExtResource("31")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -3)
+survivor_id = "srv_far_north"
+
+[node name="SurvivorSouth" parent="." instance=ExtResource("31")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0, 15)
+survivor_id = "srv_south"
+
+[node name="SurvivorSpring" parent="." instance=ExtResource("31")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 7)
+survivor_id = "srv_spring"
+
+[node name="SettlerFigures" type="Node3D" parent="."]
+script = ExtResource("32")
 
 [node name="OldRoad" type="Node3D" parent="."]
 script = ExtResource("22")

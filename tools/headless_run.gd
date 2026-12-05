@@ -105,6 +105,8 @@ func setup(parent: Node, policy: Policy) -> void:
 			_first_cache_s = _seconds())
 	_sim.cold_surge.ended.connect(_on_surge_ended)
 	_sim.ledger.consumed.connect(func(inventory: String, resource_id: String, amount: int) -> void:
+		if inventory == STORAGE and resource_id == Population.FOOD:
+			return # eaten, not burned (Phase 8A)
 		var totals: Dictionary = _heating_total if inventory == STORAGE else _construction_total
 		totals[resource_id] = totals.get(resource_id, 0) + amount)
 

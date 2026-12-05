@@ -61,16 +61,21 @@ static func text_for(sim: Simulation, balance: Balance) -> String:
 	var seconds: int = floori(float(sim.tick_count) / balance.sim_tick_rate_hz)
 	@warning_ignore("integer_division") # minutes:seconds
 	var lines: PackedStringArray = ["DEBUG  %d:%02d  tick %d  weather seed %d   (F3 hides)" % [seconds / 60, seconds % 60, sim.tick_count, balance.weather_seed]]
-	lines.append("%-6s %9s %7s %7s %7s %7s %7s  /min" % ["", "stored", "prod", "build", "heat", "loss", "net"])
+	lines.append("%-6s %9s %7s %7s %7s %7s %7s %7s  /min" % ["", "stored", "prod", "build", "heat", "eat", "loss", "net"])
 	var flows: FlowTracker = sim.flows
 	for resource_id: String in RESOURCES:
-		lines.append("%-6s %9s %+7.1f %7.1f %7.1f %7.1f %+7.1f" % [resource_id.capitalize(),
+		lines.append("%-6s %9s %+7.1f %7.1f %7.1f %7.1f %7.1f %+7.1f" % [resource_id.capitalize(),
 			"%d/%d" % [_units(sim.ledger.get_amount(Simulation.STORAGE, resource_id)), _units(sim.ledger.get_capacity(Simulation.STORAGE, resource_id))],
 			_rate(flows.per_minute(FlowTracker.PRODUCTION, resource_id)),
 			-_rate(flows.per_minute(FlowTracker.CONSTRUCTION, resource_id)),
 			-_rate(flows.per_minute(FlowTracker.HEATING, resource_id)),
+			-_rate(flows.per_minute(FlowTracker.EATING, resource_id)),
 			-_rate(flows.per_minute(FlowTracker.LOSSES, resource_id)),
 			_rate(flows.net_per_minute(resource_id))])
+	var population: Population = sim.population
+	lines.append("People %d settlers, %d/%d beds, %d eating, food efficiency %d%%%s" % [population.get_population(),
+		population.get_population(), population.housing_capacity(), population.eaters(), roundi(population.food_efficiency() * 100.0),
+		" STARVING" if population.is_starving() else ""])
 	var heat: HeatNetwork = sim.heat
 	lines.append("Heat   %.2f used of %.2f, demand %.2f (x%s %s), short %.2f" % [heat.output, heat.capacity, heat.demand,
 		String.num(sim.weather.state.demand_multiplier, 2), sim.weather.state.display_name, heat.deficit])

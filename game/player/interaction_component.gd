@@ -4,6 +4,7 @@ extends Node
 ## frame by fixed priority, so overlapping reaches behave predictably:
 ##   1. CANCEL  - cancel input held at a site in reach that has materials delivered
 ##   2. DELIVER - an active site in reach needs a resource the player carries
+##   2b. RESCUE - a survivor freed by the thaw is in reach and has a bed and food waiting (instant)
 ##   3. PICKUP  - the dropped pack (after death), else a revealed buried cache, is in reach and has
 ##                something the player may take
 ##   3b. COLLECT - logs and fragments on the ground within pickup range (walk over them)
@@ -18,7 +19,7 @@ extends Node
 ## A swing landed on target. The last swing of a cycle is the one that gathers.
 signal hit(target: GatherNode)
 
-enum Action { NONE, CANCEL, DELIVER, PICKUP, STORAGE, GATHER, COLLECT }
+enum Action { NONE, CANCEL, DELIVER, PICKUP, STORAGE, GATHER, COLLECT, RESCUE }
 
 ## Swings per gather cycle; feel only, the cycle length comes from data.
 const SWINGS_PER_CYCLE: int = 2
@@ -72,6 +73,8 @@ func _physics_process(delta: float) -> void:
 			_step_units(delta, balance.cache_seconds_per_unit, _pickup_one.bind(true) if target == null else _collect_found)
 		Action.COLLECT:
 			_step_units(delta, balance.drop_seconds_per_unit, _collect_drop)
+		Action.RESCUE:
+			Sim.simulation.population.rescue((target as SurvivorSpot).survivor_id)
 		Action.STORAGE:
 			_step_units(delta, balance.deposit_seconds_per_unit, _storage_one.bind(true))
 		Action.GATHER:
@@ -85,6 +88,9 @@ func _choose(site: ConstructionSite, balance: Balance) -> Array:
 		return [Action.CANCEL, site]
 	if site != null and _site_need_carried(site) != "":
 		return [Action.DELIVER, site]
+	var survivor: SurvivorSpot = _nearest_rescuable(balance.rescue_range)
+	if survivor != null:
+		return [Action.RESCUE, survivor]
 	var survival: PlayerSurvival = Sim.simulation.survival
 	if survival.has_cache() and _flat_distance(survival.cache_position) <= balance.cache_pickup_range and _pickup_one(false):
 		return [Action.PICKUP, null]
@@ -334,3 +340,14 @@ static func _sorted_keys(source: Dictionary[String, int]) -> Array[String]:
 	var keys: Array[String] = Array(source.keys(), TYPE_STRING, &"", null)
 	keys.sort()
 	return keys
+
+
+## Nearest survivor in reach whom the settlement can take in now (blocked ones explain themselves).
+func _nearest_rescuable(reach: float) -> SurvivorSpot:
+	var best: SurvivorSpot = null
+	for node: Node in get_tree().get_nodes_in_group(SurvivorSpot.GROUP):
+		var spot: SurvivorSpot = node
+		if _flat_distance(spot.global_position) <= reach and spot.can_rescue() 				and (best == null or _flat_distance(spot.global_position) < _flat_distance(best.global_position)):
+			best = spot
+	return best
+

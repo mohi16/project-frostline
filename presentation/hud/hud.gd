@@ -219,6 +219,10 @@ func _refresh() -> void:
 		parts.append("%s %s/%s" % [resource_id.capitalize(), _units(ledger.get_amount(Simulation.STORAGE, resource_id)), _units(ledger.get_capacity(Simulation.STORAGE, resource_id))])
 	# Titled, so storage amounts are never read as what the player carries.
 	_storage_label.text = "Storage:  " + "   ".join(parts)
+	var population: Population = Sim.simulation.population
+	if population.get_population() > 0:
+		_storage_label.text += "\nSettlers %d (beds %d)   eating %s food/min" % [population.get_population(), population.housing_capacity(),
+			_units(population.food_per_minute_milli())]
 	var carried: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
 	var full: bool = carried >= capacity
@@ -236,7 +240,10 @@ func _refresh() -> void:
 		var excess: bool = ledger.get_amount(PLAYER, resource_id) > construction.get_outstanding(resource_id)
 		if excess and ledger.get_free_capacity(Simulation.STORAGE, resource_id) == 0:
 			blocked.append(resource_id.capitalize())
-	if not blocked.is_empty():
+	if population.get_hunger_seconds() > 0.0 and ledger.get_amount(Simulation.STORAGE, Population.FOOD) == 0:
+		_status_label.text = "Out of food - settlers slow down (%d%%). Forage berries and store them." % roundi(population.food_efficiency() * 100.0)
+		_status_label.self_modulate = BLOCKED_COLOR
+	elif not blocked.is_empty():
 		_status_label.text = "Storage full: %s" % ", ".join(blocked)
 		_status_label.self_modulate = BLOCKED_COLOR
 	elif full:
