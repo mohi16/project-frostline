@@ -259,6 +259,19 @@ Round trips are unchanged by costs (wood 35.0, stone 28.8 per min for the script
 - Settlers have no jobs yet (8B), so in 8A a rescue costs food without producing anything; the first workers come next.
 - Pacing (spec 14, first survivor 4-6 min): the far-north relay is built at about 235 s by the scripted player, about 5.5 min at human speed.
 
+## Workers (Phase 8B)
+
+`sim/population/workforce.gd` (who works, state, productivity), `game/workers/` (the physical work); values in `data/balance/` (Workers group), `data/professions/` and `BuildingDef.worker_slots / profession / work_radius`.
+
+- **Lumber camp:** 25 wood / 10 stone, heat demand 1 (priority 2), 1 lumberjack slot, works trees within 16 m. Opens after relay 1.
+- **Jobs:** idle settlers take free slots automatically, in join order.
+- **Work loop:** claim the nearest free standing tree in range (one worker per tree) -> walk (0.75x player speed, same ground and weather multipliers) -> chop with the axe through `Harvesting.strike` at the worker's productivity -> collect the logs into the worker's own ledger inventory (carry 8) -> carry to the nearest depot -> unload (0.15 s/unit). Production happens once, when a piece breaks off, exactly as for the player.
+- **Productivity:** base 0.15 x (food efficiency x chilled recovery, bounded to 0.1-2.0). Starving or an unheated camp is a state with 0 output: the worker stands still.
+- **Measured** (`tests/game/test_workers.gd`, physics scene, 5 min): **8.0 wood/min delivered to storage** including walking and unloading (spec 12: 6-10). Base 0.4 gave about 15/min; walking speed barely moves the rate because chopping dominates the round trip.
+- **Third reserve fire** (west, after storage expansion): the camp's heat demand would otherwise cost the prepared player a building in the first surge.
+
+Spec 14 checks after 8B (headless runner, `tools/balance_report.tscn`): warm shelter 90.4 s, first cache 159.1 s, heating share 24.8%, geothermal 838.6 s, max identical gathering 0.69 min; the prepared player loses nothing in the surge; the player who ignores the warning loses relays 1-2 and the lumber camp freezes, all recovered at once. Physics bot: all 13 plots by 972.8 s, 0 deaths.
+
 ## Calibration log (spec 16.3)
 
 ### 2026-12-05, Phase 7A: headless runner vs physics bot

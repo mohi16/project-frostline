@@ -27,6 +27,10 @@ The user shared two mood references (2026-12-04): a dark, foggy low-poly snow fo
 - **Phase 8A, survivors in the ice:** survivors are visible as figures frozen in ice blocks beyond the frost line; thawing their ground frees them (spec 2.1 "survivor traces"), so expanding heat is also how the settlement grows.
 - **Phase 8A, rescue rules:** rescue needs a free bed and 2 minutes of stored food for the grown settlement; the survivor waits otherwise and says why. The player starts eating with the first settler ("once the settlement food system exists"), so the Phase 7 slice is unchanged until someone is rescued.
 - **Phase 8A, shortage:** productivity falls to 50% over 3 minutes and recovers the same way; nobody dies or leaves (no death spirals, spec 14).
+- **Phase 8B, automatic jobs:** idle settlers take free worker slots on their own (join order); there is no job UI yet. A worker who cannot work (starving, workplace unheated) is a state with 0 output and stands still.
+- **Phase 8B, bounds cap the modifiers:** spec 12's 0.1x-2.0x bound applies to the combined modifiers (food, chill), not to the base rate, so a slow starting worker still feels hunger and chill fully.
+- **Phase 8B, third reserve fire:** the lumber camp adds 1 heat demand; a third reserve campfire (west, after storage expansion) keeps a prepared player from losing a building in the first surge.
+- **Phase 8B, navigation:** workers walk straight lines with circle detours around standing trees and rocks (deterministic, headless-safe). A navigation mesh waits until buildings or terrain block paths.
 - **Gathering redesign, start:** two storm-felled logs lie next to camp in a new game: the first wood within seconds, and the first lesson that logs are collected by walking over them.
 - **Phase 4, health recovery:** 1/s while not exposed and warmth > 0 (spec is silent; without it damage would be permanent).
 - **Phase 4, heat without fuel:** *superseded in 5A* (the campfire burns wood; the stove stays fuel-free as the permanent warm spot).

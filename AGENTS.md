@@ -40,6 +40,10 @@ The game (`game/player/exposure_sensor.gd`) decides the player's zone from heat 
 
 Survivors register with `Population` (positions become `ThawDiscoveries` points). `rescue_blocker` / `rescue` decide joining (bed, food); `tick` eats from storage; workers read `food_efficiency()` and `is_starving()`. Eating is ledger consumption from storage of `Population.FOOD` and the `eating` flow, never heating.
 
+## Workers (sim/population/workforce.gd, game/workers/)
+
+`Workforce` assigns idle settlers to free `BuildingDef.worker_slots` (join order, building id order), decides the state (idle / working / starving / no_heat: exactly 0 output) and `productivity()` = base x clamped modifiers. Workers carry in ledger inventories `Workforce.inventory_for(settler)`. The `TaskScheduler` node spawns one `Worker` per employed settler and hands out tree claims; a `Worker` produces only through `Harvesting.strike` / `collect` at its productivity and unloads into storage, like the player. `PathPlanner` routes around standing trees and rocks. Headless runs set `TaskScheduler.manual_step` and call `step()`.
+
 ## Heat (sim/heat/heat_network.gd)
 
 Plots register their position with the network; it recomputes zones, allocation and fuel every tick. Read it through `is_point_heated`, `is_building_heated`, `is_source_lit`, `get_zones`, `demand/capacity/output/deficit`, `fuel_per_minute`. Never compute heat in the game layer.

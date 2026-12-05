@@ -315,3 +315,14 @@ Phase 8 split: **8A** survivors, population, housing, food consumption; **8B** w
 **Tests:** 7 simulation tests (thaw reveal, beds, food requirement, no eating before anyone joins, exact eating and flows, shortage ramp and recovery, saves) and 5 scene tests (frozen until thawed, rescue by walking up and walking home, waits without a bed or food and says why, level has three survivors).
 
 **CI** on `phase-8a` (`6f2b838`): 222/222. **Approved** by the user and merged into `main`; 8B starts.
+
+## 2026-12-06 — Phase 8B: workers
+
+**Built:** `ProfessionDef` (lumberjack), lumber camp plot (after relay 1), `Workforce` (auto-assignment, states, bounded productivity, worker ledger inventories, saves), `Harvesting.strike` speed, `Worker` / `TaskScheduler` / `PathPlanner` in the game layer (claim, walk, chop, collect, carry, unload through the same rules as the player), third reserve fire. HUD shows how many settlers work; overlay lists workers. The headless runner steps the scheduler with its own clock.
+
+**Tuning:** the worker delivered about 15 wood/min at base productivity 0.4. Base 0.15 gives 8.0/min including transport (spec 12: 6-10). At 0.15 the old clamp (base x modifiers bounded to 0.1-2.0) would have flattened hunger and chill, so the bound now applies to the modifiers only, as spec 12 words it.
+
+**Bot fix:** the physics bot and the headless runner treated any free pack room as room to gather. With 11.811 of 12 stone they kept trying to gather a whole fragment instead of delivering, a pre-existing stall that the extra 8B plots exposed when the playthrough ran after the balance checks (9 of 13 plots in 20 min). Gathering now needs room for one whole unit. The playthrough still depends on which tests ran before it (also on `main`: storage expansion 320 s in the suite, 399 s alone); not investigated further.
+
+**Tests:** 5 workforce simulation tests, 3 scene tests (no worker without a settler; the lumberjack's delivered rate and produced-once conservation; starving stops the worker in place). Full suite 230/230 locally. Numbers in ECONOMY.md (Workers).
+
