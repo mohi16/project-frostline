@@ -50,6 +50,7 @@ Seeded, fixed-tick weather states with transition rules from `data/weather/`. On
 - Debug builds: F3 developer overlay (flows, heat, fuel, surge, exposure), F9/F10 jump to the Cold Surge warning/arrival.
 - `tools/balance_report.tscn` (headless, no window): prints the spec 14 balance checks and pacing table; the same evaluator backs `tests/game/test_balance_checks.gd`.
 - Plots: `ConstructionSite.requires_site` and `requires_surges` decide when a plot opens (game layer). Test fixtures that build by command open the plot with `construction.start_site` first.
+- `tools/perf_probe.tscn`: headless, times the simulation tick in the fully built camp during a Cold Surge; with a window (ask first) also frame rate, draw calls and primitives.
 - `tools/weather_preview.tscn`: rendered weather comparison frames; opens a window, so ask first.
 
 ## Workflow

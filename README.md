@@ -30,3 +30,4 @@ Controls: WASD / arrow keys or gamepad left stick. Walk up to trees, rocks or be
 | [ROADMAP.md](ROADMAP.md) | Phase status |
 | [ASSETS.md](ASSETS.md) | Asset licensing register |
 | [DEVELOPMENT_LOG.md](DEVELOPMENT_LOG.md) | Decisions and phase reports |
+| [docs/PLAYTEST.md](docs/PLAYTEST.md) | Phase 7 playtest script, checklist and gate criteria |

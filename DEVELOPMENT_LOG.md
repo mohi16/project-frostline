@@ -230,3 +230,15 @@ Phase 7 split (proposed, like Phase 6): 7A headless simulation, debug overlay an
 **Tests changed:** build-by-command fixtures open plots explicitly (plot order is game-layer logic with its own test); the unlock-order test now covers relays after the shelter and geothermal after the first surge.
 
 **Open for the gate:** the efficient scripted player is faster than the spec's manual bands (wood 38.7/min vs 18-29, round trips 18-19 s vs 25-40 s, warm shelter 106 s vs 2-3 min); humans are expected 1.3-1.5x slower. Verify with real playtesters in 7C.
+
+## 2026-12-05 — Phase 7C: Android check, performance, playtest script, gate
+
+User asked to continue into 7C after 7B (7B committed and pushed on `phase-7b`; 7C branches from it).
+
+**Android export smoke test: blocked, reported (spec 18 Phase 7).** Present: Android SDK (`%LOCALAPPDATA%\Android\Sdk`, build-tools 30.0.3/32.0.0/32.1.0-rc1, platforms android-31/32, configured in Godot's editor settings), JDK 17.0.2 (Godot's `java_sdk_path` is still empty), debug keystore. Missing: **Godot 4.7.2 export templates** (no `%APPDATA%\Godot\export_templates`), SDK **command-line tools**, and likely newer SDK platform/build-tools than 31/32 (Godot's export dialog lists the exact versions). No `export_presets.cfg` (gitignored by design; a credential-free template is to be committed when exporting starts). Nothing was downloaded or installed (spec 22).
+
+**Simulation tick (spec 5.1 budget < 2 ms with 50 workers):** `tools/perf_probe.tscn`, headless, fully built Region 1 camp, 6000 ticks including a Cold Surge: mean 0.28 ms, p99 0.60 ms (during the surge: mean 0.37 ms, p99 0.71 ms), rare single spikes of 1-3 ms. No workers exist yet (Phase 8), so the 50-worker budget is not yet tested; current headroom is large. Measured on the development PC, not the integrated-graphics target.
+
+**Rendering (spec 5.1: 60 fps at 1080p on Iris Xe class, < 300 draw calls, < 150k triangles) and renderer review:** pending. The same probe measures frame rate, draw calls and primitives with a window, which needs the user's permission. The development PC (GTX 1660 SUPER) is not the integrated-graphics target; the review decision (stay on Mobile or move PC to Forward+) waits for those numbers.
+
+**Playtest:** `docs/PLAYTEST.md`: session script (minute by minute to 15:00), facilitator checklist, the spec's four gate questions plus three follow-ups, a results template per tester, and explicit pass criteria. **The gate itself is pending: it needs real playtesters.**
