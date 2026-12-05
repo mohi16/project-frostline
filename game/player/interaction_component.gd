@@ -157,6 +157,9 @@ func _collect_found() -> bool:
 
 func _found_step(cache_id: String, execute: bool) -> bool:
 	var discoveries: ThawDiscoveries = Sim.simulation.discoveries
+	# A cache still under the snow cannot be collected; choosing it anyway blocked gathering nearby.
+	if not discoveries.is_revealed(cache_id):
+		return false
 	for resource_id: String in discoveries.get_cache_resources(cache_id):
 		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, mini(discoveries.get_cache_amount(cache_id, resource_id), _room_for(resource_id)))
 		if amount > 0 and Sim.simulation.ledger.get_free_capacity(PLAYER, resource_id) > 0:

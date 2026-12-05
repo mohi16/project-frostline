@@ -146,3 +146,20 @@ func _teleport(pos: Vector3) -> void:
 
 func _frames(seconds: float) -> int:
 	return ceili(seconds * PHYSICS_HZ)
+
+
+func test_buried_cache_does_not_block_gathering_next_to_it() -> void:
+	var cache: BuriedCache = _main.get_node("CacheNorth")
+	var tree: GatherNode = null
+	for node: Node in get_tree().get_nodes_in_group(GatherNode.GROUP):
+		var candidate: GatherNode = node
+		if candidate.def.resource_id == "wood" and (tree == null or candidate.global_position.distance_to(cache.global_position) < tree.global_position.distance_to(cache.global_position)):
+			tree = candidate
+	assert_false(Sim.simulation.discoveries.is_revealed(cache.cache_id))
+	# Stand within reach of both the buried cache and the tree.
+	_teleport((cache.global_position + tree.global_position) * 0.5)
+	await wait_physics_frames(_frames(tree.def.cycle_seconds) + 5)
+	var interaction: InteractionComponent = _player.get_node("InteractionComponent")
+	assert_ne(interaction.action, InteractionComponent.Action.PICKUP, "an unrevealed cache is not a pickup target")
+	assert_gt(_ledger.get_amount(PLAYER, "wood"), 0, "gathering goes on next to the buried cache")
+
