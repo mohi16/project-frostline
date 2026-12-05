@@ -326,7 +326,9 @@ Phase 8 split: **8A** survivors, population, housing, food consumption; **8B** w
 
 **Worker fixes (after the roadmap review, before approval):** workers collect only drops they felled (`Harvesting` records the felling actor per drop, saved), so they never take the player's or the storm-felled logs; a status label over each worker; full storage is a visible state (the last unload failed). Without the storm logs the rate fell to 6.4/min, so base productivity went 0.15 -> 0.16.
 
-**Tests:** 5 workforce simulation tests, 6 scene tests (no worker without a settler; rate, produced-once conservation and storm logs untouched; the player fells the claimed tree: the worker moves on and leaves those logs; full storage keeps the load and says so, then unloads; an unheated camp stops a carrying worker in place with its load, which it delivers once heated; starving stops the worker in place). CI on the first push: 230/230; full suite after the fixes 233/233 locally. Numbers in ECONOMY.md (Workers).
+**Tests:** 5 workforce simulation tests, 6 scene tests (no worker without a settler; rate, produced-once conservation and storm logs untouched; the player fells the claimed tree: the worker moves on and leaves those logs; full storage keeps the load and says so, then unloads; an unheated camp stops a carrying worker in place with its load, which it delivers once heated; starving stops the worker in place). CI on the first push: 230/230; full suite after the fixes 233/233 locally.
+
+**CI** on `phase-8b` (`c19bff1`): 233/233, worker rate and physics playthrough identical to local. **Approved** by the user and merged into `main`; 8C is next. Numbers in ECONOMY.md (Workers).
 
 
 ## 2026-12-06 — Roadmap reorder (user decision)
