@@ -345,3 +345,5 @@ User asked for faster manual testing. Debug builds only (`game/debug/debug_keys.
 
 **Tests:** three scene tests in `test_debug_keys.gd` (resources added; open plots complete; 5 game minutes pass, physics time matches simulation time, speed returns to 1x).
 
+**CI** on `dev-tools` (`9f9ca0e`): 236/236. Merged into `main` at the user's instruction (auto-approve from here on).
+
