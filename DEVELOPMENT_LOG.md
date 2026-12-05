@@ -263,5 +263,7 @@ User request after playtesting 7C: manual gathering was too passive. Trees and r
 
 **Tests:** 16 simulation harvesting tests (strike counts, cooldown spam, per-actor cooldowns, wrong tool, regrowth after one piece, partly regrown trees, capacity, emptied drops, yield multiplier, fall line, deterministic fragments, saves and pre-redesign saves) and 9 scene tests (fell and collect by walking, rock cracks while mining, forage stays automatic, trees/rocks need the tool, mashing is no faster, letting go mid-swing awards nothing, timed taps fell faster, full backpack leaves logs on the ground, start logs). Physics playthrough and headless runner chop with the held tool and walk over drops.
 
+**CI** on `gathering-redesign` (`ce3d20a`): 210/210 and a clean main-scene launch; the physics playthrough matches the local run (all 11 plots at 921 s, 0 deaths).
+
 **Open:** manual playtest and approval (feel of the timing window, hint text, sound, whether chopping is more engaging). Region 1 tuning (7B/7C) resumes after that.
 
