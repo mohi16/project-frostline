@@ -369,3 +369,10 @@ User asked for faster manual testing. Debug builds only (`game/debug/debug_keys.
 **CI** on `phase-8d` (`1dd7e1f`): 245/245. Merged into `main` at the user's instruction (auto-approve).
 
 **Next:** the Phase 7 playtest gate (docs/PLAYTEST.md) with at least five outside players. It needs people, so development stops here until its results are in.
+
+## 2026-12-06 — Phase 7 playtest gate passed
+
+The user ran the playtest gate (docs/PLAYTEST.md) with outside players after 8D and reported that the testers passed. Per-tester results, milestone medians and quotes have not been recorded here yet; add them when available so Phase 9 can tune against real player times (spec 14: humans ~1.3-1.5x the scripted player). Note: the session script still described the pre-Phase-8 slice (stop at 15 minutes); survivors, workers and fishing were not part of its checklist.
+
+Next by the revised order: Phase 9, full economy simulation.
+
