@@ -52,6 +52,16 @@ func tick() -> void:
 		warned.emit()
 
 
+## Moves the next surge so it starts the given seconds from now (0 = on the next tick); the warning
+## follows on its own. Testing aid behind debug keys; rejected while a surge is running. Weather and
+## everything else keep their own time.
+func schedule_next_in(seconds: float) -> bool:
+	if active or seconds < 0.0:
+		return false
+	_next_start_tick = _elapsed_ticks + maxi(roundi(seconds * _balance.sim_tick_rate_hz), 1)
+	return true
+
+
 ## Record actual frozen buildings after this tick's gradual thaw/refreeze update.
 func observe_heat(heat: HeatNetwork) -> void:
 	if not active:

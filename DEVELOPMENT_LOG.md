@@ -196,3 +196,7 @@ User approved merging 6B and starting 6C. Fast-forwarded `main` to `7abb5bf` and
 
 **Bounded 1280x800 rendered QA (user approved, 2026-12-05):** the first quick run still produced 1920x1009 frames: Windows maximized the new window despite the requested size. The preview now makes its window unresizable (so it cannot be maximized), re-applies the size once the window exists, and refuses to save a frame of any other size. A second muted quick run (`--audio-driver Dummy`, about 8 s) captured `05_warning` and `07_critical_hud` at exactly 1280x800. Inspected: surge countdown and advice, weather line, heat panel, cold warning, warmth seconds and bars are legible with no HUD overlap; fire, thawed ground and frost line stay visible through the surge fog. Only nit: world-space labels near screen edges are cut off, as expected for labels anchored to objects.
 - User approved 6C; `codex/phase-6c` fast-forwarded into `main`.
+
+## 2026-12-05 — Testing aid: jump to the Cold Surge
+
+User request for playtesting. `ColdSurge.schedule_next_in(seconds)` moves only the next surge (rejected while one runs; weather and everything else keep their own time). `game/debug/debug_keys.gd` maps **F9** (warning now, full 3:00 countdown) and **F10** (surge now); it only processes in debug builds (`OS.is_debug_build()`), so release exports ignore the keys. Tests: sim command (warning, start, rejection, weather untouched) and both keys in the real scene.

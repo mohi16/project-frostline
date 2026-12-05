@@ -217,3 +217,18 @@ func _conserved(sim: Simulation) -> void:
 	for resource_id: String in ["wood", "stone", "food"]:
 		var expected: int = ledger.starting_stock.get(resource_id, 0) + ledger.total_produced.get(resource_id, 0) - ledger.total_consumed.get(resource_id, 0) - ledger.total_lost.get(resource_id, 0)
 		assert_eq(ledger.get_resource_total(resource_id), expected, resource_id)
+
+
+func test_schedule_next_in_moves_only_the_surge() -> void:
+	var sim: Simulation = Simulation.new(BALANCE)
+	var weather_before: String = sim.weather.state.id
+	assert_true(sim.cold_surge.schedule_next_in(BALANCE.cold_surge_warning_seconds))
+	sim.tick()
+	assert_true(sim.cold_surge.warning, "warning starts at once with the full countdown")
+	assert_almost_eq(sim.cold_surge.seconds_until_start(), BALANCE.cold_surge_warning_seconds - 0.1, 0.11)
+	assert_eq(sim.weather.state.id, weather_before, "weather keeps its own time")
+	assert_true(sim.cold_surge.schedule_next_in(0.0))
+	sim.tick()
+	assert_true(sim.cold_surge.active, "0 = starts on the next tick")
+	assert_false(sim.cold_surge.schedule_next_in(0.0), "rejected while a surge runs")
+	assert_false(Simulation.new(BALANCE).cold_surge.schedule_next_in(-1.0), "negative delay rejected")
