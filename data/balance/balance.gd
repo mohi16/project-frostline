@@ -112,7 +112,7 @@ extends Resource
 @export_group("Workers (spec 12)")
 ## A worker's base productivity before modifiers (spec: workers start less productive than the
 ## player). Scales their swing speed; target 6-10 units per minute including transport.
-@export var worker_base_productivity: float = 0.15
+@export var worker_base_productivity: float = 0.16
 ## Bounds of the combined modifiers (not the base) for a working worker (spec: 0.1x-2.0x).
 @export var worker_productivity_min: float = 0.1
 @export var worker_productivity_max: float = 2.0

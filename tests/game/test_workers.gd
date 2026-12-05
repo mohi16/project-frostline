@@ -51,14 +51,19 @@ func test_lumberjack_chops_collects_and_carries_wood_to_storage_at_the_spec_rate
 	assert_not_null(worker, "the employed settler appears as a worker")
 	var produced_before: int = _sim.ledger.total_produced.get("wood", 0)
 	var ground_before: int = _wood_on_ground()
+	var storm_logs: Dictionary[String, int] = _drop_amounts()
+	assert_false(storm_logs.is_empty(), "the storm-felled start logs lie by camp")
 	var start: int = Engine.get_physics_frames()
 	await wait_physics_frames(PHYSICS_HZ * 300)
 	var minutes: float = (Engine.get_physics_frames() - start) / float(PHYSICS_HZ) / 60.0
-	var rate: float = _delivered / float(ResourceLedger.MILLI_PER_UNIT) / minutes
-	print("WORKER RATE: %.1f wood/min delivered to storage over %.1f min" % [rate, minutes])
+	# Delivered plus the load on its back: delivered alone moves in whole 8-unit trips.
+	var carried: int = _sim.ledger.get_inventory_total(Workforce.inventory_for(SETTLER))
+	var rate: float = (_delivered + carried) / float(ResourceLedger.MILLI_PER_UNIT) / minutes
+	print("WORKER RATE: %.1f wood/min (%.1f delivered, %.1f carried) over %.1f min" % [rate, _delivered / 1000.0, carried / 1000.0, minutes])
 	assert_between(rate, RATE_MIN, RATE_MAX, "spec 12: 6-10 units per minute including transport")
 	var produced: int = _sim.ledger.total_produced.get("wood", 0) - produced_before
-	# The storm-felled start logs were already on the ground; the worker may pick them up too.
+	for drop_id: String in storm_logs:
+		assert_eq(_sim.harvesting.get_drop_amount(drop_id), storm_logs[drop_id], "the worker leaves logs it did not fell")
 	assert_eq(_delivered + _sim.ledger.get_inventory_total(Workforce.inventory_for(SETTLER)) + _wood_on_ground(), produced + ground_before,
 		"every unit delivered, carried or lying was produced once by a falling tree (or already lay there)")
 	_assert_conserved()
@@ -79,6 +84,74 @@ func test_starving_settlement_stops_the_worker() -> void:
 	assert_eq(worker.global_position, where, "a stopped worker does not move")
 
 
+func test_worker_finds_another_tree_when_the_player_fells_its_claim_and_leaves_the_logs() -> void:
+	_build_camp()
+	await _employ_settler()
+	var worker: Worker = (_main.get_node("TaskScheduler") as TaskScheduler).get_worker(SETTLER)
+	assert_true(await _wait_for(func() -> bool: return worker.claimed_tree() != null, 10.0), "claims a tree")
+	var claimed: GatherNode = worker.claimed_tree()
+	var axe: ToolDef = HarvestComponent.tool_for("axe")
+	var before: Dictionary[String, int] = _drop_amounts()
+	while claimed.is_standing():
+		_sim.harvesting.strike(PLAYER, claimed.node_id, axe, false)
+		_sim.tick()
+	var players_logs: Array[String] = []
+	for drop_id: String in _drop_amounts():
+		if not before.has(drop_id):
+			players_logs.append(drop_id)
+	assert_false(players_logs.is_empty(), "the player's blow dropped logs")
+	assert_true(await _wait_for(func() -> bool: return worker.claimed_tree() != null and worker.claimed_tree() != claimed, 10.0),
+		"the worker moves on to another tree")
+	await wait_physics_frames(PHYSICS_HZ * 20)
+	for drop_id: String in players_logs:
+		assert_gt(_sim.harvesting.get_drop_amount(drop_id), 0, "the player's logs stay for the player")
+	_assert_conserved()
+
+
+func test_full_storage_keeps_the_load_and_says_so() -> void:
+	_build_camp()
+	await _employ_settler()
+	var worker: Worker = (_main.get_node("TaskScheduler") as TaskScheduler).get_worker(SETTLER)
+	# The fires keep burning stored wood: top storage up every frame so it stays full.
+	var fill: Callable = func() -> void: _sim.ledger.produce(STORAGE, "wood", _sim.ledger.get_free_capacity(STORAGE, "wood"))
+	assert_true(await _wait_for(func() -> bool:
+		fill.call()
+		return worker.task == Worker.Task.UNLOAD, 240.0), "comes to unload")
+	_delivered = 0
+	for i: int in PHYSICS_HZ * 2:
+		fill.call()
+		await wait_physics_frames(1)
+	assert_eq(worker.status_text(), "Storage full")
+	assert_eq(_delivered, 0, "nothing fits")
+	assert_gt(_sim.ledger.get_inventory_total(Workforce.inventory_for(SETTLER)), 0, "keeps what it carries")
+	_sim.ledger.consume(STORAGE, "wood", 20000)
+	assert_true(await _wait_for(func() -> bool: return _delivered > 0, 10.0), "unloads once there is room")
+	_assert_conserved()
+
+
+func test_unheated_camp_stops_a_carrying_worker_who_keeps_its_load_and_resumes() -> void:
+	_build_camp()
+	await _employ_settler()
+	var worker: Worker = (_main.get_node("TaskScheduler") as TaskScheduler).get_worker(SETTLER)
+	var inventory: String = Workforce.inventory_for(SETTLER)
+	assert_true(await _wait_for(func() -> bool: return _sim.ledger.get_inventory_total(inventory) > 0, 240.0), "picks up logs")
+	var fuel: int = _sim.ledger.get_amount(STORAGE, "wood")
+	_sim.ledger.consume(STORAGE, "wood", fuel)
+	var limit: int = _sim.tick_count + roundi((Sim.balance.refreeze_seconds + 5.0) * Sim.balance.sim_tick_rate_hz)
+	while _sim.workforce.state(SETTLER) != Workforce.NO_HEAT and _sim.tick_count < limit:
+		_sim.tick()
+	assert_eq(_sim.workforce.state(SETTLER), Workforce.NO_HEAT, "the fires went out and the camp froze")
+	var carried: int = _sim.ledger.get_inventory_total(inventory)
+	var where: Vector3 = worker.global_position
+	await wait_physics_frames(PHYSICS_HZ * 3)
+	assert_eq(worker.status_text(), "Too cold: camp unheated")
+	assert_eq(worker.global_position, where, "a stopped worker does not move")
+	assert_eq(_sim.ledger.get_inventory_total(inventory), carried, "the load is kept, not lost")
+	_sim.ledger.produce(STORAGE, "wood", fuel)
+	assert_true(await _wait_for(func() -> bool: return _delivered > 0, 120.0), "works again once heated and delivers")
+	_assert_conserved()
+
+
 ## The reserve fires give enough heat for the shelter, both relays and the camp, so relay 2 thaws
 ## the far-north survivor and the camp is heated.
 func _build_camp() -> void:
@@ -96,6 +169,22 @@ func _employ_settler() -> void:
 	_sim.tick()
 	assert_eq(_sim.workforce.get_job(SETTLER), CAMP)
 	await wait_physics_frames(2)
+
+
+## Waits up to seconds of game time for the condition; true if it came true.
+func _wait_for(condition: Callable, seconds: float) -> bool:
+	for i: int in roundi(seconds * PHYSICS_HZ):
+		if condition.call():
+			return true
+		await wait_physics_frames(1)
+	return condition.call()
+
+
+func _drop_amounts() -> Dictionary[String, int]:
+	var amounts: Dictionary[String, int] = {}
+	for drop_id: String in _sim.harvesting.get_drops():
+		amounts[drop_id] = _sim.harvesting.get_drop_amount(drop_id)
+	return amounts
 
 
 func _wood_on_ground() -> int:

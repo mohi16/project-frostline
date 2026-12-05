@@ -32,7 +32,7 @@ var _tick: int = 0
 var _next_drop: int = 0
 ## actor id -> earliest tick of its next accepted strike
 var _ready_tick: Dictionary[String, int] = {}
-## drop id -> {"resource": String, "position": Vector2}
+## drop id -> {"resource": String, "position": Vector2, "actor": String (who made it; "" if nobody)}
 var _drops: Dictionary[String, Dictionary] = {}
 ## node id -> direction its last fall went (trees), for logs and visuals
 var _fall_dirs: Dictionary[String, Vector2] = {}
@@ -74,7 +74,7 @@ func strike(actor_id: String, node_id: String, tool: ToolDef, well_timed: bool, 
 		var position: Vector2 = center + Vector2.from_angle(_next_drop * SPREAD_ANGLE) * _spread
 		if not def.drops_progressively:
 			position = center + _fall_dirs[node_id] * _spread * (LOG_START + LOG_STEP * i)
-		drops.append(_spawn_drop(def.resource_id, amount, position))
+		drops.append(_spawn_drop(def.resource_id, amount, position, actor_id))
 	struck.emit(actor_id, node_id, damage, well_timed)
 	if not _nodes.is_standing(node_id):
 		node_broken.emit(node_id)
@@ -120,6 +120,11 @@ func get_drop_resource(drop_id: String) -> String:
 	return _drops[drop_id]["resource"] if _drops.has(drop_id) else ""
 
 
+## Who struck the blow that made the drop ("" for placed drops). Workers collect only their own.
+func get_drop_actor(drop_id: String) -> String:
+	return _drops[drop_id]["actor"] if _drops.has(drop_id) else ""
+
+
 func get_drop_position(drop_id: String) -> Vector2:
 	return _drops[drop_id]["position"] if _drops.has(drop_id) else Vector2.ZERO
 
@@ -136,7 +141,7 @@ func to_save_data() -> Dictionary:
 	var drops: Dictionary = {}
 	for drop_id: String in _drops:
 		var position: Vector2 = _drops[drop_id]["position"]
-		drops[drop_id] = {"resource": _drops[drop_id]["resource"], "x": position.x, "y": position.y}
+		drops[drop_id] = {"resource": _drops[drop_id]["resource"], "x": position.x, "y": position.y, "actor": _drops[drop_id]["actor"]}
 	var falls: Dictionary = {}
 	for node_id: String in _fall_dirs:
 		falls[node_id] = [_fall_dirs[node_id].x, _fall_dirs[node_id].y]
@@ -159,16 +164,16 @@ func load_save_data(data: Dictionary) -> void:
 	var drops: Dictionary = data.get("drops", {})
 	for drop_id: String in drops:
 		var entry: Dictionary = drops[drop_id]
-		_drops[drop_id] = {"resource": str(entry["resource"]), "position": Vector2(float(entry["x"]), float(entry["y"]))}
+		_drops[drop_id] = {"resource": str(entry["resource"]), "position": Vector2(float(entry["x"]), float(entry["y"])), "actor": str(entry.get("actor", ""))}
 
 
-func _spawn_drop(resource_id: String, amount: int, position: Vector2) -> String:
+func _spawn_drop(resource_id: String, amount: int, position: Vector2, actor_id: String = "") -> String:
 	var drop_id: String = DROP_PREFIX + str(_next_drop)
 	_next_drop += 1
 	var caps: Dictionary[String, int] = {resource_id: amount}
 	_ledger.add_inventory(drop_id, caps)
 	_ledger.produce(drop_id, resource_id, amount)
-	_drops[drop_id] = {"resource": resource_id, "position": position}
+	_drops[drop_id] = {"resource": resource_id, "position": position, "actor": actor_id}
 	drop_created.emit(drop_id)
 	return drop_id
 

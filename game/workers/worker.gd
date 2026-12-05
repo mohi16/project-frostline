@@ -23,6 +23,8 @@ var _drop: String = ""
 var _path: Array[Vector2] = []
 var _path_goal: Vector2 = Vector2.INF
 var _unit_timer: float = 0.0
+## The last unload found no room in storage.
+var _storage_full: bool = false
 
 
 func setup(id: String, workplace: ConstructionSite, scheduler: TaskScheduler) -> void:
@@ -76,6 +78,28 @@ func step(delta: float) -> void:
 		task = Task.TO_TREE
 
 
+## What the worker is doing, or why it is not working, for its status label.
+func status_text() -> String:
+	var sim: Simulation = Sim.simulation
+	match sim.workforce.state(settler_id):
+		Workforce.STARVING:
+			return "Hungry: no food in storage"
+		Workforce.NO_HEAT:
+			return "Too cold: camp unheated"
+	match task:
+		Task.TO_TREE:
+			return "Walking to a tree"
+		Task.CHOP:
+			return "Chopping"
+		Task.TO_DROP, Task.COLLECT:
+			return "Picking up logs"
+		Task.TO_STORAGE:
+			return "Carrying wood"
+		Task.UNLOAD:
+			return "Storage full" if _storage_full else "Unloading"
+	return "No trees in range"
+
+
 ## The tree this worker has claimed, or null.
 func claimed_tree() -> GatherNode:
 	return _tree
@@ -108,10 +132,12 @@ func _unload_one() -> bool:
 	for resource_id: String in ledger.get_resources(inventory()):
 		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, ledger.get_amount(inventory(), resource_id))
 		if amount > 0 and ledger.transfer(inventory(), Simulation.STORAGE, resource_id, amount).ok:
+			_storage_full = false
 			if ledger.get_inventory_total(inventory()) == 0:
 				task = Task.IDLE
 			return true
-	return false # storage full: wait at the depot
+	_storage_full = true # wait at the depot
+	return false
 
 
 func _tick_units(delta: float, interval: float, unit: Callable) -> void:
@@ -162,7 +188,8 @@ func _nearest_drop(resource_id: String) -> String:
 	var best: String = ""
 	for drop_id: String in harvesting.get_drops():
 		var at: Vector2 = harvesting.get_drop_position(drop_id)
-		if harvesting.get_drop_resource(drop_id) != resource_id or at.distance_to(camp) > site.def.work_radius:
+		# Only logs this worker felled: the player's and the storm-felled ones are not its to take.
+		if harvesting.get_drop_actor(drop_id) != settler_id or harvesting.get_drop_resource(drop_id) != resource_id 				or at.distance_to(camp) > site.def.work_radius:
 			continue
 		if best.is_empty() or here.distance_to(at) < here.distance_to(harvesting.get_drop_position(best)):
 			best = drop_id
