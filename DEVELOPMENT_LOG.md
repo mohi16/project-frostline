@@ -390,3 +390,13 @@ Next by the revised order: Phase 9, full economy simulation.
 
 **CI** on `phase-9a` (`2b03290`): 246/246. Merged into `main` at the user's instruction (auto-approve).
 
+## 2026-12-06 — Phase 9B: two more archetypes and the 50-worker stress test
+
+**Built:** automation_heavy and over_recruits archetypes (ECONOMY.md); `tests/game/test_worker_stress.gd`: 50 settlers at a synthetic 50-slot camp in the real level, stepped like the headless runner, with budgets for the tick (2 ms, spec 5.1) and the workers' frame step (4 ms).
+
+**Found and fixed by the stress test:** the HUD rebuilt its text inside every ledger signal, so eating and every worker transfer did presentation work inside the simulation tick (1.34 ms with 50 settlers); it now marks itself dirty and refreshes once a frame (0.28 ms). Idle workers rescanned every node and re-sorted every drop each frame (7.96 ms for 50); they now look for work once a second, staggered per settler, and search drops only after their own strikes dropped pieces (0.81 ms mean, 1.57 ms p99). Lumberjack rate after the change 7.8 wood/min.
+
+**Not done:** production upgrades do not exist yet, so their payback check (spec 14, Phase 9) waits for them.
+
+**Tests:** archetype test covers all seven archetypes; stress test. Full suite 247/247 locally.
+

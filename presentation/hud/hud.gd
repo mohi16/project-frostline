@@ -67,13 +67,15 @@ const LOSS_COLOR: String = "#ff9a8a"
 
 var _death_message_until_msec: int = 0
 var _toast_until_msec: int = 0
+## Ledger events can come many times a tick (eating, every worker transfer): refresh once a frame.
+var _dirty: bool = true
 
 
 func _ready() -> void:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	ledger.changed.connect(_on_ledger_changed)
-	ledger.capacity_changed.connect(_refresh.unbind(1))
-	Sim.simulation.construction.site_completed.connect(_refresh.unbind(1))
+	ledger.capacity_changed.connect(_mark_dirty.unbind(1))
+	Sim.simulation.construction.site_completed.connect(_mark_dirty.unbind(1))
 	Sim.simulation.survival.died.connect(_on_died.unbind(1))
 	Sim.simulation.discoveries.revealed.connect(_on_revealed)
 	_warmth_bar.max_value = Sim.balance.max_warmth
@@ -82,6 +84,9 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _dirty:
+		_dirty = false
+		_refresh()
 	_refresh_storage()
 	_refresh_blocked()
 	_refresh_survival()
@@ -223,13 +228,16 @@ func _on_died() -> void:
 
 
 func _on_ledger_changed(_inventory_id: String, _resource_id: String, _amount: int) -> void:
-	_refresh()
+	_dirty = true
+
+
+func _mark_dirty() -> void:
+	_dirty = true
 
 
 func _refresh() -> void:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	var population: Population = Sim.simulation.population
-	_refresh_storage()
 	var carried: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
 	var full: bool = carried >= capacity

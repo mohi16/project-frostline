@@ -36,6 +36,10 @@ Trees and rocks only yield through `Harvesting.strike` (tool, cooldown, damage) 
 
 The game (`game/player/exposure_sensor.gd`) decides the player's zone from heat sources and shelters and reports it with the position each physics frame. The sim applies warmth/health per tick, resolves death (drops the pack, records the loss), then emits `died`; the player node only moves the body.
 
+## HUD refresh
+
+Ledger and construction signals only mark the HUD dirty; it rebuilds once per frame. Never do presentation work synchronously in a simulation signal handler: it runs inside the tick (9B: it made the tick 4x slower with 50 settlers).
+
 ## Readability (Phase 8D)
 
 Icons live in `assets/icons/` (original SVG) and are read through `Icons` (`game/core/icons.gd`): `texture()` for 3D sprites, `bbcode()` for rich-text HUD lines. Plot rows are built by `ConstructionSite` (`Needs/Need_<resource>`, `Needs/Need_heat`, `Needs/Hint`). Objectives come from `Tutorial.STEPS` (sim, derived from state) and their text from `hud.gd`.
@@ -46,7 +50,7 @@ Survivors register with `Population` (positions become `ThawDiscoveries` points)
 
 ## Workers (sim/population/workforce.gd, game/workers/)
 
-`Workforce` assigns idle settlers to free `BuildingDef.worker_slots` (join order, building id order), decides the state (idle / working / starving / no_heat: exactly 0 output) and `productivity()` = base x clamped modifiers. Workers carry in ledger inventories `Workforce.inventory_for(settler)`. The `TaskScheduler` node spawns one `Worker` per employed settler and hands out tree claims; a `Worker` produces only through `Harvesting.strike` / `collect` at its productivity, collects only drops it felled (`Harvesting.get_drop_actor`), and unloads into storage, like the player. `PathPlanner` routes around standing trees and rocks. Headless runs set `TaskScheduler.manual_step` and call `step()`. Workers report their position (`Workforce.report_position`); during a Cold Surge one on frozen ground is `SHELTERING` until it ends, and only thawed nodes are claimed. Weather's outdoor productivity reaches workers only through `Simulation._apply_weather` (`Workforce.weather_multiplier`). A stopped worker carries its load to storage before it stands still.
+`Workforce` assigns idle settlers to free `BuildingDef.worker_slots` (join order, building id order), decides the state (idle / working / starving / no_heat: exactly 0 output) and `productivity()` = base x clamped modifiers. Workers carry in ledger inventories `Workforce.inventory_for(settler)`. The `TaskScheduler` node spawns one `Worker` per employed settler and hands out tree claims; a `Worker` produces only through `Harvesting.strike` / `collect` at its productivity, collects only drops it felled (`Harvesting.get_drop_actor`), and unloads into storage, like the player. `PathPlanner` routes around standing trees and rocks. Headless runs set `TaskScheduler.manual_step` and call `step()`. Workers report their position (`Workforce.report_position`); during a Cold Surge one on frozen ground is `SHELTERING` until it ends, and only thawed nodes are claimed. Weather's outdoor productivity reaches workers only through `Simulation._apply_weather` (`Workforce.weather_multiplier`). A stopped worker carries its load to storage before it stands still. Idle workers look for work once a second (staggered), and search drops only after their own strikes dropped pieces; `tests/game/test_worker_stress.gd` guards 50 workers (tick < 2 ms, worker step < 4 ms).
 
 ## Heat (sim/heat/heat_network.gd)
 
@@ -62,7 +66,7 @@ Seeded, fixed-tick weather states with transition rules from `data/weather/`. On
 
 ## Tools
 
-- `tools/headless_sim.tscn` (`godot --headless --path . res://tools/headless_sim.tscn -- --policy=prepares|ignores_warning|casual|ignores_heating|stockpiles --seconds=780`): headless economy simulation of the real level and rules, no window; writes JSON and CSV to `.godot/sim_reports/`, exits 1 on a broken invariant. The summary carries the spec 15 step 2 measurements (first survivor/worker, storage time at zero/full and average, heat/food shortage share, worker utilization) and `warnings`. Every scripted player rescues free survivors, keeps food stocked and builds a workplace only when a settler is free. The runner class is `tools/headless_run.gd`.
+- `tools/headless_sim.tscn` (`godot --headless --path . res://tools/headless_sim.tscn -- --policy=prepares|ignores_warning|casual|ignores_heating|stockpiles|automation_heavy|over_recruits --seconds=780`): headless economy simulation of the real level and rules, no window; writes JSON and CSV to `.godot/sim_reports/`, exits 1 on a broken invariant. The summary carries the spec 15 step 2 measurements (first survivor/worker, storage time at zero/full and average, heat/food shortage share, worker utilization) and `warnings`. Every scripted player rescues free survivors, keeps food stocked and builds a workplace only when a settler is free. The runner class is `tools/headless_run.gd`.
 - Debug builds (`game/debug/debug_keys.gd`): F3 developer overlay (flows, heat, fuel, surge, exposure, workers), F1 +50 wood/stone/food into storage, F2 finish every open plot (delivered through the normal command), F4 fast-forward 5 game minutes at 16x (again: stop), F9/F10 jump to the Cold Surge warning/arrival. F5-F8 stay free for the editor.
 - `tools/balance_report.tscn` (headless, no window): prints the spec 14 balance checks and pacing table; the same evaluator backs `tests/game/test_balance_checks.gd`.
 - Plots: `ConstructionSite.requires_site` and `requires_surges` decide when a plot opens (game layer). Test fixtures that build by command open the plot with `construction.start_site` first.

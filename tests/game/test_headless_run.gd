@@ -34,7 +34,8 @@ func test_player_ignoring_the_warning_keeps_every_invariant() -> void:
 
 
 func test_every_archetype_keeps_every_invariant_and_reports_step_2_measurements() -> void:
-	for policy: HeadlessRun.Policy in [HeadlessRun.Policy.CASUAL, HeadlessRun.Policy.IGNORES_HEATING, HeadlessRun.Policy.STOCKPILES]:
+	for policy: HeadlessRun.Policy in [HeadlessRun.Policy.CASUAL, HeadlessRun.Policy.IGNORES_HEATING, HeadlessRun.Policy.STOCKPILES,
+			HeadlessRun.Policy.AUTOMATION_HEAVY, HeadlessRun.Policy.OVER_RECRUITS]:
 		var run: HeadlessRun = _run(policy, FIRST_SURGE_END_SECONDS)
 		_report(run)
 		var name: String = run.summary["policy"]

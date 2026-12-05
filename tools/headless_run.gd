@@ -23,11 +23,18 @@ enum Policy {
 	IGNORES_HEATING,
 	## PREPARES, but once the shelter stands keeps storage wood at STOCKPILE_SHARE of its capacity first.
 	STOCKPILES,
+	## Phase 9B. PREPARES, but lets the workers gather: takes materials from storage whenever it has
+	## them, and waits by a fire instead of gathering when nothing is open to build.
+	AUTOMATION_HEAVY,
+	## Phase 9B. PREPARES, but builds housing first and stores food only to make the next rescue
+	## possible, never a reserve to eat from (spec 14: no death spirals).
+	OVER_RECRUITS,
 }
 
 const POLICY_NAMES: Dictionary[Policy, String] = {
 	Policy.PREPARES: "prepares", Policy.IGNORES_WARNING: "ignores_warning", Policy.CASUAL: "casual",
 	Policy.IGNORES_HEATING: "ignores_heating", Policy.STOCKPILES: "stockpiles",
+	Policy.AUTOMATION_HEAVY: "automation_heavy", Policy.OVER_RECRUITS: "over_recruits",
 }
 const CASUAL_SPEED: float = 0.7
 const STOCKPILE_SHARE: float = 0.75
@@ -219,9 +226,15 @@ func _decide(dt: float) -> void:
 	# Like a player following the goals: a workplace waits until a settler is free to work there.
 	var idle_settlers: int = _sim.population.get_population() - _sim.workforce.get_workers().size()
 	active.assign(active.filter(func(site_id: String) -> bool: return idle_settlers > 0 or _sim.construction.get_def(site_id).worker_slots == 0))
+	if _policy == Policy.OVER_RECRUITS:
+		var housing: Array[String] = active.filter(func(site_id: String) -> bool: return _sim.construction.get_def(site_id).housing > 0)
+		if not housing.is_empty():
+			active.assign(housing)
 	if not active.is_empty():
 		# Like a player: sustainable heat first once it opens, then plots in id order.
 		_build_step("bld_geothermal" if active.has("bld_geothermal") else active[0], dt)
+	elif _policy == Policy.AUTOMATION_HEAVY:
+		_go_to_heat(dt)
 	elif _sim.ledger.get_free_capacity(PLAYER, "wood") > 0 and _sim.ledger.get_free_capacity(STORAGE, "wood") > 0:
 		_gather_step("wood", dt)
 	else:
@@ -249,6 +262,8 @@ func _warm_up_step(dt: float) -> bool:
 
 
 func _food_step(dt: float) -> bool:
+	if _policy == Policy.OVER_RECRUITS:
+		return _rescue_food_step(dt)
 	var per_minute: int = _sim.population.food_per_minute_milli()
 	if per_minute <= 0:
 		return false
@@ -262,6 +277,15 @@ func _food_step(dt: float) -> bool:
 		return false
 	_haul(Population.FOOD, target, dt)
 	return true
+
+
+## OVER_RECRUITS: food only while a freed survivor waits for it, and only as much as the rescue needs.
+func _rescue_food_step(dt: float) -> bool:
+	for node: Node in _main.get_tree().get_nodes_in_group(SurvivorSpot.GROUP):
+		if _sim.population.rescue_blocker((node as SurvivorSpot).survivor_id) == Population.NO_FOOD:
+			_haul(Population.FOOD, mini(_sim.population.rescue_food_needed(), _sim.ledger.get_capacity(STORAGE, Population.FOOD)), dt)
+			return true
+	return false
 
 
 ## Every player walks up to a survivor who can join now (the goal line asks for it).
@@ -334,6 +358,12 @@ func _haul(resource_id: String, target_milli: int, dt: float) -> void:
 		_gather_step(resource_id, dt)
 
 
+## What storage can hand out for construction: everything above the fuel reserve.
+func _storage_spare(resource_id: String) -> int:
+	var reserve: int = _sim.fuel_reserve_milli(resource_id) if _sim.heat.is_fuel(resource_id) else 0
+	return _sim.ledger.get_amount(STORAGE, resource_id) - reserve
+
+
 ## An active site that needs something the player carries, or "".
 func _site_needing_carried() -> String:
 	for site_id: String in _sim.construction.get_active_sites():
@@ -361,6 +391,9 @@ func _build_step(site_id: String, dt: float) -> void:
 	if carries_needed and (at_site or not can_gather):
 		# Once there, stay until everything carried that the site needs is delivered.
 		_go_to(_site(site_id).global_position, _balance.site_range - REACH_MARGIN, dt)
+	elif _policy == Policy.AUTOMATION_HEAVY and can_gather and _storage_spare(lacking) >= ResourceLedger.MILLI_PER_UNIT:
+		# Storage hands out what construction needs above the fuel reserve: the workers' output.
+		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
 	elif can_gather and _interaction.action != InteractionComponent.Action.STORAGE:
 		_gather_step(lacking, dt)
 	else:

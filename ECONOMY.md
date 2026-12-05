@@ -285,7 +285,9 @@ Data: `data/gather_nodes/fishing_hole.tres`, `data/tools/starting_rod.tres`, `da
 
 ## Economy simulation, step 2 (Phase 9A)
 
-`tools/headless_run.gd`, `tools/balance_checks.gd`. Archetypes (spec 15 step 2): **prepares** (efficient), **ignores_warning**, **casual** (walks at 0.7x), **ignores_heating** (never fuels, ignores the warning), **stockpiles** (keeps storage wood at 75% once the shelter stands). Every scripted player rescues a survivor as soon as one can join, keeps 1-3 minutes of food in storage (forage or fish), and builds a workplace only when a settler is free. Not yet modelled: automation-heavy and over-recruiting players (they need more workplaces and upgrades).
+`tools/headless_run.gd`, `tools/balance_checks.gd`. Archetypes (spec 15 step 2): **prepares** (efficient), **ignores_warning**, **casual** (walks at 0.7x), **ignores_heating** (never fuels, ignores the warning), **stockpiles** (keeps storage wood at 75% once the shelter stands). Every scripted player rescues a survivor as soon as one can join, keeps 1-3 minutes of food in storage (forage or fish), and builds a workplace only when a settler is free. Phase 9B adds **automation_heavy** (takes materials from storage instead of gathering, waits by a fire when nothing is open) and **over_recruits** (housing first, food only to make the next rescue possible). Measured to 960 s: automation-heavy utilization 86%, food shortage 26%; over-recruiter utilization 58%, food storage empty 37% of the time, still 0 deaths (spec 14: no death spirals).
+
+**50 workers (Phase 9B, `tests/game/test_worker_stress.gd`):** simulation tick 0.28 ms mean / 0.45 ms p99 (budget 2 ms), all workers' game-layer step 0.81 ms mean / 1.57 ms p99. Before 9B's fixes: tick 1.34 ms (the HUD rebuilt itself inside the tick on every ledger change) and worker step 7.96 ms (50 idle workers rescanning every node and re-sorting every drop each frame).
 
 Run through the first surge (780 s), per archetype:
 

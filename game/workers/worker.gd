@@ -15,6 +15,9 @@ const ARRIVED: float = 0.05
 const DEPOSIT_GROUP: StringName = &"deposit_points"
 ## How close to a shelter a sheltering worker waits.
 const SHELTER_REACH: float = 1.5
+## A worker who found nothing to work waits this long before looking again (Phase 9B: 50 idle workers
+## rescanning every node each frame cost half a frame).
+const RETRY_SECONDS: float = 1.0
 
 var settler_id: String = ""
 var site: ConstructionSite
@@ -28,12 +31,17 @@ var _path_goal: Vector2 = Vector2.INF
 var _unit_timer: float = 0.0
 ## The last unload found no room in storage.
 var _storage_full: bool = false
+var _retry_in: float = 0.0
+## Its strikes left pieces on the ground that it has not picked up yet.
+var _drops_waiting: bool = false
 
 
 func setup(id: String, workplace: ConstructionSite, scheduler: TaskScheduler) -> void:
 	settler_id = id
 	site = workplace
 	_scheduler = scheduler
+	# Spread over the retry interval (deterministic per settler), so idle workers never all look at once.
+	_retry_in = RETRY_SECONDS * (absi(hash(id)) % 100) / 100.0
 
 
 func inventory() -> String:
@@ -65,7 +73,8 @@ func step(delta: float) -> void:
 	if task == Task.UNLOAD or task == Task.TO_STORAGE or full:
 		_haul(delta, balance, sim, carried)
 		return
-	_drop = _nearest_drop(resource_id)
+	_drop = _nearest_drop(resource_id) if _drops_waiting else ""
+	_drops_waiting = not _drop.is_empty()
 	if not _drop.is_empty():
 		var at: Vector2 = sim.harvesting.get_drop_position(_drop)
 		if _move_to(at, balance.drop_pickup_range * 0.6, delta):
@@ -76,7 +85,10 @@ func step(delta: float) -> void:
 		return
 	if _tree == null or not _tree.is_standing() or not _scheduler.workable(_tree):
 		_release_tree()
-		_tree = _scheduler.claim_tree(self, resource_id)
+		_retry_in -= delta
+		if _retry_in <= 0.0:
+			_tree = _scheduler.claim_tree(self, resource_id)
+			_retry_in = RETRY_SECONDS if _tree == null else 0.0
 	if _tree == null:
 		if carried > 0:
 			_haul(delta, balance, sim, carried)
@@ -87,7 +99,9 @@ func step(delta: float) -> void:
 	if _move_to(tree_at, balance.gather_range - 0.6, delta):
 		task = Task.CHOP
 		var tool: ToolDef = HarvestComponent.tool_for(site.def.profession.tool_kind)
-		sim.harvesting.strike(settler_id, _tree.node_id, tool, false, speed)
+		var result: Dictionary = sim.harvesting.strike(settler_id, _tree.node_id, tool, false, speed)
+		if not (result["drops"] as Array).is_empty():
+			_drops_waiting = true
 	else:
 		task = Task.TO_TREE
 
