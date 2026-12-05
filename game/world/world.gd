@@ -21,6 +21,10 @@ const MAX_PROP_SCALE: float = 1.3
 const START_TREES: Array[Vector3] = [Vector3(5, 0, -8), Vector3(9, 0, -3), Vector3(-7, 0, -7)]
 const START_ROCKS: Array[Vector3] = [Vector3(-8, 0, 1), Vector3(3, 0, 8)]
 const START_BUSHES: Array[Vector3] = [Vector3(-2, 0, -7), Vector3(7, 0, 5)]
+## Storm-felled logs on the way to the first tree: wood within seconds of a new game, and the first
+## lesson that logs are picked up by walking over them. One tree piece each.
+const START_LOGS: Array[Vector2] = [Vector2(2.5, -3.5), Vector2(3.2, -4.1)]
+const TREE_DEF: GatherNodeDef = preload("res://data/gather_nodes/tree.tres")
 
 var _next_id: int = 0
 
@@ -37,6 +41,7 @@ func _ready() -> void:
 	_scatter(TREE_SCENE, TREE_COUNT, rng)
 	_scatter(ROCK_SCENE, ROCK_COUNT, rng)
 	_scatter(BUSH_SCENE, BUSH_COUNT, rng)
+	_place_start_logs()
 	_build_walls()
 
 
@@ -58,6 +63,18 @@ func _spawn(scene: PackedScene, pos: Vector3, yaw: float, prop_scale: float) -> 
 	prop.rotation.y = yaw
 	prop.scale = Vector3.ONE * prop_scale
 	add_child(prop)
+
+
+# Only into a fresh game; a loaded save restores its own drops. shortcut: keyed on tick 0 until
+# saving reaches the game layer (Phase 10).
+func _place_start_logs() -> void:
+	var harvesting: Harvesting = Sim.simulation.harvesting
+	if Sim.simulation.tick_count != 0 or not harvesting.get_drops().is_empty():
+		return
+	@warning_ignore("integer_division") # milli-units divide exactly
+	var piece: int = TREE_DEF.capacity_milli / TREE_DEF.drop_count
+	for at: Vector2 in START_LOGS:
+		harvesting.place_drop(TREE_DEF.resource_id, piece, at)
 
 
 func _build_walls() -> void:

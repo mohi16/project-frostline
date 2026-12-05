@@ -51,6 +51,10 @@ cancel_build={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":67), Object(InputEventJoypadButton,"device":-1,"button_index":1)]
 }
+tool_action={
+"deadzone": 0.3,
+"events": [Object(InputEventMouseButton,"button_index":1), Object(InputEventKey,"physical_keycode":32), Object(InputEventJoypadMotion,"device":-1,"axis":5,"axis_value":1.0)]
+}
 debug_overlay={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"physical_keycode":4194334)]

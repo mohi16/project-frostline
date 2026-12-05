@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
 [ext_resource type="Script" path="res://game/world/gather_node.gd" id="1"]
 [ext_resource type="Resource" path="res://data/gather_nodes/tree.tres" id="2"]
@@ -20,6 +20,14 @@ height = 1.6
 radial_segments = 6
 rings = 1
 
+[sub_resource type="CylinderMesh" id="stump_mesh"]
+material = SubResource("bark")
+top_radius = 0.3
+bottom_radius = 0.38
+height = 0.35
+radial_segments = 6
+rings = 1
+
 [sub_resource type="StandardMaterial3D" id="needles"]
 cull_mode = 2
 vertex_color_use_as_albedo = true
@@ -29,7 +37,7 @@ roughness = 1.0
 script = ExtResource("1")
 def = ExtResource("2")
 visual = NodePath("Visual")
-depletable = NodePath("Visual/Crown")
+depletable = NodePath("Visual/Fallable")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -37,13 +45,19 @@ shape = SubResource("trunk_shape")
 
 [node name="Visual" type="Node3D" parent="."]
 
-[node name="Trunk" type="MeshInstance3D" parent="Visual"]
+[node name="Stump" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.175, 0)
+mesh = SubResource("stump_mesh")
+
+[node name="Fallable" type="Node3D" parent="Visual"]
+
+[node name="Trunk" type="MeshInstance3D" parent="Visual/Fallable"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 mesh = SubResource("trunk_mesh")
 
-[node name="Crown" type="Node3D" parent="Visual"]
+[node name="Crown" type="Node3D" parent="Visual/Fallable"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
 
-[node name="Mesh" type="MeshInstance3D" parent="Visual/Crown"]
+[node name="Mesh" type="MeshInstance3D" parent="Visual/Fallable/Crown"]
 material_override = SubResource("needles")
 script = ExtResource("3")

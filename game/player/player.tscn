@@ -1,9 +1,11 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://game/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://game/player/interaction_component.gd" id="2"]
 [ext_resource type="Script" path="res://presentation/vfx/backpack_stack.gd" id="3"]
 [ext_resource type="Script" path="res://game/player/exposure_sensor.gd" id="4"]
+[ext_resource type="Script" path="res://game/player/harvest_component.gd" id="5"]
+[ext_resource type="Script" path="res://presentation/vfx/tool_visual.gd" id="6"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.4
@@ -52,3 +54,10 @@ script = ExtResource("3")
 
 [node name="ExposureSensor" type="Node" parent="."]
 script = ExtResource("4")
+
+[node name="HarvestComponent" type="Node" parent="."]
+script = ExtResource("5")
+
+[node name="ToolVisual" type="Node3D" parent="." node_paths=PackedStringArray("harvest")]
+script = ExtResource("6")
+harvest = NodePath("../HarvestComponent")

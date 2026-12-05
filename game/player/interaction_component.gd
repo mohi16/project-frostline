@@ -6,9 +6,10 @@ extends Node
 ##   2. DELIVER - an active site in reach needs a resource the player carries
 ##   3. PICKUP  - the dropped pack (after death), else a revealed buried cache, is in reach and has
 ##                something the player may take
+##   3b. COLLECT - logs and fragments on the ground within pickup range (walk over them)
 ##   4. STORAGE - at storage: top up the fuel reserve, deposit what construction does not need,
 ##                pick up what it does (never taking storage below the fuel reserve)
-##   5. GATHER  - a node in reach whose resource has somewhere to go (keeps the current node while valid)
+##   5. GATHER  (forage only; trees and rocks need the tool, see HarvestComponent) - a node in reach whose resource has somewhere to go (keeps the current node while valid)
 ## No-softlock rule: the player never picks up more of a resource than active sites still need
 ## plus free storage for it, so everything carried can always be delivered or deposited.
 ## Within one kind the nearest wins. Switching action or target restarts that action's timer.
@@ -17,7 +18,7 @@ extends Node
 ## A swing landed on target. The last swing of a cycle is the one that gathers.
 signal hit(target: GatherNode)
 
-enum Action { NONE, CANCEL, DELIVER, PICKUP, STORAGE, GATHER }
+enum Action { NONE, CANCEL, DELIVER, PICKUP, STORAGE, GATHER, COLLECT }
 
 ## Swings per gather cycle; feel only, the cycle length comes from data.
 const SWINGS_PER_CYCLE: int = 2
@@ -39,12 +40,15 @@ var progress: float = 0.0
 var blocked_resource: String = ""
 
 var _unit_timer: float = 0.0
+## Ground drop being collected (COLLECT), or "".
+var _drop_target: String = ""
 ## Set after a cancel attempt until the input is released, so one hold is one attempt.
 var _cancel_latched: bool = false
 ## Routine hints wait until a blocked-cancel message has been shown long enough to read.
 var _blocked_hint_until_msec: int = 0
 
 @onready var _body: Node3D = get_parent()
+@onready var _harvest: HarvestComponent = get_parent().get_node_or_null("HarvestComponent")
 
 
 func _physics_process(delta: float) -> void:
@@ -66,6 +70,8 @@ func _physics_process(delta: float) -> void:
 			_step_units(delta, balance.deliver_seconds_per_unit, _deliver_one)
 		Action.PICKUP:
 			_step_units(delta, balance.cache_seconds_per_unit, _pickup_one.bind(true) if target == null else _collect_found)
+		Action.COLLECT:
+			_step_units(delta, balance.drop_seconds_per_unit, _collect_drop)
 		Action.STORAGE:
 			_step_units(delta, balance.deposit_seconds_per_unit, _storage_one.bind(true))
 		Action.GATHER:
@@ -85,10 +91,13 @@ func _choose(site: ConstructionSite, balance: Balance) -> Array:
 	var found: BuriedCache = _nearest_open_cache(balance.cache_pickup_range)
 	if found != null:
 		return [Action.PICKUP, found]
+	_drop_target = _nearest_drop(balance.drop_pickup_range)
+	if not _drop_target.is_empty():
+		return [Action.COLLECT, null]
 	var depot: Node3D = _nearest_in_group(DEPOSIT_GROUP, balance.deposit_range)
 	if depot != null and _storage_one(false):
 		return [Action.STORAGE, depot]
-	var node: GatherNode = _find_gather_target(balance.gather_range, ledger)
+	var node: GatherNode = null if _harvest != null and _harvest.using_tool else _find_gather_target(balance.gather_range, ledger)
 	if node != null:
 		return [Action.GATHER, node]
 	return [Action.NONE, null]
@@ -264,8 +273,43 @@ func _find_gather_target(reach: float, ledger: ResourceLedger) -> GatherNode:
 	return best
 
 
+## One unit from the targeted log or fragment, under the no-softlock limit.
+func _collect_drop() -> bool:
+	var harvesting: Harvesting = Sim.simulation.harvesting
+	var resource_id: String = harvesting.get_drop_resource(_drop_target)
+	var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, mini(harvesting.get_drop_amount(_drop_target), _room_for(resource_id)))
+	if amount <= 0 or Sim.simulation.ledger.get_free_capacity(PLAYER, resource_id) <= 0:
+		return false
+	return harvesting.collect(_drop_target, PLAYER, amount).ok
+
+
+## Nearest log or fragment within reach the player may take, or "". A drop with nowhere to go
+## (no-softlock limit) stays on the ground and is reported as blocked.
+func _nearest_drop(reach: float) -> String:
+	var harvesting: Harvesting = Sim.simulation.harvesting
+	var ledger: ResourceLedger = Sim.simulation.ledger
+	var best: String = ""
+	var best_distance: float = INF
+	for drop_id: String in harvesting.get_drops():
+		var at: Vector2 = harvesting.get_drop_position(drop_id)
+		var distance: float = _flat_distance(Vector3(at.x, 0.0, at.y))
+		if distance > reach or distance >= best_distance:
+			continue
+		var resource_id: String = harvesting.get_drop_resource(drop_id)
+		if ledger.get_free_capacity(PLAYER, resource_id) <= 0:
+			continue
+		if _room_for(resource_id) <= 0:
+			blocked_resource = resource_id
+			continue
+		best = drop_id
+		best_distance = distance
+	return best
+
+
 func _can_gather(node: GatherNode, reach: float, ledger: ResourceLedger) -> bool:
 	var resource_id: String = node.def.resource_id
+	if node.needs_tool():
+		return false
 	if _flat_distance(node.global_position) > reach or node.get_remaining() <= 0 or ledger.get_free_capacity(PLAYER, resource_id) <= 0:
 		return false
 	if _room_for(resource_id) <= 0:

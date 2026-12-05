@@ -1,4 +1,4 @@
-[gd_scene load_steps=38 format=3]
+[gd_scene load_steps=40 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -29,6 +29,8 @@
 [ext_resource type="Script" path="res://game/debug/debug_keys.gd" id="26"]
 
 [ext_resource type="Script" path="res://presentation/hud/debug_overlay.gd" id="27"]
+[ext_resource type="Script" path="res://presentation/vfx/ground_drops.gd" id="28"]
+[ext_resource type="Script" path="res://presentation/vfx/harvest_feedback.gd" id="29"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -146,11 +148,13 @@ requires_site = "bld_storage_expansion"
 position = Vector3(20, 0, -12)
 site_id = "bld_outpost_north"
 requires_site = "bld_relay_2"
+requires_surges = 1
 
 [node name="OutpostShelterSouth" parent="." instance=ExtResource("8")]
 position = Vector3(-6, 0, 16)
 site_id = "bld_outpost_south"
 requires_site = "bld_relay_3"
+requires_surges = 1
 
 [node name="CacheGeothermal" parent="." instance=ExtResource("19")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 14)
@@ -198,6 +202,14 @@ target = NodePath("../Player")
 [node name="Feedback" type="Node" parent="." node_paths=PackedStringArray("player", "camera")]
 script = ExtResource("6")
 player = NodePath("../Player")
+camera = NodePath("../Camera")
+
+[node name="GroundDrops" type="Node3D" parent="."]
+script = ExtResource("28")
+
+[node name="HarvestFeedback" type="Node" parent="." node_paths=PackedStringArray("harvest", "camera")]
+script = ExtResource("29")
+harvest = NodePath("../Player/HarvestComponent")
 camera = NodePath("../Camera")
 
 [node name="HUD" parent="." instance=ExtResource("5")]
