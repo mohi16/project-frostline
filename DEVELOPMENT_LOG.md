@@ -357,3 +357,5 @@ User asked for faster manual testing. Debug builds only (`game/debug/debug_keys.
 **Measured:** fisher 9.1 food/min (4 eaters need 8), lumberjack 8.0 wood/min. Spec 14 checks unchanged from 8B: warm shelter 90.4 s, first cache 159.1 s, heating share 24.8%, geothermal 838.6 s, max identical gathering 0.69 min, prepared player loses nothing, ignoring player loses relays 1-2 and the camp freezes, recovered at once. Physics bot: all 14 plots by 1037.2 s, 0 deaths; surge preparation 91.1 s.
 
 **Tests:** 2 workforce simulation tests (weather and the surge's 0.25x; sheltering on frozen ground until the surge ends, saved), 4 fishing scene tests (holes need the rod; fisher rate and conservation; the player fishes by hand; the fisher on the frozen lake shelters during a surge and returns after), worker scene tests updated (a stopped worker carries its load home first). Full suite 242/242 locally.
+
+**CI** on `phase-8c` (`2a1848f`): 242/242, rates identical to local. Merged into `main` at the user's instruction (auto-approve); 8D next.
