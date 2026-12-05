@@ -23,6 +23,8 @@ extends Resource
 ## Seconds between single-unit deposits while at storage.
 @export var deposit_seconds_per_unit: float = 0.08
 ## Horizontal distance (metres) from a construction site's centre within which the player delivers.
+## Seconds the player must stand at a plot before delivery starts (walking past delivers nothing).
+@export var deliver_delay_seconds: float = 0.5
 @export var site_range: float = 2.5
 ## Seconds between single-unit deliveries to a construction site.
 @export var deliver_seconds_per_unit: float = 0.1

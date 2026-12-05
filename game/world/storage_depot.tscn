@@ -1,5 +1,6 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=10 format=3]
 
+[ext_resource type="Script" path="res://game/core/near_label.gd" id="near"]
 [sub_resource type="BoxShape3D" id="depot_shape"]
 size = Vector3(2, 1, 2)
 
@@ -54,3 +55,18 @@ mesh = SubResource("pole_mesh")
 [node name="Flag" type="MeshInstance3D" parent="Visual"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.2, 2.35, 0.85)
 mesh = SubResource("flag_mesh")
+
+[node name="Label" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+pixel_size = 0.0075
+billboard = 1
+no_depth_test = true
+font_size = 36
+outline_size = 12
+modulate = Color(1, 0.95, 0.85, 1)
+outline_modulate = Color(0.05, 0.08, 0.12, 1)
+text = "STORAGE
+Stand here: drops off what open plots don't need,
+hands out what they do.
+Fires burn wood from here."
+script = ExtResource("near")

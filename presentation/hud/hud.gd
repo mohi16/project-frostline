@@ -141,10 +141,10 @@ func _refresh_heat() -> void:
 	var lines: PackedStringArray = ["%s %.1f used of %.1f   (demand %.1f)" % [Icons.bbcode("heat", ICON_SIZE), heat.output, heat.capacity, heat.demand]]
 	var wood_per_minute: float = heat.fuel_per_minute.get("wood", 0) / float(ResourceLedger.MILLI_PER_UNIT)
 	var minutes: float = heat.fuel_minutes_left(Simulation.STORAGE)
-	lines.append("Fuel %s %.1f/min%s" % [Icons.bbcode("wood", ICON_SIZE), wood_per_minute, "" if minutes == INF else " - lasts %d min" % floori(minutes)])
+	lines.append("Fuel: %s from storage %.1f/min%s" % [Icons.bbcode("wood", ICON_SIZE), wood_per_minute, "" if minutes == INF else " - lasts %d min" % floori(minutes)])
 	var warn: bool = false
 	if construction.is_building_complete("campfire") and Sim.simulation.ledger.get_amount(Simulation.STORAGE, "wood") == 0:
-		lines.append("Campfire out - store wood to fuel it")
+		lines.append("Campfire out - bring wood to storage to fuel it")
 		warn = true
 	elif minutes < LOW_FUEL_MINUTES:
 		lines.append("Fuel running low")
@@ -281,6 +281,14 @@ func _refresh_storage() -> void:
 			part += " [color=%s]%+.0f/min[/color]" % [GAIN_COLOR if net > 0.0 else LOSS_COLOR, net]
 		parts.append(part)
 	var text: String = "Storage   " + "    ".join(parts)
+	# What to gather next (playtest 1: "no plan like okay now I need more of this").
+	var needs: PackedStringArray = []
+	for resource_id: String in Sim.balance.storage_capacity_milli:
+		var outstanding: int = Sim.simulation.construction.get_outstanding(resource_id)
+		if outstanding >= ResourceLedger.MILLI_PER_UNIT:
+			needs.append("%s %s" % [Icons.bbcode(resource_id, ICON_SIZE), _units(outstanding)])
+	if not needs.is_empty():
+		text += "\nPlots need   " + "    ".join(needs)
 	var population: Population = Sim.simulation.population
 	if population.get_population() > 0:
 		text += "\nSettlers %d (beds %d, %d working)   eating %s %s/min" % [population.get_population(), population.housing_capacity(),

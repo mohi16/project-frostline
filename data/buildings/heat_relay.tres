@@ -6,6 +6,7 @@
 script = ExtResource("1")
 id = "heat_relay"
 display_name = "Heat Relay"
+purpose = "Pushes the frost line out 10 m"
 cost_milli = Dictionary[String, int]({"wood": 16000, "stone": 12000})
 storage_bonus_milli = Dictionary[String, int]({})
 relay_radius = 10.0

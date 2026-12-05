@@ -3,7 +3,8 @@ extends Node
 ## Automatic proximity actions (spec 7). Exactly one action runs at a time, chosen each physics
 ## frame by fixed priority, so overlapping reaches behave predictably:
 ##   1. CANCEL  - cancel input held at a site in reach that has materials delivered
-##   2. DELIVER - an active site in reach needs a resource the player carries
+##   2. DELIVER - an active site in reach needs a resource the player carries (after standing there
+##                deliver_delay_seconds, so passing by delivers nothing)
 ##   2b. RESCUE - a survivor freed by the thaw is in reach and has a bed and food waiting (instant)
 ##   3. PICKUP  - the dropped pack (after death), else a revealed buried cache, is in reach and has
 ##                something the player may take
@@ -43,6 +44,10 @@ var blocked_resource: String = ""
 var _unit_timer: float = 0.0
 ## Ground drop being collected (COLLECT), or "".
 var _drop_target: String = ""
+## The site the player has stood in reach of, and for how long: delivery waits for deliver_delay_seconds
+## so walking past a plot does not drop materials into it (playtest 1).
+var _dwell_site: ConstructionSite = null
+var _dwell_seconds: float = 0.0
 ## Set after a cancel attempt until the input is released, so one hold is one attempt.
 var _cancel_latched: bool = false
 ## Routine hints wait until a blocked-cancel message has been shown long enough to read.
@@ -58,6 +63,8 @@ func _physics_process(delta: float) -> void:
 	blocked_resource = ""
 	var balance: Balance = Sim.balance
 	var site: ConstructionSite = _nearest_site(balance.site_range)
+	_dwell_seconds = _dwell_seconds + delta if site == _dwell_site else 0.0
+	_dwell_site = site
 	var choice: Array = _choose(site, balance)
 	if choice[0] != action or choice[1] != target:
 		action = choice[0]
@@ -86,7 +93,7 @@ func _choose(site: ConstructionSite, balance: Balance) -> Array:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	if site != null and not _cancel_latched and ActionInput.is_cancel_held() and ledger.get_inventory_total(site.site_id) > 0:
 		return [Action.CANCEL, site]
-	if site != null and _site_need_carried(site) != "":
+	if site != null and _site_need_carried(site) != "" and (action == Action.DELIVER or _dwell_seconds >= balance.deliver_delay_seconds):
 		return [Action.DELIVER, site]
 	var survivor: SurvivorSpot = _nearest_rescuable(balance.rescue_range)
 	if survivor != null:
@@ -199,8 +206,11 @@ func _storage_one(execute: bool) -> bool:
 	var construction: ConstructionLedger = Sim.simulation.construction
 	for resource_id: String in ledger.get_resources(PLAYER):
 		# Heat before construction: fuel below the reserve gets topped up even with needed wood.
+		# Whole units: the fires burn slivers every tick, and topping up each sliver played the deposit
+		# sound without end while nothing visibly moved (playtest 1).
 		var fuel_short: int = _fuel_reserve(resource_id) - ledger.get_amount(STORAGE, resource_id)
-		var excess: int = maxi(ledger.get_amount(PLAYER, resource_id) - construction.get_outstanding(resource_id), mini(fuel_short, ledger.get_amount(PLAYER, resource_id)))
+		var fuel_top_up: int = mini(ResourceLedger.MILLI_PER_UNIT, ledger.get_amount(PLAYER, resource_id)) if fuel_short > 0 else 0
+		var excess: int = maxi(ledger.get_amount(PLAYER, resource_id) - construction.get_outstanding(resource_id), fuel_top_up)
 		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, excess)
 		if excess > 0 and ledger.get_free_capacity(STORAGE, resource_id) > 0:
 			return not execute or ledger.transfer(PLAYER, STORAGE, resource_id, amount).ok

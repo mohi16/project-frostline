@@ -29,6 +29,7 @@ starting_storage_milli = Dictionary[String, int]({
 gather_range = 2.0
 deposit_range = 2.5
 deposit_seconds_per_unit = 0.08
+deliver_delay_seconds = 0.5
 site_range = 2.5
 deliver_seconds_per_unit = 0.1
 max_health = 100.0

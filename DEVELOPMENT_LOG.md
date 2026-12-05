@@ -402,3 +402,19 @@ Next by the revised order: Phase 9, full economy simulation.
 
 **CI** on `phase-9b` (`3c121a1`): 247/247 (stress on the CI runner: tick 0.12 ms, worker step 0.41 ms). Merged into `main` at the user's instruction (auto-approve).
 
+
+## 2026-12-06 — Playtest 1 feedback and fixes
+
+Feedback from the first outside tester (relayed by the user, with three screenshots), and what was done:
+
+| Feedback | Cause | Done |
+|---|---|---|
+| Too much text on screen; labels overlap (survivor over relay) | Every plot, survivor and cache showed full text from any distance | Plot material rows, purpose line and hints, survivor and cache labels, settler labels and the storage label show only within 8-10 m; plot names stay visible |
+| Storage sounds play endlessly, nothing visibly moves | Bug: the fires burn slivers of wood every tick and the storage step topped each sliver up from the backpack, one deposit sound per tick | Fuel top-up moves whole units |
+| Unclear how storage works / how to take things out; unclear where fuel goes | Storage is automatic and was never explained | Storage label (near): drops off what plots don't need, hands out what they do, fires burn wood from here. Heat panel: "Fuel: wood from storage"; out-of-fuel line says "bring wood to storage" |
+| Accidentally walking past a plot drops resources into it | Delivery started the moment a plot was in reach | Delivery waits until the player has stood at the plot 0.5 s (`deliver_delay_seconds`) |
+| Don't know which building is what; no plan "I need more of this" | Plot labels gave name and cost only | One-line purpose per building (`BuildingDef.purpose`); HUD "Plots need" line with icons: what all open plots still need |
+| Settlers move weirdly, unclear what they do | Unemployed settlers wander by their shelter | Label over them (near): "Settler - no job yet / Build a workplace" |
+| Supply cache "isn't really working", "can't place anything there" | Read as a container; it is picked up by walking up with backpack room | Cache label says "Walk up to take it (needs backpack space)" |
+| Backpack too small (12) | Balance value | Not changed yet: it moves every pacing check; wait for more testers |
+| A backpack full of food is hard to get rid of | Food only leaves the pack into storage; full food storage keeps it there | Not changed yet: candidate for a drop/unload action |

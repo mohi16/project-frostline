@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: String = ""
 @export var display_name: String = ""
+## One short line on the plot saying what the building is for (playtest 1).
+@export var purpose: String = ""
 ## Materials to deliver, per resource. Delivery order is free; completion needs all of it.
 @export var cost_milli: Dictionary[String, int] = {}
 ## Extra central storage capacity per resource once complete.

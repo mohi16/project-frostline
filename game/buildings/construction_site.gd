@@ -29,6 +29,8 @@ const TEXT_X: float = -0.18
 ## 64 px icons at this size are about 0.35 m.
 const ICON_PIXEL_SIZE: float = 0.0055
 const HEAT: String = "heat"
+## The rows (materials, purpose, hint) show only this close; the name shows from afar (playtest 1).
+const ROWS_NEAR: float = 9.0
 
 var _hint: String = ""
 var _hint_until_msec: int = 0
@@ -37,6 +39,7 @@ var _bump_tween: Tween
 var _needs: Node3D
 var _need_labels: Dictionary[String, Label3D] = {}
 var _hint_label: Label3D
+var _purpose_label: Label3D
 
 @onready var _stages: Node3D = %Stages
 @onready var _plot: Node3D = %Plot
@@ -65,7 +68,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	var state: String = get_state()
 	_label.visible = state == ConstructionLedger.ACTIVE or is_paused()
-	_needs.visible = state == ConstructionLedger.ACTIVE
+	_needs.visible = state == ConstructionLedger.ACTIVE and NearLabel.player_within(self, ROWS_NEAR)
 	if _label.visible:
 		_label.text = def.display_name.to_upper() if state == ConstructionLedger.ACTIVE else "%s\nFROZEN - needs heat" % def.display_name.to_upper()
 	if _needs.visible:
@@ -198,7 +201,10 @@ func _build_needs() -> void:
 		icon.position = Vector3(ICON_X, y - ROW_HEIGHT * 0.4, 0.0)
 		_needs.add_child(icon)
 		_need_labels[ids[i]] = _row_label("Need_" + ids[i], y)
-	_hint_label = _row_label("Hint", -(ROWS_TOP + ROW_HEIGHT * ids.size()))
+	_purpose_label = _row_label("Purpose", -(ROWS_TOP + ROW_HEIGHT * ids.size()))
+	_purpose_label.text = def.purpose
+	_purpose_label.modulate = Color(_label.modulate, 0.75)
+	_hint_label = _row_label("Hint", -(ROWS_TOP + ROW_HEIGHT * (ids.size() + 1)))
 
 
 func _row_label(label_name: String, y: float) -> Label3D:

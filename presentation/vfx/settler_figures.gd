@@ -68,6 +68,16 @@ func _spawn(survivor_id: String, at: Vector3) -> void:
 	body.mesh = mesh
 	body.position.y = 0.72
 	node.add_child(body)
+	# Says why they wander (playtest 1: "unclear what he does, do they just walk around").
+	var label: NearLabel = NearLabel.new()
+	label.text = "Settler - no job yet\nBuild a workplace"
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.007
+	label.font_size = 30
+	label.outline_size = 10
+	label.position.y = 2.0
+	node.add_child(label)
 	add_child(node)
 	node.global_position = at
 	_figures[survivor_id] = {"node": node, "target": _home_for(survivor_id), "pause": 0.0}
