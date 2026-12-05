@@ -4,6 +4,7 @@ extends Node
 
 const OUTPUT_DIR: String = "res://.godot/weather_qa"
 const SETTLE_FRAMES: int = 240
+const WINDOW_SETTLE_FRAMES: int = 5
 const CAPTURE_SIZE: Vector2i = Vector2i(1280, 800)
 const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_outpost_north", "bld_outpost_south", "bld_reserve_fire_north", "bld_reserve_fire_south"]
 
@@ -17,8 +18,16 @@ func _ready() -> void:
 		return
 	Sim.set_process(false)
 	player.process_mode = Node.PROCESS_MODE_DISABLED
-	get_window().mode = Window.MODE_WINDOWED
-	get_window().size = CAPTURE_SIZE
+	# The OS may maximize a new window; an unresizable one cannot be, and the size is re-applied
+	# once the window exists. _capture refuses frames of any other size.
+	var window: Window = get_window()
+	window.unresizable = true
+	window.mode = Window.MODE_WINDOWED
+	window.size = CAPTURE_SIZE
+	for i: int in WINDOW_SETTLE_FRAMES:
+		await get_tree().process_frame
+	window.mode = Window.MODE_WINDOWED
+	window.size = CAPTURE_SIZE
 	await get_tree().process_frame
 	# Fixture construction must not trigger controller rumble or camera punches.
 	get_parent().get_node("Feedback").free()
@@ -62,6 +71,10 @@ func _capture(name_prefix: String, state_id: String, warning: bool, active: bool
 		await get_tree().process_frame
 	await RenderingServer.frame_post_draw
 	var image: Image = get_viewport().get_texture().get_image()
+	if image.get_size() != CAPTURE_SIZE:
+		push_error("Weather QA frame is %s, not %s; nothing saved." % [image.get_size(), CAPTURE_SIZE])
+		get_tree().quit(1)
+		return
 	var error: Error = image.save_png(OUTPUT_DIR.path_join(name_prefix + ".png"))
 	if error != OK:
 		push_error("Could not save weather QA frame: " + name_prefix)
