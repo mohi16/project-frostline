@@ -89,6 +89,8 @@ func _measure_render() -> Dictionary:
 	window.unresizable = true
 	window.mode = Window.MODE_WINDOWED
 	window.size = size
+	# Uncapped, so the frame rate shows headroom instead of the monitor's refresh rate.
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for i: int in RENDER_WARMUP_FRAMES:
 		await get_tree().process_frame
 	var frames: int = 0
@@ -107,5 +109,5 @@ func _measure_render() -> Dictionary:
 		max_primitives = maxi(max_primitives, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	var seconds: float = (Time.get_ticks_usec() - start) / 1000000.0
 	return {"size": "%dx%d" % [window.size.x, window.size.y], "renderer": RenderingServer.get_current_rendering_method(),
-		"gpu": RenderingServer.get_video_adapter_name(), "mean_fps": snappedf(frames / seconds, 0.1),
+		"gpu": RenderingServer.get_video_adapter_name(), "vsync": false, "mean_fps": snappedf(frames / seconds, 0.1),
 		"worst_frame_ms": snappedf(worst_frame_ms, 0.1), "max_draw_calls": max_draw_calls, "max_primitives": max_primitives}
