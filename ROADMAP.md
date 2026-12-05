@@ -19,7 +19,9 @@ Phases from spec section 18. Each phase stops for approval before the next.
 | 7C | Android smoke test, performance/renderer review, playtest script, gate | Merged: playtest script done, sim tick measured; Android blocked (no export templates); rendering measurement and gate pending |
 | G | Gathering redesign (tool chopping/mining, ground drops) | Done; playtested and approved, merged |
 | 7D | Region 1 tuning toward spec 14 pacing, rendering measurement, then the gate | Tuning done; CI 210/210, merged with approval. Rendering measurement and gate pending |
-| 8 | Survivors and worker automation | Not started |
+| 8A | Survivors, population, housing, food consumption | In progress on `phase-8a` |
+| 8B | Workers: professions, lumber camp, scheduling, navigation, physical transport | Not started |
+| 8C | Fishing station, workers and cold/Cold Surges, productivity modifiers | Not started |
 | 9 | Full economy simulation | Not started |
 | 10 | Persistence and reliability | Not started |
 | 11 | Wildlife and defense | Not started |

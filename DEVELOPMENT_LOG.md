@@ -299,3 +299,18 @@ User allowed the windowed probe. `tools/perf_probe.tscn` at 1920x1080 (window 19
 **Flat shadows:** flat meshes (ground, plot rings, roads, foundations, logs on the ground, particle chips) cast no visible shadow from the high moon but cost shadow-pass draw calls; `presentation/vfx/flat_shadows.gd` (last node of the main scene) and the drop/burst code switch it off: 270 -> 236.
 
 **Renderer review:** stay on Mobile. All budgets hold with large frame-time headroom on this PC; re-check on integrated graphics or a Steam Deck when one is available (frame rate there is unmeasured).
+
+## 2026-12-06 — Phase 7 gate deferred, Phase 8 started
+
+User asked to continue with the phases after 7E. **The Phase 7 playtest gate (spec 18: "Do not start Phase 8 until the gate passes") is still pending**: it needs at least five outside testers (`docs/PLAYTEST.md`). Deferred at the user's instruction; its result still decides whether the core loop needs fixing before more content.
+
+Phase 8 split: **8A** survivors, population, housing, food consumption; **8B** workers (professions, lumber camp, task scheduling, navigation, physical transport through the same harvesting rules); **8C** fishing station, workers and cold/Cold Surges, productivity modifiers. Stop after each.
+
+## 2026-12-06 — Phase 8A: survivors and population
+
+**Built:** `Population` (sim): survivors as thaw-revealed points, rescue rules (free bed, 2 minutes of stored food for the grown settlement), housing from finished buildings (`BuildingDef.housing`, shelter 2), eating 2 food/min per person from storage with exact per-tick accumulation, gradual shortage (efficiency 1.0 -> 0.5 over 180 s, recovers the same way, `is_starving` at the floor), saves. `ThawDiscoveries.register_point`, `ConstructionLedger.get_completed_sites`, `FlowTracker.EATING`. Game: `SurvivorSpot` (figure in an ice block, label says what is missing), RESCUE in the interaction priority (after delivery). Presentation: settler figures walk home to the nearest finished shelter and potter about; HUD settlers/beds/eating line and an out-of-food warning; overlay eating column and people line. Three survivors in Region 1 (far north, south, spring).
+
+**Decisions:** see GAME_DESIGN.md (survivors in the ice, rescue rules, player eats once anyone joined, shortage without deaths). Settlers have no jobs until 8B.
+
+**Tests:** 7 simulation tests (thaw reveal, beds, food requirement, no eating before anyone joins, exact eating and flows, shortage ramp and recovery, saves) and 5 scene tests (frozen until thawed, rescue by walking up and walking home, waits without a bed or food and says why, level has three survivors).
+

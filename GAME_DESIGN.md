@@ -24,6 +24,9 @@ The user shared two mood references (2026-12-04): a dark, foggy low-poly snow fo
 - **Gathering redesign, regrowth:** a stump or rubble can be harvested again once one piece has regrown (not only when full), so nearby nodes are never locked for minutes.
 - **Gathering redesign, targeting:** the tool strikes the nearest tree or rock in reach and keeps it while the tool is in use, so a neighbour never steals a swing mid-chop.
 - **Phase 7D, costs:** basic shelter 24 wood / 8 stone (was 12/4) so the first warm shelter takes 2-3 min at human speed; heat relays 16 wood / 12 stone (was 20/15) so the first buried cache still arrives at 3-5 min.
+- **Phase 8A, survivors in the ice:** survivors are visible as figures frozen in ice blocks beyond the frost line; thawing their ground frees them (spec 2.1 "survivor traces"), so expanding heat is also how the settlement grows.
+- **Phase 8A, rescue rules:** rescue needs a free bed and 2 minutes of stored food for the grown settlement; the survivor waits otherwise and says why. The player starts eating with the first settler ("once the settlement food system exists"), so the Phase 7 slice is unchanged until someone is rescued.
+- **Phase 8A, shortage:** productivity falls to 50% over 3 minutes and recovers the same way; nobody dies or leaves (no death spirals, spec 14).
 - **Gathering redesign, start:** two storm-felled logs lie next to camp in a new game: the first wood within seconds, and the first lesson that logs are collected by walking over them.
 - **Phase 4, health recovery:** 1/s while not exposed and warmth > 0 (spec is silent; without it damage would be permanent).
 - **Phase 4, heat without fuel:** *superseded in 5A* (the campfire burns wood; the stove stays fuel-free as the permanent warm spot).

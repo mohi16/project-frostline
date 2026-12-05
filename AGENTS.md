@@ -36,6 +36,10 @@ Trees and rocks only yield through `Harvesting.strike` (tool, cooldown, damage) 
 
 The game (`game/player/exposure_sensor.gd`) decides the player's zone from heat sources and shelters and reports it with the position each physics frame. The sim applies warmth/health per tick, resolves death (drops the pack, records the loss), then emits `died`; the player node only moves the body.
 
+## Population (sim/population/population.gd)
+
+Survivors register with `Population` (positions become `ThawDiscoveries` points). `rescue_blocker` / `rescue` decide joining (bed, food); `tick` eats from storage; workers read `food_efficiency()` and `is_starving()`. Eating is ledger consumption from storage of `Population.FOOD` and the `eating` flow, never heating.
+
 ## Heat (sim/heat/heat_network.gd)
 
 Plots register their position with the network; it recomputes zones, allocation and fuel every tick. Read it through `is_point_heated`, `is_building_heated`, `is_source_lit`, `get_zones`, `demand/capacity/output/deficit`, `fuel_per_minute`. Never compute heat in the game layer.

@@ -247,6 +247,18 @@ After the gathering redesign every check passed, but the efficient player reache
 
 Round trips are unchanged by costs (wood 35.0, stone 28.8 per min for the scripted player; about 25 and 21 at human speed, inside the spec's 18-29 wood band).
 
+## Population and food (Phase 8A)
+
+`sim/population/population.gd`; values in `data/balance/` (Population group) and `BuildingDef.housing`.
+
+- **Survivors** are frozen in the ice at fixed points and revealed by the thaw like caches (`ThawDiscoveries` points). Region 1 has three: far north (freed by the far-north relay), south (south relay) and by the spring (geothermal, after the first surge).
+- **Rescue** (walk within 2 m, automatic, after delivery in the interaction priority) needs a free bed and stored food for 2 minutes of the grown settlement (settlers + newcomer + player, 2 food/min each). Otherwise the survivor waits and the label says what is missing.
+- **Housing:** basic shelter 2 beds (outposts are shelters too). Frozen (paused) shelters still count as beds in 8A.
+- **Eating:** 2 food per person per minute from storage, exact over a minute of ticks (remainder carried). The player counts once anyone has joined. It is consumption in the ledger (`total_consumed`) and its own flow category (`eating`), never fuel.
+- **Shortage:** while storage cannot cover what is due, settlement food efficiency falls linearly from 1.0 to 0.5 over 180 s and recovers at the same speed once fed. At the floor the settlement is *starving* (workers stop in 8B). Nobody dies of a shortage, nobody leaves.
+- Settlers have no jobs yet (8B), so in 8A a rescue costs food without producing anything; the first workers come next.
+- Pacing (spec 14, first survivor 4-6 min): the far-north relay is built at about 235 s by the scripted player, about 5.5 min at human speed.
+
 ## Calibration log (spec 16.3)
 
 ### 2026-12-05, Phase 7A: headless runner vs physics bot
