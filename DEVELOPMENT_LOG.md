@@ -217,3 +217,4 @@ Phase 7 split (proposed, like Phase 6): 7A headless simulation, debug overlay an
 **Results (local headless runs, through the end of the first surge at 13:00):** both policies 0 invariant violations, 0 deaths, about 35 s of real time each. Milestones within 2% of the physics bot (calibration log in ECONOMY.md). Findings for 7B: the player who ignores the warning loses nothing in the surge (geothermal at 4.6 min covers it), and heating burns 4.3 wood in 13 minutes, far below the spec's 15-30% of early wood income.
 
 **Tests added:** flow tracker (category split, exact one-minute window, transfers not counted, losses and net, save/load), headless runner (determinism, both policies through the first surge with every invariant), overlay lines. CI result: see the run on branch `phase-7a`.
+- CI on `phase-7a` (`d2dfb61`): 183/183, identical headless results on Linux. User approved; merged into `main`.
