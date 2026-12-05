@@ -51,13 +51,19 @@ func claim_tree(worker: Worker, resource_id: String) -> GatherNode:
 		var candidate: GatherNode = node
 		if candidate.def.resource_id != resource_id or not candidate.needs_tool() or not candidate.is_standing():
 			continue
-		if _claims.has(candidate.node_id) or _flat(candidate.global_position, camp) > worker.site.def.work_radius:
+		if _claims.has(candidate.node_id) or _flat(candidate.global_position, camp) > worker.site.def.work_radius 				or not workable(candidate):
 			continue
 		if best == null or _flat(candidate.global_position, worker.global_position) < _flat(best.global_position, worker.global_position):
 			best = candidate
 	if best != null:
 		_claims[best.node_id] = worker
 	return best
+
+
+## During a Cold Surge only nodes on thawed ground are worked (spec 10: workers stay inside the frost line).
+func workable(node: GatherNode) -> bool:
+	var sim: Simulation = Sim.simulation
+	return not sim.cold_surge.active or sim.heat.is_point_thawed(Vector2(node.global_position.x, node.global_position.z))
 
 
 func release_tree(worker: Worker) -> void:

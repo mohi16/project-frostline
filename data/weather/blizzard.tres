@@ -13,6 +13,7 @@ allowed_after_seconds = 900
 min_seconds = 45
 max_seconds = 90
 next_states = PackedStringArray("heavy_snow")
+outdoor_productivity = 0.6
 movement_multiplier = 0.9
 snow_intensity = 1.85
 snow_wind = Vector3(5.5, 0, 1.4)

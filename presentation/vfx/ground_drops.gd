@@ -1,12 +1,15 @@
 class_name GroundDrops
 extends Node3D
 ## Logs and fragments lying on the ground (gathering redesign). One piece per simulation drop at its
-## position; logs lie along the fall line, fragments tumble out of the rock. Read-only.
+## position; logs lie along the fall line, fragments tumble out of the rock, fish flop out of the ice
+## hole (Phase 8C). Read-only.
 
 const GROUP: StringName = &"ground_drop_pieces"
 const LOG_COLOR: Color = Color(0.5, 0.33, 0.19)
 const LOG_END_COLOR: Color = Color(0.78, 0.62, 0.42)
 const STONE_COLOR: Color = Color(0.55, 0.58, 0.62)
+const FISH_COLOR: Color = Color(0.78, 0.6, 0.42)
+const FISH_SIZE: Vector3 = Vector3(0.45, 0.1, 0.16)
 const LOG_LENGTH: float = 0.9
 const LOG_RADIUS: float = 0.14
 const FRAGMENT_RADIUS: float = 0.22
@@ -16,6 +19,7 @@ const DROP_HEIGHT: float = 0.6
 var _pieces: Dictionary[String, Node3D] = {}
 var _log_mesh: CylinderMesh
 var _fragment_mesh: SphereMesh
+var _fish_mesh: BoxMesh
 
 
 func _ready() -> void:
@@ -32,6 +36,9 @@ func _ready() -> void:
 	_fragment_mesh.radial_segments = 5
 	_fragment_mesh.rings = 2
 	_fragment_mesh.material = _material(STONE_COLOR)
+	_fish_mesh = BoxMesh.new()
+	_fish_mesh.size = FISH_SIZE
+	_fish_mesh.material = _material(FISH_COLOR)
 	var harvesting: Harvesting = Sim.simulation.harvesting
 	harvesting.drop_created.connect(_on_created.bind(true))
 	harvesting.drop_emptied.connect(_on_emptied)
@@ -44,7 +51,8 @@ func _on_created(drop_id: String, animate: bool) -> void:
 	var at: Vector2 = harvesting.get_drop_position(drop_id)
 	var piece: MeshInstance3D = MeshInstance3D.new()
 	var is_log: bool = harvesting.get_drop_resource(drop_id) == "wood"
-	piece.mesh = _log_mesh if is_log else _fragment_mesh
+	var is_fish: bool = harvesting.get_drop_resource(drop_id) == "food"
+	piece.mesh = _log_mesh if is_log else (_fish_mesh if is_fish else _fragment_mesh)
 	# Lying on the ground: no visible shadow, and each caster costs a draw call.
 	piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	piece.add_to_group(GROUP)

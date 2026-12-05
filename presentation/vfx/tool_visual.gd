@@ -1,5 +1,5 @@
 extends Node3D
-## The player's axe or pickaxe and the timing ring (gathering redesign). The tool is shown while a
+## The player's axe, pickaxe or rod and the timing ring (gathering redesign). The tool is shown while a
 ## tree or rock is in reach and chops down on every swing. Around the target, a ring closes in over
 ## the swing time and lights up in the well-timed window; a hint above the target explains the input
 ## until the player has used it. Read-only: input and results come from HarvestComponent.
@@ -26,6 +26,7 @@ const HINT_HEIGHT: float = 3.2
 var _pivot: Node3D
 var _axe: Node3D
 var _pickaxe: Node3D
+var _rod: Node3D
 var _ring: MeshInstance3D
 var _closing: MeshInstance3D
 var _closing_material: StandardMaterial3D
@@ -39,6 +40,7 @@ func _ready() -> void:
 	add_child(_pivot)
 	_axe = _make_tool(Vector3(0.32, 0.22, 0.05))
 	_pickaxe = _make_tool(Vector3(0.62, 0.07, 0.07))
+	_rod = _make_tool(Vector3(0.9, 0.03, 0.03))
 	_ring = _make_ring(RING_COLOR)
 	_closing = _make_ring(RING_COLOR)
 	_closing_material = _closing.mesh.surface_get_material(0)
@@ -58,6 +60,7 @@ func _process(_delta: float) -> void:
 	var active: bool = target != null and tool != null
 	_axe.visible = active and tool.kind == "axe"
 	_pickaxe.visible = active and tool.kind == "pickaxe"
+	_rod.visible = active and tool.kind == "rod"
 	_ring.visible = active
 	_closing.visible = active and harvest.progress < 1.0
 	_hint.visible = active and not _hint_text(tool).is_empty()

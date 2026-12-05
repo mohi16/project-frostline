@@ -1,0 +1,47 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://game/world/gather_node.gd" id="1"]
+[ext_resource type="Resource" path="res://data/gather_nodes/fishing_hole.tres" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="water"]
+albedo_color = Color(0.05, 0.12, 0.2, 1)
+roughness = 0.15
+
+[sub_resource type="CylinderMesh" id="water_mesh"]
+material = SubResource("water")
+top_radius = 0.5
+bottom_radius = 0.5
+height = 0.04
+radial_segments = 16
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="ice"]
+albedo_color = Color(0.72, 0.84, 0.92, 1)
+roughness = 0.3
+
+[sub_resource type="CylinderMesh" id="ice_mesh"]
+material = SubResource("ice")
+top_radius = 0.5
+bottom_radius = 0.55
+height = 0.06
+radial_segments = 16
+rings = 1
+
+[node name="FishingHole" type="Node3D" node_paths=PackedStringArray("visual", "depletable")]
+script = ExtResource("1")
+def = ExtResource("2")
+visual = NodePath("Visual")
+depletable = NodePath("Visual/Water")
+
+[node name="Visual" type="Node3D" parent="."]
+
+[node name="Water" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
+cast_shadow = 0
+mesh = SubResource("water_mesh")
+
+[node name="Rubble" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+visible = false
+cast_shadow = 0
+mesh = SubResource("ice_mesh")

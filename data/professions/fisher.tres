@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ProfessionDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/professions/profession_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "fisher"
+display_name = "Fisher"
+resource_id = "food"
+tool_kind = "rod"
+work_verb = "Fishing"
+node_name = "fishing hole"
+piece_name = "fish"

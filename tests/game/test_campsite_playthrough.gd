@@ -19,7 +19,7 @@ const DROP_DETOUR: float = 10.0
 ## Generous upper bound: failing it means a softlock, not slow play.
 const PLAYTHROUGH_LIMIT_SECONDS: float = 1200.0
 const ROUND_TRIPS: int = 3
-const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west", "bld_lumber_camp", "bld_outpost_north", "bld_outpost_south"]
+const SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_3", "bld_relay_2", "bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west", "bld_lumber_camp", "bld_fishing_station", "bld_outpost_north", "bld_outpost_south"]
 ## Like a careful player: head back to a fire at this warmth, leave once warmed to WARM_ENOUGH.
 const COLD_THRESHOLD: float = 35.0
 const WARM_ENOUGH: float = 95.0
@@ -71,7 +71,8 @@ func test_new_game_to_finished_campsite() -> void:
 				# Nothing open until the first surge has passed (geothermal): wait at storage, inside the warm area.
 				_pilot.call(&"go_to", _depot().global_position, Sim.balance.deposit_range - REACH_MARGIN, STEP)
 			else:
-				_build_step(active[0])
+				# Like a player: sustainable heat first once it opens, then plots in id order.
+				_build_step("bld_geothermal" if active.has("bld_geothermal") else active[0])
 		await _tick()
 	var report: String = "first resource %.1fs, campfire %.1fs, shelter %.1fs, storage expansion %.1fs, geothermal %.1fs, all plots %.1fs, %.1fs spent warming up, %d deaths, %.1f wood burned as fuel" % [
 		first_resource, completed.get("bld_campfire", -1.0), completed.get("bld_shelter", -1.0), completed.get("bld_storage_expansion", -1.0),
@@ -272,6 +273,9 @@ func _nearest_node(resource_id: String) -> GatherNode:
 func _finish_campsite_by_command(include_reserves: bool = true) -> void:
 	for site_id: String in SITES:
 		if not include_reserves and site_id.begins_with("bld_reserve_fire"):
+			continue
+		# Opens only after the first surge in play; its heat demand does not belong in a pre-surge fixture.
+		if not include_reserves and site_id == "bld_fishing_station":
 			continue
 		var def: BuildingDef = _sim.construction.get_def(site_id)
 		# Fixtures build in any order; plot unlocking (game layer) is tested separately.

@@ -5,8 +5,10 @@ extends RefCounted
 ## ledger inventory, so held resources stay in the conservation check. What a worker produces comes
 ## from Harvesting like the player's (production when the piece breaks off); this system only decides
 ## who works where, the worker's state and its productivity (spec 12):
-##   productivity = base x (food efficiency x chilled recovery, bounded to [min, max]) while working.
+##   productivity = base x (food efficiency x chilled recovery x weather, bounded to [min, max]) while working.
 ## A worker who cannot work is a state with exactly 0, never a small multiplier.
+## Phase 8C: the game reports where each worker stands; a worker on frozen ground during a Cold Surge
+## shelters (spec 10) until the surge ends.
 
 signal assigned(settler_id: String, site_id: String)
 
@@ -18,6 +20,11 @@ const WORKING: String = "working"
 const STARVING: String = "starving"
 ## The workplace stands on frozen ground (paused building): no work there.
 const NO_HEAT: String = "no_heat"
+## Caught outside the frost line by a Cold Surge: waits in a shelter until it ends.
+const SHELTERING: String = "sheltering"
+
+## Outdoor productivity of the current weather. Set only by Simulation._apply_weather.
+var weather_multiplier: float = 1.0
 
 var _balance: Balance
 var _ledger: ResourceLedger
@@ -27,6 +34,10 @@ var _heat: HeatNetwork
 var _cold_surge: ColdSurge
 ## settler id -> site id
 var _assignments: Dictionary[String, String] = {}
+## settler id -> last reported ground position (game layer state, not saved)
+var _positions: Dictionary[String, Vector2] = {}
+## Settlers sheltering until the current surge ends.
+var _sheltering: Dictionary[String, bool] = {}
 
 
 func _init(balance: Balance, ledger: ResourceLedger, construction: ConstructionLedger, population: Population, heat: HeatNetwork, cold_surge: ColdSurge) -> void:
@@ -77,7 +88,14 @@ func state(settler_id: String) -> String:
 		return STARVING
 	if not _heat.is_building_operating(site_id):
 		return NO_HEAT
+	if _sheltering.has(settler_id):
+		return SHELTERING
 	return WORKING
+
+
+## Where the worker stands (the game reports it every frame it steps the worker).
+func report_position(settler_id: String, position: Vector2) -> void:
+	_positions[settler_id] = position
 
 
 ## Productivity multiplier of a worker: 0 unless working, otherwise bounded (spec 12).
@@ -85,12 +103,18 @@ func productivity(settler_id: String) -> float:
 	if state(settler_id) != WORKING:
 		return 0.0
 	# Spec 12: the bounds cap the combined modifiers, not the base rate.
-	var combined: float = _population.food_efficiency() * _cold_surge.recovery_productivity_multiplier()
+	var combined: float = _population.food_efficiency() * _cold_surge.recovery_productivity_multiplier() * weather_multiplier
 	return _balance.worker_base_productivity * clampf(combined, _balance.worker_productivity_min, _balance.worker_productivity_max)
 
 
-## One fixed tick: idle settlers take free slots.
+## One fixed tick: idle settlers take free slots; workers on frozen ground during a surge shelter.
 func tick() -> void:
+	if not _cold_surge.active:
+		_sheltering.clear()
+	else:
+		for settler_id: String in _positions:
+			if _assignments.has(settler_id) and not _heat.is_point_thawed(_positions[settler_id]):
+				_sheltering[settler_id] = true
 	for settler_id: String in _population.get_members():
 		if _assignments.has(settler_id):
 			continue
@@ -101,7 +125,7 @@ func tick() -> void:
 
 
 func to_save_data() -> Dictionary:
-	return {"assignments": _assignments.duplicate()}
+	return {"assignments": _assignments.duplicate(), "sheltering": _sheltering.keys()}
 
 
 ## Worker inventories come back with the ledger. shortcut: no validation yet, Phase 10 adds it.
@@ -110,6 +134,9 @@ func load_save_data(data: Dictionary) -> void:
 	var saved: Dictionary = data.get("assignments", {})
 	for settler_id: String in saved:
 		_assignments[settler_id] = str(saved[settler_id])
+	_sheltering.clear()
+	for settler_id: Variant in data.get("sheltering", []):
+		_sheltering[str(settler_id)] = true
 
 
 func _assign(settler_id: String, site_id: String) -> void:

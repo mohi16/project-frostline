@@ -78,6 +78,9 @@ func test_starving_settlement_stops_the_worker() -> void:
 		_sim.tick()
 	assert_true(_sim.population.is_starving(), "an empty food store starves the settlement")
 	var worker: Worker = (_main.get_node("TaskScheduler") as TaskScheduler).get_worker(SETTLER)
+	assert_true(await _wait_for(func() -> bool: return _sim.ledger.get_inventory_total(Workforce.inventory_for(SETTLER)) == 0, 60.0),
+		"carries any load home first")
+	await wait_physics_frames(2)
 	var where: Vector3 = worker.global_position
 	await wait_physics_frames(PHYSICS_HZ * 3)
 	assert_eq(worker.task, Worker.Task.IDLE)
@@ -129,7 +132,7 @@ func test_full_storage_keeps_the_load_and_says_so() -> void:
 	_assert_conserved()
 
 
-func test_unheated_camp_stops_a_carrying_worker_who_keeps_its_load_and_resumes() -> void:
+func test_unheated_camp_stops_the_worker_after_it_carries_its_load_home() -> void:
 	_build_camp()
 	await _employ_settler()
 	var worker: Worker = (_main.get_node("TaskScheduler") as TaskScheduler).get_worker(SETTLER)
@@ -141,14 +144,23 @@ func test_unheated_camp_stops_a_carrying_worker_who_keeps_its_load_and_resumes()
 	while _sim.workforce.state(SETTLER) != Workforce.NO_HEAT and _sim.tick_count < limit:
 		_sim.tick()
 	assert_eq(_sim.workforce.state(SETTLER), Workforce.NO_HEAT, "the fires went out and the camp froze")
-	var carried: int = _sim.ledger.get_inventory_total(inventory)
+	# What it brings would relight the fires (the point of carrying it home): keep storage empty here.
+	var drain: Callable = func() -> void: _sim.ledger.consume(STORAGE, "wood", _sim.ledger.get_amount(STORAGE, "wood"))
+	assert_true(await _wait_for(func() -> bool:
+		drain.call()
+		return _sim.ledger.get_inventory_total(inventory) == 0, 60.0), "the load still goes to storage: it may be the fuel the fires need")
+	assert_gt(_delivered, 0)
+	for i: int in 2:
+		drain.call()
+		await wait_physics_frames(1)
 	var where: Vector3 = worker.global_position
-	await wait_physics_frames(PHYSICS_HZ * 3)
-	assert_eq(worker.status_text(), "Too cold: camp unheated")
-	assert_eq(worker.global_position, where, "a stopped worker does not move")
-	assert_eq(_sim.ledger.get_inventory_total(inventory), carried, "the load is kept, not lost")
+	for i: int in PHYSICS_HZ * 3:
+		drain.call()
+		await wait_physics_frames(1)
+	assert_eq(worker.status_text(), "Too cold: workplace unheated")
+	assert_eq(worker.global_position, where, "then it stands still")
 	_sim.ledger.produce(STORAGE, "wood", fuel)
-	assert_true(await _wait_for(func() -> bool: return _delivered > 0, 120.0), "works again once heated and delivers")
+	assert_true(await _wait_for(func() -> bool: return worker.claimed_tree() != null, 120.0), "works again once heated")
 	_assert_conserved()
 
 

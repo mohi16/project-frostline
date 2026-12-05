@@ -272,6 +272,17 @@ Round trips are unchanged by costs (wood 35.0, stone 28.8 per min for the script
 
 Spec 14 checks after 8B (headless runner, `tools/balance_report.tscn`): warm shelter 90.4 s, first cache 159.1 s, heating share 24.8%, geothermal 838.6 s, max identical gathering 0.69 min; the prepared player loses nothing in the surge; the player who ignores the warning loses relays 1-2 and the lumber camp freezes, all recovered at once. Physics bot: all 13 plots by 973.7 s, 0 deaths.
 
+## Fishing and workers in the cold (Phase 8C)
+
+Data: `data/gather_nodes/fishing_hole.tres`, `data/tools/starting_rod.tres`, `data/professions/fisher.tres`, `data/buildings/fishing_station.tres`, `outdoor_productivity` in `data/weather/`.
+
+- **Frozen lake** south-west of camp (centre -11, 14.5) with two ice holes. A hole is a tool node like a rock: 8 food, 4 pieces of 2 food, durability 8, refills 6 food/min. Everyone starts with an ice rod (swing 1.1 s), so the player can fish by hand: the manual way out of a food shortage.
+- **Fishing station:** 15 wood / 10 stone, heat demand 1 (priority 2), 1 fisher, works holes within 10 m. Opens after the south relay **and the first Cold Surge**: before the surge its demand would push the prepared player's surge demand to 9 against 8 capacity.
+- **Fisher** (same work loop as the lumberjack, base productivity 0.16): **measured 9.1 food/min** (delivered plus carried, physics scene, 5 min). Four eaters need 8/min, so one fisher leaves a small surplus (spec 14 check, Phase 9: one fisher feeds 3-5).
+- **Weather** scales outdoor productivity, inside the bounded modifiers: clear / snowfall 1.0, heavy snow 0.85, blizzard 0.6, Cold Surge 0.25 (spec 10).
+- **Cold Surge:** a worker standing beyond the frost line shelters (state, 0 output) at the nearest finished shelter until the surge ends; during a surge only nodes on thawed ground are claimed. The lake lies beyond the south relay's thaw, so the fisher shelters during surges unless the south reserve fire thaws its hole.
+- **Stopped workers** (starving, workplace unheated, sheltering) first carry what they hold to storage, then stand still or shelter.
+
 ## Calibration log (spec 16.3)
 
 ### 2026-12-05, Phase 7A: headless runner vs physics bot

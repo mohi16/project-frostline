@@ -125,6 +125,7 @@ func _apply_weather() -> void:
 	survival.weather_multiplier = weather.exposure_multiplier()
 	heat.demand_multiplier = weather.demand_multiplier()
 	_weather_movement_multiplier = weather.state.movement_multiplier
+	workforce.weather_multiplier = weather.state.outdoor_productivity
 
 
 func _on_site_completed(site_id: String) -> void:

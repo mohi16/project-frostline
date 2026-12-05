@@ -21,7 +21,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 7D | Region 1 tuning toward spec 14 pacing, rendering measurement, then the gate | Tuning done; CI 210/210, merged with approval. Rendering measurement and gate pending |
 | 8A | Survivors, population, housing, food consumption | Done; CI 222/222, merged with approval |
 | 8B | Workers: professions, lumber camp, scheduling, navigation, physical transport | Done; CI 233/233, merged with approval |
-| 8C | Fishing station, workers and cold/Cold Surges, productivity modifiers | Not started |
+| 8C | Fishing station, workers and cold/Cold Surges, productivity modifiers | Done; merged at the user's instruction (auto-approve) |
 | 8D | Readability pass: resource icons, worker statuses, objectives, building requirements, production/demand feedback, dev quick save/load | Not started |
 | 7 gate | Playtest gate with 5+ outside players (docs/PLAYTEST.md), deferred to here | Pending |
 | 9 | Full economy simulation | Not started |

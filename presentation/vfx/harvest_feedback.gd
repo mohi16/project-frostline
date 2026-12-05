@@ -34,6 +34,8 @@ var _sounds: Dictionary[String, AudioStreamWAV] = {
 	"axe_well_timed": PlaceholderSfx.make(300.0, 130.0, 0.15, 0.5, 6.0),
 	"pickaxe": PlaceholderSfx.make(1100.0, 700.0, 0.07, 0.45, 10.0),
 	"pickaxe_well_timed": PlaceholderSfx.make(1600.0, 950.0, 0.09, 0.4, 8.0),
+	"rod": PlaceholderSfx.make(520.0, 260.0, 0.1, 0.8, 9.0),
+	"rod_well_timed": PlaceholderSfx.make(700.0, 320.0, 0.12, 0.75, 8.0),
 	"crack": PlaceholderSfx.make(700.0, 300.0, 0.18, 0.7, 6.0),
 	"creak": PlaceholderSfx.make(150.0, 95.0, 0.55, 0.25, 2.5),
 	"thud": PlaceholderSfx.make(75.0, 40.0, 0.35, 0.6, 5.0),

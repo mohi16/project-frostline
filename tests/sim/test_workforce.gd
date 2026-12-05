@@ -1,6 +1,7 @@
 extends GutTest
 ## Phase 8B: idle settlers take worker slots, worker states, bounded productivity, worker inventories
-## and saves. Harvesting at a worker's speed.
+## and saves. Harvesting at a worker's speed. Phase 8C: weather scales outdoor productivity; a worker on
+## frozen ground during a Cold Surge shelters until it ends.
 
 const BALANCE: Balance = preload("res://data/balance/default_balance.tres")
 const CAMPFIRE: BuildingDef = preload("res://data/buildings/campfire.tres")
@@ -99,6 +100,43 @@ func test_worker_inventory_counts_in_conservation_and_saves() -> void:
 	restored.load_save_data(JSON.parse_string(JSON.stringify(_sim.to_save_data())))
 	assert_eq(restored.workforce.get_job("srv_0"), "camp")
 	assert_eq(restored.ledger.get_amount(carried, "wood"), BALANCE.worker_carry_capacity_milli)
+
+
+func test_weather_scales_productivity_and_the_surge_quarters_it() -> void:
+	_rescue(["srv_0"])
+	_build("camp", LUMBER_CAMP, Vector2(3, 3))
+	_tick(BALANCE.thaw_seconds)
+	assert_almost_eq(_workforce.productivity("srv_0"), BALANCE.worker_base_productivity * _sim.weather.state.outdoor_productivity, 0.0001)
+	_sim.cold_surge.schedule_next_in(0.0)
+	_tick(1.0)
+	assert_true(_sim.cold_surge.active)
+	assert_eq(_workforce.state("srv_0"), Workforce.WORKING, "inside the frost line: still working")
+	assert_almost_eq(_workforce.productivity("srv_0"), BALANCE.worker_base_productivity * 0.25, 0.0001, "spec 10: 0.25x during the surge")
+
+
+func test_worker_on_frozen_ground_during_a_surge_shelters_until_it_ends() -> void:
+	_rescue(["srv_0"])
+	_build("camp", LUMBER_CAMP, Vector2(3, 3))
+	_tick(BALANCE.thaw_seconds)
+	_workforce.report_position("srv_0", Vector2(40, 40))
+	_tick(0.5)
+	assert_eq(_workforce.state("srv_0"), Workforce.WORKING, "frozen ground alone does not stop work")
+	_sim.cold_surge.schedule_next_in(0.0)
+	_tick(0.5)
+	assert_eq(_workforce.state("srv_0"), Workforce.SHELTERING)
+	assert_eq(_workforce.productivity("srv_0"), 0.0, "a state, not a multiplier")
+	_workforce.report_position("srv_0", Vector2(0, 0))
+	_tick(0.5)
+	assert_eq(_workforce.state("srv_0"), Workforce.SHELTERING, "stays sheltered until the surge ends")
+	var restored: Simulation = Simulation.new(BALANCE)
+	restored.load_save_data(JSON.parse_string(JSON.stringify(_sim.to_save_data())))
+	# The restored sim has no buildings registered (the game layer does that), so check the saved set.
+	assert_eq(restored.workforce.to_save_data()["sheltering"], ["srv_0"], "saved")
+	var limit: int = _sim.tick_count + 600 * HZ
+	while _sim.cold_surge.active and _sim.tick_count < limit:
+		_sim.tick()
+	_tick(0.2)
+	assert_ne(_workforce.state("srv_0"), Workforce.SHELTERING, "back out once the surge is over")
 
 
 func _rescue(ids: Array[String]) -> void:

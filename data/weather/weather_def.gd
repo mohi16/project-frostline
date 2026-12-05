@@ -20,6 +20,9 @@ extends Resource
 
 ## Applied once by Simulation, together with the ground multiplier (spec 10).
 @export var movement_multiplier: float = 1.0
+## Multiplies outdoor worker productivity (spec 10: 0.25x inside the frost line during a Cold Surge).
+## Applied only by Simulation._apply_weather.
+@export var outdoor_productivity: float = 1.0
 
 @export_group("Presentation")
 ## 0 = clear, 1 = ordinary snow, 2 = both particle layers at full strength.

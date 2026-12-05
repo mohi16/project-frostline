@@ -168,7 +168,8 @@ func _decide(dt: float) -> void:
 	if _policy == Policy.IGNORES_WARNING and not _surge.has("ended_s"):
 		active.assign(active.filter(func(site_id: String) -> bool: return not RESERVE_FIRES.has(site_id)))
 	if not active.is_empty():
-		_build_step(active[0], dt)
+		# Like a player: sustainable heat first once it opens, then plots in id order.
+		_build_step("bld_geothermal" if active.has("bld_geothermal") else active[0], dt)
 	elif _sim.ledger.get_free_capacity(PLAYER, "wood") > 0 and _sim.ledger.get_free_capacity(STORAGE, "wood") > 0:
 		_gather_step("wood", dt)
 	else:

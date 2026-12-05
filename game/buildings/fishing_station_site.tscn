@@ -1,0 +1,106 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://game/buildings/construction_site.gd" id="1"]
+[ext_resource type="Resource" path="res://data/buildings/fishing_station.tres" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="mat_plot"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(1, 0.6, 0.2, 0.35)
+
+[sub_resource type="CylinderMesh" id="mesh_0"]
+material = SubResource("mat_plot")
+top_radius = 1.7
+bottom_radius = 1.7
+height = 0.03
+radial_segments = 24
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="mat_wood"]
+albedo_color = Color(0.55, 0.36, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="mesh_1"]
+material = SubResource("mat_wood")
+size = Vector3(2.4, 0.25, 1.8)
+
+[sub_resource type="StandardMaterial3D" id="mat_dark_wood"]
+albedo_color = Color(0.32, 0.42, 0.5, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="mesh_2"]
+material = SubResource("mat_dark_wood")
+size = Vector3(1.6, 0.35, 0.35)
+
+[sub_resource type="BoxMesh" id="mesh_3"]
+material = SubResource("mat_wood")
+size = Vector3(1.4, 0.32, 0.32)
+
+[sub_resource type="BoxMesh" id="mesh_4"]
+material = SubResource("mat_dark_wood")
+size = Vector3(0.14, 2.0, 0.14)
+
+[sub_resource type="StandardMaterial3D" id="mat_snow_roof"]
+albedo_color = Color(0.9, 0.93, 0.97, 1)
+roughness = 1.0
+
+[sub_resource type="BoxMesh" id="mesh_5"]
+material = SubResource("mat_snow_roof")
+size = Vector3(2.6, 0.12, 1.4)
+
+[node name="FishingStationSite" type="Node3D"]
+script = ExtResource("1")
+def = ExtResource("2")
+
+[node name="Plot" type="MeshInstance3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.02, 0)
+mesh = SubResource("mesh_0")
+
+[node name="Stages" type="Node3D" parent="."]
+unique_name_in_owner = true
+
+[node name="Platform" type="Node3D" parent="Stages"]
+
+[node name="Planks" type="MeshInstance3D" parent="Stages/Platform"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.12, 0)
+mesh = SubResource("mesh_1")
+
+[node name="Gear" type="Node3D" parent="Stages"]
+
+[node name="CrateA" type="MeshInstance3D" parent="Stages/Gear"]
+transform = Transform3D(0.9801, 0, 0.1987, 0, 1, 0, -0.1987, 0, 0.9801, -0.55, 0.6, 0)
+mesh = SubResource("mesh_2")
+
+[node name="CrateB" type="MeshInstance3D" parent="Stages/Gear"]
+transform = Transform3D(0.9888, 0, -0.1494, 0, 1, 0, 0.1494, 0, 0.9888, 0.5, 0.6, 0.1)
+mesh = SubResource("mesh_2")
+
+[node name="CrateC" type="MeshInstance3D" parent="Stages/Gear"]
+transform = Transform3D(0.8776, 0, 0.4794, 0, 1, 0, -0.4794, 0, 0.8776, -0.45, 1.25, 0.05)
+mesh = SubResource("mesh_3")
+
+[node name="Canopy" type="Node3D" parent="Stages"]
+
+[node name="PostL" type="MeshInstance3D" parent="Stages/Canopy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -1.1, 1.1, -0.8)
+mesh = SubResource("mesh_4")
+
+[node name="PostR" type="MeshInstance3D" parent="Stages/Canopy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 1.1, 1.1, -0.8)
+mesh = SubResource("mesh_4")
+
+[node name="Top" type="MeshInstance3D" parent="Stages/Canopy"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 2.1, -0.35)
+mesh = SubResource("mesh_5")
+
+[node name="Label" type="Label3D" parent="."]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 0, 0.6, 0)
+pixel_size = 0.0085
+billboard = 1
+no_depth_test = true
+font_size = 40
+outline_size = 12
+modulate = Color(1, 0.95, 0.85, 1)
+outline_modulate = Color(0.05, 0.08, 0.12, 1)

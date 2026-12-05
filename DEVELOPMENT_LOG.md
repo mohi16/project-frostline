@@ -347,3 +347,13 @@ User asked for faster manual testing. Debug builds only (`game/debug/debug_keys.
 
 **CI** on `dev-tools` (`9f9ca0e`): 236/236. Merged into `main` at the user's instruction (auto-approve from here on).
 
+
+## 2026-12-06 — Phase 8C: fishing, workers and the cold
+
+**Built:** frozen lake with two ice holes (tool nodes like rocks, food pieces), ice rod in the starting tools (the player can fish by hand), fisher profession and fishing station (opens after the south relay and the first Cold Surge), fish on the ground and a rod in the hand. `WeatherDef.outdoor_productivity` (heavy snow 0.85, blizzard 0.6, surge 0.25) applied in `Simulation._apply_weather` to `Workforce.weather_multiplier` inside the bounded modifiers. Workers report their position; a worker beyond the frost line during a surge is `SHELTERING` (saved) and walks to the nearest shelter; during a surge only thawed nodes are claimed. A stopped worker first carries its load to storage. Worker status text comes from the profession (Chopping / Fishing, tree / fishing hole).
+
+**Decisions:** see GAME_DESIGN.md (fishing as a tool node, station after the first surge, workers and cold). Bots now build geothermal first when it is open (otherwise the fishing station, earlier in id order, pushed geothermal to 945 s). The lake skips scattered props on the ice; it sits where none fall, because removing one far tree had changed the bots' early routes (warm shelter 79 s instead of 90 s).
+
+**Measured:** fisher 9.1 food/min (4 eaters need 8), lumberjack 8.0 wood/min. Spec 14 checks unchanged from 8B: warm shelter 90.4 s, first cache 159.1 s, heating share 24.8%, geothermal 838.6 s, max identical gathering 0.69 min, prepared player loses nothing, ignoring player loses relays 1-2 and the camp freezes, recovered at once. Physics bot: all 14 plots by 1037.2 s, 0 deaths; surge preparation 91.1 s.
+
+**Tests:** 2 workforce simulation tests (weather and the surge's 0.25x; sheltering on frozen ground until the surge ends, saved), 4 fishing scene tests (holes need the rod; fisher rate and conservation; the player fishes by hand; the fisher on the frozen lake shelters during a surge and returns after), worker scene tests updated (a stopped worker carries its load home first). Full suite 242/242 locally.

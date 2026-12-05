@@ -1,17 +1,20 @@
 class_name Worker
 extends Node3D
-## A settler at work (Phase 8B): walks to a claimed tree within its workplace's radius, chops it with
-## the same Harvesting commands as the player (at its productivity), walks over the logs to collect
-## them into its own inventory and carries them to storage. Production happens in the simulation when
-## the tree falls; nothing here creates resources. A worker who cannot work (starving, workplace
-## frozen) stands still.
+## A settler at work (Phase 8B): walks to a claimed node (tree, fishing hole) within its workplace's
+## radius, works it with the same Harvesting commands as the player (at its productivity), walks over
+## the pieces to collect them into its own inventory and carries them to storage. Production happens
+## in the simulation when a piece breaks off; nothing here creates resources. A worker who cannot work
+## (starving, workplace frozen) first carries its load to storage, then stands still; one caught on
+## frozen ground by a Cold Surge goes to the nearest shelter (Phase 8C).
 
-enum Task { IDLE, TO_TREE, CHOP, TO_DROP, COLLECT, TO_STORAGE, UNLOAD }
+enum Task { IDLE, TO_TREE, CHOP, TO_DROP, COLLECT, TO_STORAGE, UNLOAD, SHELTER }
 
 ## Radius of a tree or rock trunk for path detours (scaled with the prop).
 const TRUNK_RADIUS: float = 0.55
 const ARRIVED: float = 0.05
 const DEPOSIT_GROUP: StringName = &"deposit_points"
+## How close to a shelter a sheltering worker waits.
+const SHELTER_REACH: float = 1.5
 
 var settler_id: String = ""
 var site: ConstructionSite
@@ -41,12 +44,23 @@ func inventory() -> String:
 func step(delta: float) -> void:
 	var sim: Simulation = Sim.simulation
 	var balance: Balance = Sim.balance
+	sim.workforce.report_position(settler_id, Vector2(global_position.x, global_position.z))
 	var speed: float = sim.workforce.productivity(settler_id)
-	if speed <= 0.0:
-		task = Task.IDLE
-		return
 	var resource_id: String = site.def.profession.resource_id
 	var carried: int = sim.ledger.get_inventory_total(inventory())
+	if speed <= 0.0:
+		_release_tree()
+		if carried > 0:
+			# Stopped, but the load still goes home: it may be the fuel or food the settlement needs.
+			_haul(delta, balance, sim, carried)
+		elif sim.workforce.state(settler_id) == Workforce.SHELTERING:
+			var shelter: Node3D = _nearest_shelter()
+			if shelter != null:
+				_move_to(Vector2(shelter.global_position.x, shelter.global_position.z), SHELTER_REACH, delta)
+			task = Task.SHELTER
+		else:
+			task = Task.IDLE
+		return
 	var full: bool = sim.ledger.get_free_capacity(inventory(), resource_id) <= 0
 	if task == Task.UNLOAD or task == Task.TO_STORAGE or full:
 		_haul(delta, balance, sim, carried)
@@ -60,12 +74,12 @@ func step(delta: float) -> void:
 		else:
 			task = Task.TO_DROP
 		return
-	if _tree == null or not _tree.is_standing():
+	if _tree == null or not _tree.is_standing() or not _scheduler.workable(_tree):
 		_release_tree()
 		_tree = _scheduler.claim_tree(self, resource_id)
 	if _tree == null:
 		if carried > 0:
-			task = Task.TO_STORAGE
+			_haul(delta, balance, sim, carried)
 		else:
 			task = Task.IDLE
 		return
@@ -80,24 +94,26 @@ func step(delta: float) -> void:
 
 ## What the worker is doing, or why it is not working, for its status label.
 func status_text() -> String:
-	var sim: Simulation = Sim.simulation
-	match sim.workforce.state(settler_id):
+	var job: ProfessionDef = site.def.profession
+	if task == Task.UNLOAD:
+		return "Storage full" if _storage_full else "Unloading"
+	if task == Task.TO_STORAGE:
+		return "Carrying %s" % job.resource_id
+	match Sim.simulation.workforce.state(settler_id):
 		Workforce.STARVING:
 			return "Hungry: no food in storage"
 		Workforce.NO_HEAT:
-			return "Too cold: camp unheated"
+			return "Too cold: workplace unheated"
+		Workforce.SHELTERING:
+			return "Sheltering from the Cold Surge"
 	match task:
 		Task.TO_TREE:
-			return "Walking to a tree"
+			return "Walking to a %s" % job.node_name
 		Task.CHOP:
-			return "Chopping"
+			return job.work_verb
 		Task.TO_DROP, Task.COLLECT:
-			return "Picking up logs"
-		Task.TO_STORAGE:
-			return "Carrying wood"
-		Task.UNLOAD:
-			return "Storage full" if _storage_full else "Unloading"
-	return "No trees in range"
+			return "Picking up %s" % job.piece_name
+	return "No %ss in range" % job.node_name
 
 
 ## The tree this worker has claimed, or null.
@@ -202,6 +218,17 @@ func _nearest_depot() -> Node3D:
 		var depot: Node3D = node
 		if best == null or depot.global_position.distance_to(global_position) < best.global_position.distance_to(global_position):
 			best = depot
+	return best
+
+
+func _nearest_shelter() -> Node3D:
+	var best: Node3D = null
+	for node: Node in get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		var candidate: ConstructionSite = node
+		if candidate.def.housing <= 0 or Sim.simulation.construction.get_state(candidate.site_id) != ConstructionLedger.COMPLETE:
+			continue
+		if best == null or candidate.global_position.distance_to(global_position) < best.global_position.distance_to(global_position):
+			best = candidate
 	return best
 
 

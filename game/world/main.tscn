@@ -1,4 +1,4 @@
-[gd_scene load_steps=45 format=3]
+[gd_scene load_steps=46 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -36,6 +36,7 @@
 [ext_resource type="Script" path="res://presentation/vfx/settler_figures.gd" id="32"]
 [ext_resource type="PackedScene" path="res://game/buildings/lumber_camp_site.tscn" id="33"]
 [ext_resource type="Script" path="res://game/workers/task_scheduler.gd" id="34"]
+[ext_resource type="PackedScene" path="res://game/buildings/fishing_station_site.tscn" id="35"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -158,6 +159,12 @@ requires_site = "bld_storage_expansion"
 position = Vector3(7, 0, -9)
 site_id = "bld_lumber_camp"
 requires_site = "bld_relay_1"
+
+[node name="FishingStationSite" parent="." instance=ExtResource("35")]
+position = Vector3(-6.5, 0, 11.5)
+site_id = "bld_fishing_station"
+requires_site = "bld_relay_3"
+requires_surges = 1
 
 [node name="OutpostShelterNorth" parent="." instance=ExtResource("8")]
 position = Vector3(20, 0, -12)

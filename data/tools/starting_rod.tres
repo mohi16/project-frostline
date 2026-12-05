@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ToolDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/tools/tool_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "starting_rod"
+display_name = "Ice Rod"
+kind = "rod"
+damage = 1.0
+swing_seconds = 1.1
+timing_window_seconds = 0.25
+timing_damage_multiplier = 1.5
+yield_multiplier = 1.0

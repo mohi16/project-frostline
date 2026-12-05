@@ -5,6 +5,12 @@ extends Node3D
 const TREE_SCENE: PackedScene = preload("res://game/world/tree.tscn")
 const ROCK_SCENE: PackedScene = preload("res://game/world/rock.tscn")
 const BUSH_SCENE: PackedScene = preload("res://game/world/forage_bush.tscn")
+const HOLE_SCENE: PackedScene = preload("res://game/world/fishing_hole.tscn")
+## The frozen fishing lake south-west of camp (Phase 8C), reached by the south relay.
+const LAKE_CENTER: Vector3 = Vector3(-11, 0, 14.5)
+const LAKE_RADIUS: float = 3.5
+const FISHING_HOLES: Array[Vector3] = [Vector3(-9.5, 0, 13.3), Vector3(-12, 0, 16)]
+const LAKE_COLOR: Color = Color(0.62, 0.76, 0.86)
 const LAYOUT_SEED: int = 1701
 const TREE_COUNT: int = 60
 const ROCK_COUNT: int = 25
@@ -41,6 +47,8 @@ func _ready() -> void:
 	_scatter(TREE_SCENE, TREE_COUNT, rng)
 	_scatter(ROCK_SCENE, ROCK_COUNT, rng)
 	_scatter(BUSH_SCENE, BUSH_COUNT, rng)
+	# After the scatter, so the scattered props keep their ids.
+	_build_lake()
 	_place_start_logs()
 	_build_walls()
 
@@ -51,8 +59,35 @@ func _scatter(scene: PackedScene, count: int, rng: RandomNumberGenerator) -> voi
 		var pos: Vector3 = Vector3(rng.randf_range(-HALF_EXTENT, HALF_EXTENT), 0.0, rng.randf_range(-HALF_EXTENT, HALF_EXTENT))
 		if pos.length() < SPAWN_CLEAR_RADIUS:
 			continue
-		_spawn(scene, pos, rng.randf_range(0.0, TAU), rng.randf_range(MIN_PROP_SCALE, MAX_PROP_SCALE))
+		var yaw: float = rng.randf_range(0.0, TAU)
+		var prop_scale: float = rng.randf_range(MIN_PROP_SCALE, MAX_PROP_SCALE)
+		# Nothing grows on the lake. Skipping still uses up the random draws and the id, so the rest
+		# of the seeded layout and every prop id stay as they were.
+		if Vector2(pos.x - LAKE_CENTER.x, pos.z - LAKE_CENTER.z).length() > LAKE_RADIUS + 1.0:
+			_spawn(scene, pos, yaw, prop_scale)
+		else:
+			_next_id += 1
 		placed += 1
+
+
+func _build_lake() -> void:
+	var ice: MeshInstance3D = MeshInstance3D.new()
+	var disc: CylinderMesh = CylinderMesh.new()
+	disc.top_radius = LAKE_RADIUS
+	disc.bottom_radius = LAKE_RADIUS
+	disc.height = 0.03
+	disc.radial_segments = 32
+	disc.rings = 1
+	var material: StandardMaterial3D = StandardMaterial3D.new()
+	material.albedo_color = LAKE_COLOR
+	material.roughness = 0.25
+	disc.material = material
+	ice.mesh = disc
+	ice.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ice.position = LAKE_CENTER + Vector3.UP * 0.015
+	add_child(ice)
+	for pos: Vector3 in FISHING_HOLES:
+		_spawn(HOLE_SCENE, pos, 0.0, 1.0)
 
 
 func _spawn(scene: PackedScene, pos: Vector3, yaw: float, prop_scale: float) -> void:
