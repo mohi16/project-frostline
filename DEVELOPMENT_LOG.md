@@ -551,3 +551,5 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Main game unchanged:** balance report byte-identical on `main` and `phase-13a` (`tools/balance_report.tscn`); the only game file touched is main.tscn (environment now an external resource, same values).
 
 **Not verified:** Iris Xe class performance; motion (flame, smoke, chopping) only as stills, no movie clips yet; the hot spring, relays, frozen survivors and the lake edge are not in the showcase; nothing of the new look in the playable game (by design until approval).
+
+**CI** on `phase-13a` (`f31849e`): 304/304, clean launch, save smoke OK. Phase 13A **approved** by the user from the before/after frames and merged into `main`. The fuel fix (`fix-fuel-endurance`), the QOL-G script (`qol-g-script`) and the render spike (`ci-render-spike`) are separate branches still waiting for approval. Next: 13B (terrain and natural environment, campsite slice) once the user confirms or adjusts its brief.

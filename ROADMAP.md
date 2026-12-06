@@ -40,7 +40,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | Char B+C | Animation; carried loads, stowed tools, breath | Done; CI 298/298, frames reviewed, merged with approval |
 | QOL-G | New independent playtest and acceptance | Script ready (docs/PLAYTEST.md); waiting for the playtest |
 | R1 | Region 1 completion: polished vertical slice | Not started |
-| 13 | Visual polish and game feel | Not started |
+| 13 | Immersion update (visual polish and game feel; before Phase 12 by the user's decision) | 13A done: art direction, KayKit asset strategy, showcase; CI 304/304, approved, merged. 13B waits for the user to confirm its brief |
 | Demo | External demo testing (longer-term engagement) | Not started |
 | 15 | Content expansion | Not started |
 | 14 | Mobile adaptation (conditional) | Not started |
