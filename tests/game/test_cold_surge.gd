@@ -24,7 +24,7 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
-func test_reserve_plots_unlock_after_storage_and_outposts_after_relays_and_the_first_surge() -> void:
+func test_reserve_plots_unlock_after_storage_and_outposts_after_relays() -> void:
 	assert_eq(_sim.construction.get_state(RESERVES[0]), "")
 	for site_id: String in CORE_SITES:
 		if site_id.begins_with("bld_outpost") or site_id == "bld_geothermal":
@@ -34,11 +34,9 @@ func test_reserve_plots_unlock_after_storage_and_outposts_after_relays_and_the_f
 			assert_eq(_sim.construction.get_state(RESERVES[0]), ConstructionLedger.ACTIVE)
 			assert_eq(_sim.construction.get_state(RESERVES[1]), ConstructionLedger.ACTIVE)
 			assert_eq(_sim.construction.get_state("bld_outpost_north"), "")
-	assert_eq(_sim.construction.get_state("bld_outpost_north"), "", "relays done, but outposts wait for the first surge")
-	assert_eq(_sim.construction.get_state("bld_outpost_south"), "")
-	_until(Sim.balance.first_cold_surge_seconds + Sim.balance.cold_surge_weather.max_seconds + 1.0)
-	assert_eq(_sim.cold_surge.completed_count, 1)
-	assert_eq(_sim.construction.get_state("bld_outpost_north"), ConstructionLedger.ACTIVE)
+	# P4: no plot waits for a Cold Surge; the outposts open from their relays.
+	assert_eq(_sim.cold_surge.completed_count, 0)
+	assert_eq(_sim.construction.get_state("bld_outpost_north"), ConstructionLedger.ACTIVE, "relays done: the outposts open")
 	assert_eq(_sim.construction.get_state("bld_outpost_south"), ConstructionLedger.ACTIVE)
 
 

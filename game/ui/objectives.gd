@@ -114,6 +114,21 @@ static func site_lines(site: ConstructionSite) -> PackedStringArray:
 	return out
 
 
+## P4: the lines under an open-play goal: what to do next for it.
+static func goal_lines(tree: SceneTree, goal: Dictionary) -> PackedStringArray:
+	var goal_id: String = goal["id"]
+	if goal_id.begins_with("build:"):
+		return site_lines(goal["target"] as ConstructionSite)
+	if goal_id.begins_with("explore:"):
+		var search: String = InputPrompts.line(&"interact", "at it to search", true, ICON_SIZE)
+		return [_next(search if not search.is_empty() else "Search it")]
+	if goal_id.begins_with("rescue:"):
+		return lines(tree, "rescue_survivor")
+	if goal_id == "surge":
+		return lines(tree, "survive_surge")
+	return []
+
+
 ## Why a plot is not open yet.
 static func unlock_text(site: ConstructionSite) -> String:
 	var sim: Simulation = Sim.simulation

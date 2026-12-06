@@ -62,7 +62,7 @@ func test_objective_shows_quantities_and_what_is_still_missing() -> void:
 func test_a_plot_not_open_yet_says_what_opens_it() -> void:
 	var geothermal: ConstructionSite = Objectives.site_for(get_tree(), "geothermal_station")
 	var text: String = "\n".join(Objectives.site_lines(geothermal))
-	assert_string_contains(text, "Opens after: build the Storage Expansion, survive a Cold Surge")
+	assert_string_contains(text, "Opens after: build the Storage Expansion, search the Research Station", "P4: found, not waited for")
 
 
 func test_objective_place_is_highlighted_and_pointed_at_off_screen() -> void:

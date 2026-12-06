@@ -31,10 +31,10 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 13A | Art direction, asset strategy, showcase scene, CI rendering spike | Done; CI 304/304, approved, merged (spike merged too) |
 | P1 | Input prompt simplification: one binding per action for the active device, keycap/button icons, with the minimalist HUD (takes 13E's HUD target) | Done; CI 314/314, approved, merged |
 | P2 | Investigate early progression dead ends: fresh-game scenarios, every bottleneck with cause and length (FB-20) | Done (docs/PROGRESSION_REPORT.md); merged at the user's instruction (autonomous P1-P6) |
-| P3 | Region 1 expansion: connected areas with distinct purposes and landmarks (takes Phase 12's Region 1 territory and most of R1); design in docs/REGION1_DESIGN.md | In progress |
-| P3A | World layout, area definitions, landmarks, salvage sites, deep cold, find-gated heat routes, progression dependency design | Built; CI pending |
-| P3B | Sawmill and planks (processed wood), iron deposits, Pass Waystation and the Region 1 conclusion | Not started |
-| P4 | Continuous progression: concurrent goals, review the Cold Surge and geothermal gates | Not started |
+| P3 | Region 1 expansion: connected areas with distinct purposes and landmarks (takes Phase 12's Region 1 territory and most of R1); design in docs/REGION1_DESIGN.md | Done; merged at the user's instruction (autonomous P1-P6) |
+| P3A | World layout, area definitions, landmarks, salvage sites, deep cold, find-gated heat routes, progression dependency design | Done |
+| P3B | Sawmill and planks (processed wood), iron deposits, Pass Waystation and the Region 1 conclusion | Done |
+| P4 | Continuous progression: concurrent goals, review the Cold Surge and geothermal gates | Built; CI pending |
 | P5 | Workshop and first equipment line (takes Phase 12's equipment) | Not started |
 | P6 | Progression balance and playtest: 45-60 minute Region 1 target, bottleneck warning in the headless reports | Not started |
 | 13B-13G | Terrain, buildings, lighting/weather, game UI (rest of 13E), audio/feel, performance and playtest, on the expanded Region 1 | After P6; each brief confirmed by the user first |

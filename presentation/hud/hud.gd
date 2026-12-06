@@ -340,6 +340,21 @@ static func plot_details(site: ConstructionSite) -> String:
 ## QOL-F (FB-15): the goal, its sub-objectives with quantities and the next priority.
 static func objective_text(tree: SceneTree) -> String:
 	var step: String = Objectives.current_step()
+	if Goals.is_open_play() and step != "":
+		var goal: Dictionary = Goals.current(tree)
+		if goal.is_empty():
+			return Objectives.title("")
+		var head: String = "[b]%s[/b]" % goal["title"]
+		var shown: String = InputPrompts.glyph(&"highlight_objective", 26)
+		if not shown.is_empty():
+			head += "  " + shown
+		for line: String in Objectives.goal_lines(tree, goal):
+			head += "\n[font_size=%d]%s[/font_size]" % [OBJECTIVE_LINE_SIZE, line]
+		var more: int = Goals.available(tree).size() - 1
+		if more > 0:
+			var list: String = InputPrompts.glyph(&"inventory", 20)
+			head += "\n[font_size=18][color=#c8d2dc]%d more goals%s[/color][/font_size]" % [more, "  " + list if not list.is_empty() else ""]
+		return head
 	if step.is_empty():
 		return Objectives.title(step)
 	var text: String = "[b]%s[/b]%s" % [Objectives.title(step), Objectives.progress(tree, step)]

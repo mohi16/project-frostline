@@ -72,6 +72,8 @@ const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fir
 ## P3: nodes that pay off with upgraded tools; the scripted players chop and mine ordinary ones first.
 const ADVANCED_NODES: Array[String] = ["old_pine", "iron_vein"]
 const EXPLORING_STEPS: Array[String] = ["survive_surge", "build_geothermal", "build_fishing_station", ""]
+## The find the geothermal station needs (P4); explorers fetch it first.
+const REGULATOR: String = "geothermal_regulator"
 ## The plots the objectives lead through (Region 1 before P3). Like a player following the goals, the
 ## scripted players build these first and the new areas' plots (P3) when none of these is open.
 const CORE_SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_2",
@@ -251,6 +253,8 @@ func _ignores_warning() -> bool:
 
 
 func _decide(dt: float) -> void:
+	# P4: after the tutorial chain, a goal-following player also explores (searches salvage sites).
+	_interaction.takes_salvage = loot_caches or _exploring()
 	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt) or _food_step(dt) or _rescue_step(dt) or _loot_step(dt) or _stockpile_step(dt):
 		return
 	var active: Array[String] = _sim.construction.get_active_sites()
@@ -335,11 +339,25 @@ func _rescue_step(dt: float) -> bool:
 
 
 ## With loot_caches: walk to the nearest revealed cache with loot while the backpack has room for it.
+func _exploring() -> bool:
+	return EXPLORING_STEPS.has(Tutorial.current_step(_sim))
+
+
 func _loot_step(dt: float) -> bool:
-	if not loot_caches:
+	if not loot_caches and not _exploring():
 		return false
 	var best: Vector3 = Vector3.INF
 	var reach: float = _balance.cache_pickup_range
+	if not loot_caches:
+		# A goal-following explorer builds open plots first, and fetches the geothermal regulator before other ruins.
+		if _sim.construction.get_active_sites().any(func(site_id: String) -> bool: return CORE_SITES.has(site_id)):
+			return false
+		for cache_id: String in _sim.discoveries.get_open_caches():
+			if _sim.discoveries.is_salvage(cache_id) and _sim.discoveries.has_unfound(cache_id) \
+					and _sim.discoveries.get_cache_def(cache_id).finds.has(REGULATOR):
+				var at_lab: Vector2 = _sim.discoveries.get_cache_position(cache_id)
+				_go_to(Vector3(at_lab.x, 0.0, at_lab.y), _balance.salvage_reach - REACH_MARGIN, dt)
+				return true
 	for cache_id: String in _sim.discoveries.get_open_caches():
 		var room: bool = false
 		for resource_id: String in _sim.discoveries.get_cache_resources(cache_id):

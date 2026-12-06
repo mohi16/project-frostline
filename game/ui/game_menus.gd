@@ -53,6 +53,7 @@ const PLOT_ICON_SIZE: int = 20
 const HINT_MOUSE: String = "Click a resource to move it across  ·  Shift-click moves all"
 const HINT_PAD: String = "%s moves the chosen amount across"
 const SYSTEM_WIDTH: float = 560.0
+const GOALS_WIDTH: float = 300.0
 const SLOT_NAMES: Dictionary[String, String] = {"slot_1": "Slot 1", "slot_2": "Slot 2", "slot_3": "Slot 3", "autosave": "Autosave"}
 const SAVE_NOTE: String = "The game also saves itself every 3 minutes and when you quit."
 ## More than any inventory holds: "all" in whole units.
@@ -88,6 +89,9 @@ var _fuel_label: Label
 var _settlers_box: VBoxContainer
 ## settler id -> its status label in the overview
 var _settler_labels: Dictionary[String, Label] = {}
+## P4: the goals list (Tab panel) and what it last showed.
+var _goals_box: VBoxContainer
+var _goals_signature: String = ""
 ## Members, jobs and workplaces the overview was built for; rebuilt when it changes.
 var _settlers_signature: String = ""
 ## Frame a panel opened in: the key press that opened it must not close it in the same frame.
@@ -280,6 +284,7 @@ func refresh() -> void:
 		for control: Variant in _inventory_row_controls.get(resource_id, []):
 			(control as Control).visible = shown
 	_refresh_settlers()
+	_refresh_goals()
 	var total: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
 	_storage_capacity.text = "%d / %d" % [_units(total), _units(capacity)]
@@ -705,11 +710,58 @@ func _build_inventory_panel() -> PanelContainer:
 	_settlers_box = VBoxContainer.new()
 	_settlers_box.add_theme_constant_override(&"separation", 6)
 	rows.add_child(_settlers_box)
+	# P4: backpack and settlers on the left, the open goals on the right.
+	var columns: HBoxContainer = _row(28)
+	var left: VBoxContainer = VBoxContainer.new()
+	left.add_theme_constant_override(&"separation", 12)
+	for child: Node in rows.get_children():
+		rows.remove_child(child)
+		left.add_child(child)
+	columns.add_child(left)
+	var right: VBoxContainer = VBoxContainer.new()
+	right.add_theme_constant_override(&"separation", 8)
+	right.custom_minimum_size.x = GOALS_WIDTH
+	right.add_child(_label("GOALS", FONT_SIZE + 6))
+	_goals_box = VBoxContainer.new()
+	_goals_box.add_theme_constant_override(&"separation", 6)
+	right.add_child(_goals_box)
+	columns.add_child(right)
+	rows.add_child(columns)
 	rows.add_child(_button("Close", close))
 	_inventory_message = _label("", FONT_SIZE - 2)
 	_inventory_message.add_theme_color_override(&"font_color", MESSAGE_COLOR)
 	rows.add_child(_inventory_message)
 	return panel
+
+
+## P4: the open goals; the tracked one is highlighted, pressing a goal tracks it (again: untrack).
+func _refresh_goals() -> void:
+	if not inventory_panel.visible:
+		return
+	var goals: Array[Dictionary] = Goals.available(get_tree()) if Goals.is_open_play() else []
+	var current: String = Goals.current(get_tree()).get("id", "") if Goals.is_open_play() else ""
+	var parts: PackedStringArray = [current, Goals.tracked]
+	for goal: Dictionary in goals:
+		parts.append(goal["id"])
+	var signature: String = ",".join(parts)
+	if signature == _goals_signature:
+		return
+	_goals_signature = signature
+	for child: Node in _goals_box.get_children():
+		child.queue_free()
+	if goals.is_empty():
+		_goals_box.add_child(_styled("Follow the goal at the top left." if not Goals.is_open_play() else "Nothing open right now.", &"CaptionLabel"))
+		return
+	for goal: Dictionary in goals:
+		var button: Button = Button.new()
+		button.name = "Goal_" + String(goal["id"]).replace(":", "_")
+		button.text = "%s  ·  %s" % [goal["title"], goal["category"]]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		button.theme_type_variation = &"PrimaryButton" if goal["id"] == current else &""
+		var goal_id: String = goal["id"]
+		button.pressed.connect(func() -> void: Goals.track("" if Goals.tracked == goal_id else goal_id))
+		_goals_box.add_child(button)
 
 
 ## QOL-E: what a settler does, for the overview (and tests).

@@ -31,5 +31,6 @@ func _process(delta: float) -> void:
 
 ## Starts a fresh simulation (new game). Nodes connected to the old one must reconnect.
 func reset() -> void:
+	Goals.reset()
 	simulation = Simulation.new(balance)
 	_accumulator = 0.0

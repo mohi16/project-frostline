@@ -68,9 +68,16 @@ func test_new_game_to_finished_campsite() -> void:
 		var active: Array[String] = _sim.construction.get_active_sites().filter(func(site_id: String) -> bool: return SITES.has(site_id))
 		if active.is_empty() and completed.keys().filter(func(site_id: String) -> bool: return SITES.has(site_id)).size() == SITES.size():
 			break
+		# Walking past ruins does not search them; only the trip for the regulator does (P4).
+		_interaction().takes_salvage = false
 		if not _warm_up_step() and not _fuel_step():
-			if active.is_empty():
-				# Nothing open until the first surge has passed (geothermal): wait at storage, inside the warm area.
+			if active.is_empty() and not _sim.discoveries.has_found("geothermal_regulator") \
+					and _sim.construction.is_building_complete("storage_expansion"):
+				# P4: the geothermal station needs the regulator from the research outpost: fetch it.
+				_interaction().takes_salvage = true
+				_pilot.call(&"go_to", _main.get_node("SalvageResearchLab").global_position, Sim.balance.salvage_reach - REACH_MARGIN, STEP)
+			elif active.is_empty():
+				# Nothing open right now: wait at storage, inside the warm area.
 				_pilot.call(&"go_to", _depot().global_position, Sim.balance.deposit_range - REACH_MARGIN, STEP)
 			else:
 				# Like a player: sustainable heat first once it opens, then plots in id order.
@@ -273,11 +280,15 @@ func _nearest_node(resource_id: String) -> GatherNode:
 	return best
 
 
+func _interaction() -> InteractionComponent:
+	return _player.get_node("InteractionComponent")
+
+
 func _finish_campsite_by_command(include_reserves: bool = true) -> void:
 	for site_id: String in SITES:
 		if not include_reserves and site_id.begins_with("bld_reserve_fire"):
 			continue
-		# Opens only after the first surge in play; its heat demand does not belong in a pre-surge fixture.
+		# A pre-surge fixture leaves out its heat demand (in play it opens from its relay, P4).
 		if not include_reserves and site_id == "bld_fishing_station":
 			continue
 		var def: BuildingDef = _sim.construction.get_def(site_id)
@@ -291,6 +302,8 @@ func _finish_campsite_by_command(include_reserves: bool = true) -> void:
 				_sim.ledger.produce(PLAYER, resource_id, chunk)
 				_sim.construction.deliver(site_id, PLAYER, resource_id, chunk)
 				amount -= chunk
+	# Fixture players walk past ruins without searching them (P3 salvage sites).
+	_interaction().takes_salvage = false
 
 
 # The engine's own frame counter: one awaited wait can span more than one physics frame.
