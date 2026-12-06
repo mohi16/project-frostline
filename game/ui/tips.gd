@@ -229,7 +229,8 @@ func _cache_left() -> int:
 	var total: int = 0
 	for node: Node in get_tree().get_nodes_in_group(BuriedCache.GROUP):
 		var cache_id: String = (node as BuriedCache).cache_id
-		if discoveries.is_revealed(cache_id):
+		# Thawed supply caches only: salvage sites (P3) are there from the start.
+		if discoveries.is_revealed(cache_id) and not discoveries.is_salvage(cache_id):
 			for resource_id: String in discoveries.get_cache_resources(cache_id):
 				total += discoveries.get_cache_amount(cache_id, resource_id)
 	return total

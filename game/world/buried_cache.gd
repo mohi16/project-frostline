@@ -34,7 +34,7 @@ func _process(_delta: float) -> void:
 	_crate.visible = revealed and not resources.is_empty()
 	_label.visible = _crate.visible and NearLabel.player_within(self, NearLabel.DEFAULT_DISTANCE)
 	if _label.visible:
-		var lines: PackedStringArray = [def.display_name.to_upper() + " - loot, walk up to take it"]
+		var lines: PackedStringArray = [def.display_name.to_upper() + (" - search it" if def.on_surface else " - loot, walk up to take it")]
 		for resource_id: String in resources:
 			lines.append("%s %d" % [resource_id.capitalize(), floori(discoveries.get_cache_amount(cache_id, resource_id) / float(ResourceLedger.MILLI_PER_UNIT))])
 		lines.append(status_line())

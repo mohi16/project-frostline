@@ -18,6 +18,9 @@ const REVEAL_SECONDS: float = 0.4
 @export var requires_site: String = ""
 ## Cold Surges that must have passed before this one opens (e.g. 1 = after the first surge).
 @export var requires_surges: int = 0
+## P3: a find (blueprint or item, ThawDiscoveries.KNOWN_FINDS) that must have been found first: an
+## area's plots open once the player has explored it (searched its salvage site).
+@export var requires_find: String = ""
 
 ## Gap on the ground between the plot's ring and its label, metres.
 const LABEL_GAP: float = 0.2
@@ -57,6 +60,7 @@ func _ready() -> void:
 	construction.site_completed.connect(_on_site_event)
 	construction.site_completed.connect(_on_site_completed)
 	Sim.simulation.cold_surge.ended.connect(_try_open)
+	Sim.simulation.discoveries.found.connect(_try_open.unbind(1))
 	construction.site_cancelled.connect(_on_site_event)
 	construction.delivered.connect(_on_delivered)
 	# Phase 10: a loaded save changes states after this plot drew itself.
@@ -132,6 +136,8 @@ func _on_site_completed(completed_id: String) -> void:
 func _try_open() -> void:
 	var sim: Simulation = Sim.simulation
 	if not get_state().is_empty() or sim.cold_surge.completed_count < requires_surges:
+		return
+	if not requires_find.is_empty() and not sim.discoveries.has_found(requires_find):
 		return
 	if requires_site.is_empty() or sim.construction.get_state(requires_site) == ConstructionLedger.COMPLETE:
 		sim.construction.start_site(site_id)

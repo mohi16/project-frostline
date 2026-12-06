@@ -64,8 +64,9 @@ func test_new_game_to_finished_campsite() -> void:
 	while _clock < PLAYTHROUGH_LIMIT_SECONDS:
 		if first_resource < 0.0 and _sim.ledger.get_inventory_total(PLAYER) > 0:
 			first_resource = _clock
-		var active: Array[String] = _sim.construction.get_active_sites()
-		if active.is_empty() and completed.size() == SITES.size():
+		# The campsite's plots (P3's new areas come after, like a player following the goals).
+		var active: Array[String] = _sim.construction.get_active_sites().filter(func(site_id: String) -> bool: return SITES.has(site_id))
+		if active.is_empty() and completed.keys().filter(func(site_id: String) -> bool: return SITES.has(site_id)).size() == SITES.size():
 			break
 		if not _warm_up_step() and not _fuel_step():
 			if active.is_empty():
@@ -80,7 +81,7 @@ func test_new_game_to_finished_campsite() -> void:
 		completed.get("bld_geothermal", -1.0), _clock, _warming_seconds, _sim.survival.deaths, _fuel_burned() / 1000.0]
 	print("PLAYTHROUGH: ", report)
 	gut.p(report)
-	assert_eq(completed.size(), SITES.size(), "campsite, relays, outposts and reserve fires complete (no softlock)")
+	assert_eq(completed.keys().filter(func(site_id: String) -> bool: return SITES.has(site_id)).size(), SITES.size(), "campsite, relays, outposts and reserve fires complete (no softlock)")
 	assert_eq(_sim.survival.deaths, 0, "a careful player never freezes")
 	assert_between(first_resource, 0.0, 10.0, "first resource < 10 s")
 	assert_between(completed.get("bld_campfire", INF), 0.0, 60.0, "first construction < 1 min")
@@ -99,7 +100,7 @@ func test_warning_allows_manual_fuel_stockpile_and_both_reserve_fires() -> void:
 		if ready:
 			break
 		if not _warm_up_step() and not _fuel_step():
-			var active: Array[String] = _sim.construction.get_active_sites()
+			var active: Array[String] = _sim.construction.get_active_sites().filter(func(site_id: String) -> bool: return SITES.has(site_id))
 			if not active.is_empty():
 				_build_step(active[0])
 		await _tick()

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BuriedCacheDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/discoveries/buried_cache_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "log_pile"
+display_name = "Abandoned Log Pile"
+contents_milli = Dictionary[String, int]({"wood": 24000})
+on_surface = true
+finds = Array[String](["blueprint_reinforced_axe"])

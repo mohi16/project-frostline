@@ -401,7 +401,7 @@ func _open(panel: PanelContainer) -> void:
 
 func _focus_first(panel: PanelContainer) -> void:
 	if panel == storage_panel:
-		for side: String in [STORAGE_SIDE, BACKPACK_SIDE]:
+		for side: String in [BACKPACK_SIDE, STORAGE_SIDE]:
 			for resource_id: String in RESOURCES:
 				var button: Button = _cards[_key(side, resource_id)]["button"]
 				if not button.disabled:
@@ -447,8 +447,9 @@ func _build_storage_panel() -> PanelContainer:
 	header.add_child(close_button)
 	rows.add_child(header)
 	var columns: HBoxContainer = _row(16)
-	columns.add_child(_column(STORAGE_SIDE, "storage", "Settlement"))
+	# Backpack on the left, the settlement's storage on the right (playtest request).
 	columns.add_child(_column(BACKPACK_SIDE, "backpack", "Backpack"))
+	columns.add_child(_column(STORAGE_SIDE, "storage", "Settlement"))
 	rows.add_child(columns)
 	var capacity: HBoxContainer = _row(8)
 	capacity.add_child(_styled("Backpack capacity", &"CaptionLabel"))
@@ -563,8 +564,8 @@ func _card(side: String, resource_id: String) -> Button:
 	content.offset_bottom = -CARD_PADDING.y
 	var arrow: TextureRect = _icon("arrow", ARROW_SIZE)
 	arrow.modulate = ARROW_TINT
-	arrow.flip_h = side == BACKPACK_SIDE
-	if side == BACKPACK_SIDE:
+	arrow.flip_h = side == STORAGE_SIDE
+	if side == STORAGE_SIDE:
 		content.add_child(arrow)
 	content.add_child(_icon(resource_id, CARD_ICON))
 	var text: VBoxContainer = VBoxContainer.new()
@@ -581,7 +582,7 @@ func _card(side: String, resource_id: String) -> Button:
 	quantity.add_child(capacity)
 	text.add_child(quantity)
 	content.add_child(text)
-	if side == STORAGE_SIDE:
+	if side == BACKPACK_SIDE:
 		content.add_child(arrow)
 	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for node: Node in content.find_children("*", "Control", true, false):

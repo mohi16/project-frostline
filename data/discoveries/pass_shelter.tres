@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BuriedCacheDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/discoveries/buried_cache_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pass_shelter"
+display_name = "Pass Shelter"
+contents_milli = Dictionary[String, int]({"stone": 10000, "wood": 6000})
+on_surface = true
+finds = Array[String](["blueprint_improved_pickaxe"])

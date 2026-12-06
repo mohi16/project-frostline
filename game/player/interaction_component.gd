@@ -173,7 +173,7 @@ func _action_possible(kind: Action, node: Node3D, balance: Balance) -> bool:
 			if node == null:
 				var survival: PlayerSurvival = Sim.simulation.survival
 				return survival.has_cache() and _flat_distance(survival.cache_position) <= balance.cache_pickup_range and _pickup_one(false)
-			return _flat_distance(node.global_position) <= balance.cache_pickup_range and _found_step((node as BuriedCache).cache_id, false)
+			return _flat_distance(node.global_position) <= cache_reach(node as BuriedCache, balance) and _found_step((node as BuriedCache).cache_id, false)
 		Action.RESCUE:
 			return _flat_distance(node.global_position) <= balance.rescue_range and (node as SurvivorSpot).can_rescue()
 	return false
@@ -205,8 +205,8 @@ func _select_focus(balance: Balance) -> void:
 		consider.call(Tier.PICKUP, null, Action.PICKUP if _pickup_one(false) else Action.NONE, survival.cache_position)
 	for node: Node in get_tree().get_nodes_in_group(BuriedCache.GROUP):
 		var cache: BuriedCache = node
-		if _flat_distance(cache.global_position) <= balance.cache_pickup_range and Sim.simulation.discoveries.is_revealed(cache.cache_id) \
-				and not Sim.simulation.discoveries.get_cache_resources(cache.cache_id).is_empty():
+		if _flat_distance(cache.global_position) <= cache_reach(cache, balance) and Sim.simulation.discoveries.is_revealed(cache.cache_id) \
+				and (not Sim.simulation.discoveries.get_cache_resources(cache.cache_id).is_empty() or Sim.simulation.discoveries.has_unfound(cache.cache_id)):
 			consider.call(Tier.PICKUP, cache, Action.PICKUP if _found_step(cache.cache_id, false) else Action.NONE, cache.global_position)
 	var depot: Node3D = _nearest_in_group(DEPOSIT_GROUP, balance.deposit_range)
 	if depot != null:
@@ -246,7 +246,9 @@ func _prompt_for(node: Node3D, kind: Action) -> Array:
 			return ["Inspect " + name, false, ""]
 		return ["", false, "%s needs %s" % [name, " and ".join(_site_needs(site))]]
 	if node is BuriedCache:
-		return ["Take supplies", true, ""] if kind == Action.PICKUP else ["", false, "Supply cache - no room"]
+		var cache_def: BuriedCacheDef = (node as BuriedCache).def
+		var verb: String = "Search " + cache_def.display_name if cache_def.on_surface else "Take supplies"
+		return [verb, true, ""] if kind == Action.PICKUP else ["", false, cache_def.display_name + " - no room"]
 	if node == null:
 		return ["Take your pack", true, ""] if kind == Action.PICKUP else ["", false, "Your pack - backpack full"]
 	if kind == Action.STORAGE and storage_opens_panel:
@@ -330,6 +332,11 @@ func _pickup_one(execute: bool) -> bool:
 	return false
 
 
+## P3: salvage sites are searched from further away than a crate is taken.
+static func cache_reach(cache: BuriedCache, balance: Balance) -> float:
+	return balance.salvage_reach if cache.def.on_surface else balance.cache_pickup_range
+
+
 ## One unit from the targeted revealed buried cache, under the no-softlock limit.
 func _collect_found() -> bool:
 	var cache: BuriedCache = target
@@ -341,6 +348,9 @@ func _found_step(cache_id: String, execute: bool) -> bool:
 	# A cache still under the snow cannot be collected; choosing it anyway blocked gathering nearby.
 	if not discoveries.is_revealed(cache_id):
 		return false
+	# P3: what is found there (blueprints, items) is found by searching, even with no room for supplies.
+	if discoveries.has_unfound(cache_id):
+		return not execute or discoveries.search(cache_id)
 	for resource_id: String in discoveries.get_cache_resources(cache_id):
 		var amount: int = mini(ResourceLedger.MILLI_PER_UNIT, mini(discoveries.get_cache_amount(cache_id, resource_id), _room_for(resource_id)))
 		if amount > 0 and Sim.simulation.ledger.get_free_capacity(PLAYER, resource_id) > 0:

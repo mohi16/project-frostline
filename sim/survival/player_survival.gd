@@ -28,6 +28,9 @@ var cache_position: Vector3 = Vector3.ZERO
 ## Exposure multiplier of the current weather. Set by Simulation every tick; never applied elsewhere.
 var weather_multiplier: float = 1.0
 
+## P3 region condition: deep-cold zones, id -> {"center": Vector2, "radius": float, "multiplier": float}.
+## Level data registered by the world (game/world/cold_zone.gd); not saved.
+var _cold_zones: Dictionary[String, Dictionary] = {}
 var _balance: Balance
 var _ledger: ResourceLedger
 var _tick_seconds: float
@@ -56,6 +59,21 @@ func equip(clothing: ClothingDef) -> void:
 	insulation = maxf(clothing.insulation_multiplier, _balance.min_insulation)
 
 
+## P3: an area where exposure drains warmth faster (multiplier > 1).
+func register_cold_zone(zone_id: String, center: Vector2, radius: float, multiplier: float) -> void:
+	_cold_zones[zone_id] = {"center": center, "radius": radius, "multiplier": maxf(multiplier, 1.0)}
+
+
+## Exposure multiplier of the deepest cold zone at the player's position (1.0 outside them).
+func local_cold() -> float:
+	var deepest: float = 1.0
+	var at: Vector2 = Vector2(_position.x, _position.z)
+	for zone: Dictionary in _cold_zones.values():
+		if at.distance_to(zone["center"]) <= zone["radius"]:
+			deepest = maxf(deepest, zone["multiplier"])
+	return deepest
+
+
 ## Command from the game: the player used a heated shelter (spec 9: most recently used heated shelter).
 func set_respawn_point(point_id: String) -> void:
 	respawn_point = point_id
@@ -65,7 +83,7 @@ func set_respawn_point(point_id: String) -> void:
 func warmth_rate() -> float:
 	match zone:
 		Zone.EXPOSED:
-			return -_balance.base_exposure * weather_multiplier * _balance.region_multiplier * insulation
+			return -_balance.base_exposure * weather_multiplier * _balance.region_multiplier * local_cold() * insulation
 		Zone.HEATED:
 			return _balance.warmth_recovery_heated
 		Zone.NEAR_SOURCE, Zone.SHELTER_HEATED:

@@ -305,6 +305,14 @@ class Check:
 		for cache_id: Variant in remaining:
 			id(cache_id, path + ".remaining", _sim.discoveries.has_cache, "cache")
 			amounts(remaining[cache_id], "%s.remaining.%s" % [path, cache_id])
+		# P3 (optional: saves from before P3 have none).
+		if data.has("found"):
+			var found: Variant = data.get("found")
+			if not found is Array or (found as Array).size() > ThawDiscoveries.KNOWN_FINDS.size():
+				fail(path + ".found", "not a list of finds")
+			else:
+				for find_id: Variant in found:
+					id(find_id, path + ".found", func(candidate: String) -> bool: return ThawDiscoveries.KNOWN_FINDS.has(candidate), "find")
 
 	func weather(data: Dictionary) -> void:
 		var path: String = "sim.weather"

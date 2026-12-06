@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buildings/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "bunkhouse"
+display_name = "Bunkhouse"
+purpose = "4 beds for new settlers"
+cost_milli = Dictionary[String, int]({"wood": 32000, "stone": 14000})
+storage_bonus_milli = Dictionary[String, int]({})
+shelter_radius = 1.4
+heat_demand = 1.0
+heat_priority = 0
+housing = 4

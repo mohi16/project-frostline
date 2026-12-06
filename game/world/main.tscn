@@ -3,6 +3,15 @@
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://game/ui/start_menu.gd" id="start_menu"]
 [ext_resource type="Script" path="res://game/ui/input_prompts.gd" id="input_prompts"]
+[ext_resource type="PackedScene" path="res://game/buildings/bunkhouse_site.tscn" id="p3_bunkhouse"]
+[ext_resource type="PackedScene" path="res://game/buildings/logging_outpost_site.tscn" id="p3_logging"]
+[ext_resource type="Resource" path="res://data/discoveries/hunters_hut.tres" id="p3_hut"]
+[ext_resource type="Resource" path="res://data/discoveries/log_pile.tres" id="p3_logs"]
+[ext_resource type="Resource" path="res://data/discoveries/sled_wreck.tres" id="p3_sled"]
+[ext_resource type="Resource" path="res://data/discoveries/research_lab.tres" id="p3_lab"]
+[ext_resource type="Resource" path="res://data/discoveries/pass_shelter.tres" id="p3_pass"]
+[ext_resource type="Script" path="res://game/world/cold_zone.gd" id="p3_cold"]
+[ext_resource type="Script" path="res://presentation/vfx/landmarks.gd" id="p3_landmarks"]
 [ext_resource type="Environment" path="res://presentation/environment/frostline_environment.tres" id="env_res"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
 [ext_resource type="Script" path="res://presentation/camera/follow_camera.gd" id="3"]
@@ -209,6 +218,124 @@ survivor_id = "srv_spring"
 script = ExtResource("22")
 points = PackedVector3Array(3, 0, 0.5, 9, 0, 0, 14, 0, -2, 19, 0, -5, 24, 0, -9)
 road_id = "road_east"
+
+[node name="RelaySiteForest1" parent="." instance=ExtResource("15")]
+position = Vector3(1, 0, -10.5)
+site_id = "bld_relay_forest_1"
+requires_site = "bld_relay_1"
+requires_find = "blueprint_winter_clothing"
+
+[node name="RelaySiteForest2" parent="." instance=ExtResource("15")]
+position = Vector3(-2, 0, -19.5)
+site_id = "bld_relay_forest_2"
+requires_site = "bld_relay_forest_1"
+
+[node name="SurvivorHunter" parent="." instance=ExtResource("31")]
+position = Vector3(-5, 0, -27)
+survivor_id = "srv_hunter"
+
+[node name="SalvageHuntersHut" parent="." instance=ExtResource("19")]
+position = Vector3(-9.5, 0, -30)
+def = ExtResource("p3_hut")
+cache_id = "salvage_hunters_hut"
+
+[node name="RelaySiteEast" parent="." instance=ExtResource("15")]
+position = Vector3(22.5, 0, -5)
+site_id = "bld_relay_east"
+requires_site = "bld_relay_2"
+requires_find = "blueprint_reinforced_axe"
+
+[node name="LoggingOutpostSite" parent="." instance=ExtResource("p3_logging")]
+position = Vector3(29, 0, -11)
+site_id = "bld_logging_outpost"
+requires_site = "bld_relay_east"
+
+[node name="SurvivorLogger" parent="." instance=ExtResource("31")]
+position = Vector3(31, 0, -6)
+survivor_id = "srv_logger"
+
+[node name="SalvageLogPile" parent="." instance=ExtResource("19")]
+position = Vector3(32.5, 0, -18)
+def = ExtResource("p3_logs")
+cache_id = "salvage_log_pile"
+
+[node name="RelaySiteLake" parent="." instance=ExtResource("15")]
+position = Vector3(-15, 0, 9)
+site_id = "bld_relay_lake"
+requires_site = "bld_reserve_fire_south"
+requires_find = "blueprint_sled"
+
+[node name="SurvivorIceFisher" parent="." instance=ExtResource("31")]
+position = Vector3(-13, 0, 17.5)
+survivor_id = "srv_ice_fisher"
+
+[node name="SalvageSledWreck" parent="." instance=ExtResource("19")]
+position = Vector3(-18, 0, 20)
+def = ExtResource("p3_sled")
+cache_id = "salvage_sled_wreck"
+
+[node name="RelaySiteSoutheast1" parent="." instance=ExtResource("15")]
+position = Vector3(13, 0, 17.5)
+site_id = "bld_relay_southeast_1"
+requires_site = "bld_geothermal"
+
+[node name="RelaySiteSoutheast2" parent="." instance=ExtResource("15")]
+position = Vector3(21, 0, 21)
+site_id = "bld_relay_southeast_2"
+requires_site = "bld_relay_southeast_1"
+
+[node name="SurvivorResearcher" parent="." instance=ExtResource("31")]
+position = Vector3(29, 0, 25)
+survivor_id = "srv_researcher"
+
+[node name="SalvageResearchLab" parent="." instance=ExtResource("19")]
+position = Vector3(33, 0, 28)
+def = ExtResource("p3_lab")
+cache_id = "salvage_research_lab"
+
+[node name="DeepColdResearch" type="Node3D" parent="."]
+position = Vector3(33, 0, 29)
+script = ExtResource("p3_cold")
+zone_id = "cold_research"
+radius = 9.0
+multiplier = 3.0
+
+[node name="RelaySiteWest1" parent="." instance=ExtResource("15")]
+position = Vector3(-18, 0, -2.5)
+site_id = "bld_relay_west_1"
+requires_site = "bld_reserve_fire_west"
+requires_find = "blueprint_improved_pickaxe"
+
+[node name="RelaySiteWest2" parent="." instance=ExtResource("15")]
+position = Vector3(-26.5, 0, -6)
+site_id = "bld_relay_west_2"
+requires_site = "bld_relay_west_1"
+
+[node name="RelaySiteWest3" parent="." instance=ExtResource("15")]
+position = Vector3(-34, 0, -10)
+site_id = "bld_relay_west_3"
+requires_site = "bld_relay_west_2"
+
+[node name="SurvivorPass1" parent="." instance=ExtResource("31")]
+position = Vector3(-38, 0, -14)
+survivor_id = "srv_pass_1"
+
+[node name="SurvivorPass2" parent="." instance=ExtResource("31")]
+position = Vector3(-36, 0, -17)
+survivor_id = "srv_pass_2"
+
+[node name="SalvagePassShelter" parent="." instance=ExtResource("19")]
+position = Vector3(-37, 0, -18.5)
+def = ExtResource("p3_pass")
+cache_id = "salvage_pass_shelter"
+
+[node name="BunkhouseSite" parent="." instance=ExtResource("p3_bunkhouse")]
+position = Vector3(-9, 0, -5)
+site_id = "bld_bunkhouse"
+requires_site = "bld_outpost_north"
+
+[node name="Landmarks" type="Node3D" parent="."]
+script = ExtResource("p3_landmarks")
 
 [node name="SaveLoader" type="Node" parent="."]
 script = ExtResource("42")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BuriedCacheDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/discoveries/buried_cache_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "research_lab"
+display_name = "Research Station"
+contents_milli = Dictionary[String, int]({"stone": 8000, "food": 4000})
+on_surface = true
+finds = Array[String](["geothermal_regulator", "blueprint_portable_heater"])

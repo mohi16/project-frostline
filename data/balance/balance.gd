@@ -60,6 +60,9 @@ extends Resource
 @export var death_cache_loss_percent: int = 25
 ## Horizontal distance (metres) within which the player collects a dropped pack.
 @export var cache_pickup_range: float = 2.0
+## P3: horizontal distance (metres) within which the player searches a salvage site (a ruin is bigger
+## than a crate, so the search works from its front).
+@export var salvage_reach: float = 3.2
 ## Seconds between single-unit pickups from a dropped pack.
 @export var cache_seconds_per_unit: float = 0.08
 

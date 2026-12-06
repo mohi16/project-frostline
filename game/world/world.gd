@@ -31,6 +31,19 @@ const START_BUSHES: Array[Vector3] = [Vector3(-2, 0, -7), Vector3(7, 0, 5)]
 ## lesson that logs are picked up by walking over them. One tree piece each.
 const START_LOGS: Array[Vector2] = [Vector2(2.5, -3.5), Vector2(3.2, -4.1)]
 const TREE_DEF: GatherNodeDef = preload("res://data/gather_nodes/tree.tres")
+const OLD_PINE_DEF: GatherNodeDef = preload("res://data/gather_nodes/old_pine.tres")
+const GRANITE_DEF: GatherNodeDef = preload("res://data/gather_nodes/granite.tres")
+## P3 Region 1 expansion: fixed positions, spawned after the seeded layout and the lake so every older
+## id stays the same (Phase 10 saves validate ids). Old pines: northern forest, a few by the logging
+## outpost. Trees: the logging outpost's workers. Granite: the mountain pass.
+const EXPANSION_OLD_PINES: Array[Vector3] = [Vector3(-14, 0, -26), Vector3(-6, 0, -37), Vector3(1, 0, -34), Vector3(5, 0, -29),
+	Vector3(-17, 0, -37), Vector3(7, 0, -40), Vector3(-3, 0, -42), Vector3(38, 0, -25), Vector3(26, 0, -24), Vector3(41, 0, -8)]
+const EXPANSION_TREES: Array[Vector3] = [Vector3(27, 0, -19), Vector3(33, 0, -8), Vector3(39, 0, -13), Vector3(31, 0, -25),
+	Vector3(24, 0, -16), Vector3(36, 0, -27)]
+const EXPANSION_GRANITE: Array[Vector3] = [Vector3(-30, 0, -5), Vector3(-34, 0, -23), Vector3(-40, 0, -7), Vector3(-28, 0, -17),
+	Vector3(-41, 0, -25), Vector3(-36, 0, -3)]
+const OLD_PINE_SCALE: float = 1.45
+const GRANITE_SCALE: float = 1.6
 
 var _next_id: int = 0
 
@@ -49,6 +62,7 @@ func _ready() -> void:
 	_scatter(BUSH_SCENE, BUSH_COUNT, rng)
 	# After the scatter, so the scattered props keep their ids.
 	_build_lake()
+	_build_expansion()
 	_place_start_logs()
 	_build_walls()
 
@@ -90,8 +104,20 @@ func _build_lake() -> void:
 		_spawn(HOLE_SCENE, pos, 0.0, 1.0)
 
 
-func _spawn(scene: PackedScene, pos: Vector3, yaw: float, prop_scale: float) -> void:
+## P3: the new areas' nodes, after every older id.
+func _build_expansion() -> void:
+	for i: int in EXPANSION_OLD_PINES.size():
+		_spawn(TREE_SCENE, EXPANSION_OLD_PINES[i], i * 1.3, OLD_PINE_SCALE, OLD_PINE_DEF)
+	for i: int in EXPANSION_TREES.size():
+		_spawn(TREE_SCENE, EXPANSION_TREES[i], i * 0.9, 1.0)
+	for i: int in EXPANSION_GRANITE.size():
+		_spawn(ROCK_SCENE, EXPANSION_GRANITE[i], i * 1.7, GRANITE_SCALE, GRANITE_DEF)
+
+
+func _spawn(scene: PackedScene, pos: Vector3, yaw: float, prop_scale: float, def: GatherNodeDef = null) -> void:
 	var prop: GatherNode = scene.instantiate()
+	if def != null:
+		prop.def = def
 	prop.node_id = "%s_%03d" % [prop.def.id, _next_id]
 	_next_id += 1
 	prop.position = pos

@@ -8,6 +8,12 @@ extends RefCounted
 signal revealed(discovery_id: String)
 ## A revealed cache was emptied by collecting.
 signal cache_emptied(cache_id: String)
+## P3: a blueprint or item was found in a cache or salvage site.
+signal found(find_id: String)
+
+## P3: everything that can be found (save validation); BuriedCacheDef.finds use these ids.
+const KNOWN_FINDS: Array[String] = ["blueprint_reinforced_axe", "blueprint_improved_pickaxe", "blueprint_winter_clothing",
+	"blueprint_portable_heater", "blueprint_sled", "geothermal_regulator"]
 
 ## cache id -> {"def": BuriedCacheDef, "position": Vector2}
 var _caches: Dictionary[String, Dictionary] = {}
@@ -18,12 +24,17 @@ var _points: Dictionary[String, Vector2] = {}
 var _revealed: Dictionary[String, bool] = {}
 ## cache id -> resource id -> milli-units still inside
 var _remaining: Dictionary[String, Dictionary] = {}
+## P3: find id -> true once found.
+var _found: Dictionary[String, bool] = {}
 
 
 func register_cache(cache_id: String, def: BuriedCacheDef, position: Vector2) -> void:
 	_caches[cache_id] = {"def": def, "position": position}
 	if not _remaining.has(cache_id):
 		_remaining[cache_id] = def.contents_milli.duplicate()
+	# Salvage on the surface needs no thaw (and makes no reveal toast).
+	if def.on_surface:
+		_revealed[cache_id] = true
 
 
 func register_road_segment(segment_id: String, from: Vector2, to: Vector2) -> void:
@@ -114,13 +125,58 @@ func collect(cache_id: String, resource_id: String, amount: int, ledger: Resourc
 	var result: TransactionResult = ledger.produce(inventory_id, resource_id, take)
 	if result.ok:
 		_remaining[cache_id][resource_id] = get_cache_amount(cache_id, resource_id) - result.accepted
+		search(cache_id)
 		if get_cache_resources(cache_id).is_empty():
 			cache_emptied.emit(cache_id)
 	return result
 
 
+## P3: searching a salvage site (or cache) finds its blueprints and items, whether or not any of its
+## supplies fit anywhere. Returns true if something new was found.
+func search(cache_id: String) -> bool:
+	if not _caches.has(cache_id) or not is_revealed(cache_id):
+		return false
+	var new: bool = false
+	for find_id: String in (_caches[cache_id]["def"] as BuriedCacheDef).finds:
+		if not _found.has(find_id):
+			_found[find_id] = true
+			found.emit(find_id)
+			new = true
+	return new
+
+
+## P3: whether the cache has finds not found yet.
+func has_unfound(cache_id: String) -> bool:
+	if not _caches.has(cache_id):
+		return false
+	for find_id: String in (_caches[cache_id]["def"] as BuriedCacheDef).finds:
+		if not _found.has(find_id):
+			return true
+	return false
+
+
+## P3: whether a blueprint or item has been found.
+func has_found(find_id: String) -> bool:
+	return _found.has(find_id)
+
+
+func get_found() -> Array[String]:
+	var ids: Array[String] = []
+	ids.assign(_found.keys())
+	ids.sort()
+	return ids
+
+
+func is_salvage(cache_id: String) -> bool:
+	return _caches.has(cache_id) and (_caches[cache_id]["def"] as BuriedCacheDef).on_surface
+
+
+func get_cache_def(cache_id: String) -> BuriedCacheDef:
+	return _caches[cache_id]["def"] if _caches.has(cache_id) else null
+
+
 func to_save_data() -> Dictionary:
-	return {"revealed": _revealed.duplicate(), "remaining": _remaining.duplicate(true)}
+	return {"revealed": _revealed.duplicate(), "remaining": _remaining.duplicate(true), "found": get_found()}
 
 
 ## SaveFormat.validate checks the data first (Phase 10). Registration (positions, defs) comes from the world.
@@ -129,6 +185,12 @@ func load_save_data(data: Dictionary) -> void:
 	var revealed_ids: Dictionary = data.get("revealed", {})
 	for discovery_id: String in revealed_ids:
 		_revealed[discovery_id] = bool(revealed_ids[discovery_id])
+	for cache_id: String in _caches:
+		if (_caches[cache_id]["def"] as BuriedCacheDef).on_surface:
+			_revealed[cache_id] = true
+	_found.clear()
+	for find_id: Variant in data.get("found", []):
+		_found[str(find_id)] = true
 	var remaining: Dictionary = data.get("remaining", {})
 	for cache_id: String in remaining:
 		var contents: Dictionary = {}

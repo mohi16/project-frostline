@@ -37,6 +37,11 @@ const ZONE_TEXT: Dictionary[int, String] = {
 ## QOL-F: sub-objective lines, smaller than the goal.
 const OBJECTIVE_LINE_SIZE: int = 20
 const ICON_SIZE: int = 24
+## P3: what each find is called on screen.
+const FIND_NAMES: Dictionary[String, String] = {"blueprint_reinforced_axe": "blueprint - Reinforced Axe",
+	"blueprint_improved_pickaxe": "blueprint - Improved Pickaxe", "blueprint_winter_clothing": "blueprint - Winter Clothing",
+	"blueprint_portable_heater": "blueprint - Portable Heater", "blueprint_sled": "blueprint - Transport Sled",
+	"geothermal_regulator": "a geothermal regulator - the hot spring can be tapped"}
 
 @onready var _storage_label: RichTextLabel = %StorageLabel
 @onready var _status_label: Label = %StatusLabel
@@ -85,6 +90,7 @@ func _ready() -> void:
 	Sim.simulation.construction.site_completed.connect(_mark_dirty.unbind(1))
 	Sim.simulation.survival.died.connect(_on_died.unbind(1))
 	Sim.simulation.discoveries.revealed.connect(_on_revealed)
+	Sim.simulation.discoveries.found.connect(_on_found)
 	_inspect_label = _column_label(22)
 	_plot_label = RichTextLabel.new()
 	_plot_label.bbcode_enabled = true
@@ -156,7 +162,8 @@ func _refresh_survival() -> void:
 	_health_bar.value = survival.health
 	var exposed: bool = survival.zone == PlayerSurvival.Zone.EXPOSED
 	if exposed:
-		_zone_label.text = "Exposed - about %d s of warmth left" % ceili(survival.seconds_of_warmth_left()) if survival.warmth > 0.0 else "Exposed - no warmth left"
+		var where: String = "Deep cold" if survival.local_cold() > 1.0 else "Exposed"
+		_zone_label.text = "%s - about %d s of warmth left" % [where, ceili(survival.seconds_of_warmth_left())] if survival.warmth > 0.0 else where + " - no warmth left"
 	else:
 		_zone_label.text = ZONE_TEXT.get(survival.zone, "")
 	_zone_label.self_modulate = COLD_COLOR if exposed else NORMAL_COLOR
@@ -368,6 +375,12 @@ func _on_inspected(site: ConstructionSite) -> void:
 func _on_revealed(discovery_id: String) -> void:
 	# Road segments come in runs; one toast per reveal is enough to read.
 	_toast_label.text = "The thaw uncovered an old road - faster walking" if discovery_id.begins_with("road") else "The thaw uncovered a supply cache!"
+	_toast_until_msec = Time.get_ticks_msec() + int(TOAST_SECONDS * 1000.0)
+
+
+## P3: a blueprint or an item found in a salvage site.
+func _on_found(find_id: String) -> void:
+	_toast_label.text = "Found: " + FIND_NAMES.get(find_id, find_id.capitalize())
 	_toast_until_msec = Time.get_ticks_msec() + int(TOAST_SECONDS * 1000.0)
 
 

@@ -121,6 +121,11 @@ static func unlock_text(site: ConstructionSite) -> String:
 		parts.append("build the " + sim.construction.get_def(site.requires_site).display_name)
 	if sim.cold_surge.completed_count < site.requires_surges:
 		parts.append("survive a Cold Surge")
+	if not site.requires_find.is_empty() and not sim.discoveries.has_found(site.requires_find):
+		for node: Node in site.get_tree().get_nodes_in_group(BuriedCache.GROUP):
+			var cache: BuriedCache = node
+			if cache.def.finds.has(site.requires_find):
+				parts.append("search the " + cache.def.display_name)
 	return ", ".join(parts)
 
 

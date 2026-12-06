@@ -31,7 +31,7 @@ func _ready() -> void:
 
 func _decorate(building_id: String, stage: Node3D) -> void:
 	match building_id:
-		"lumber_camp":
+		"lumber_camp", "logging_outpost":
 			@warning_ignore("integer_division") # stack logs two on the bottom, one on top
 			for i: int in 3:
 				_cylinder(stage, 0.16, 1.4, WOOD, Vector3(1.35, 0.17 + 0.3 * (i / 2), -0.35 + 0.34 * (i % 2) + 0.17 * (i / 2)), Vector3(0, 0, PI * 0.5))
@@ -48,7 +48,7 @@ func _decorate(building_id: String, stage: Node3D) -> void:
 			_cylinder(stage, 0.05, 1.0, METAL, Vector3(-1.4, 0.5, -0.8), Vector3(0, 0, 0.3))
 		"storage_expansion":
 			_supplies(stage, Vector3(1.3, 0, 0.7))
-		"basic_shelter":
+		"basic_shelter", "bunkhouse":
 			_box(stage, Vector3(0.6, 1.0, 0.06), DOOR, Vector3(0, 0.5, 1.12), Vector3.ZERO)
 			_box(stage, Vector3(0.4, 0.3, 0.06), WINDOW, Vector3(0.75, 0.9, 1.12), Vector3.ZERO)
 		"geothermal_station":

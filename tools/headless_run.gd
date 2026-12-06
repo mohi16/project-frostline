@@ -67,6 +67,14 @@ const SAMPLE_SECONDS: float = 10.0
 const MAX_VIOLATIONS: int = 20
 const RESOURCES: Array[String] = ["wood", "stone", "food"]
 const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west"]
+## Tutorial steps from which the scripted players also build the new areas' plots (P3): before that
+## they follow the objective's main chain, as a player reading the goals does.
+const EXPLORING_STEPS: Array[String] = ["survive_surge", "build_geothermal", "build_fishing_station", ""]
+## The plots the objectives lead through (Region 1 before P3). Like a player following the goals, the
+## scripted players build these first and the new areas' plots (P3) when none of these is open.
+const CORE_SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_expansion", "bld_geothermal", "bld_relay_1", "bld_relay_2",
+	"bld_relay_3", "bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west", "bld_lumber_camp", "bld_fishing_station",
+	"bld_outpost_north", "bld_outpost_south"]
 ## Sound-making presentation nodes. Removed: the runner needs rules, not sound, and a cue still
 ## playing when the run quits is reported as a leaked playback.
 const SOUND_NODES: Array[String] = ["Feedback", "HarvestFeedback", "WeatherAudio"]
@@ -250,6 +258,9 @@ func _decide(dt: float) -> void:
 		var housing: Array[String] = active.filter(func(site_id: String) -> bool: return _sim.construction.get_def(site_id).housing > 0)
 		if not housing.is_empty():
 			active.assign(housing)
+	var core: Array[String] = active.filter(func(site_id: String) -> bool: return CORE_SITES.has(site_id))
+	if not core.is_empty() or not EXPLORING_STEPS.has(Tutorial.current_step(_sim)):
+		active = core
 	if not active.is_empty():
 		# Like a player: sustainable heat first once it opens, then plots in id order.
 		_build_step("bld_geothermal" if active.has("bld_geothermal") else active[0], dt)
@@ -323,6 +334,7 @@ func _loot_step(dt: float) -> bool:
 	if not loot_caches:
 		return false
 	var best: Vector3 = Vector3.INF
+	var reach: float = _balance.cache_pickup_range
 	for cache_id: String in _sim.discoveries.get_open_caches():
 		var room: bool = false
 		for resource_id: String in _sim.discoveries.get_cache_resources(cache_id):
@@ -333,9 +345,10 @@ func _loot_step(dt: float) -> bool:
 		var point: Vector3 = Vector3(at.x, 0.0, at.y)
 		if best == Vector3.INF or _distance(point) < _distance(best):
 			best = point
+			reach = _balance.salvage_reach if _sim.discoveries.is_salvage(cache_id) else _balance.cache_pickup_range
 	if best == Vector3.INF:
 		return false
-	_go_to(best, _balance.cache_pickup_range - REACH_MARGIN, dt)
+	_go_to(best, reach - REACH_MARGIN, dt)
 	return true
 
 
