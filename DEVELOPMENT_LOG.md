@@ -602,3 +602,5 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Local tooling note:** another session keeps a git worktree at `.claude/worktrees/audio-13f`, inside this folder; Godot imported it as part of the project and the compile check failed on duplicate classes. `tools/compile_check.gd` now skips `res://.claude`; locally an untracked `.claude/.gdignore` keeps Godot from importing it (not committed; CI is unaffected).
 
 **Not verified:** a real gamepad in the hands of a player (device switching was tested with synthetic events); touch prompts (Phase 14).
+
+**CI** on `p1-input-prompts`: 314/314, compile check clean, save smoke OK. P1 **approved** by the user and merged into `main`. Next: P2.
