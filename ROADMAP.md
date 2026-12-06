@@ -26,7 +26,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 7 gate | Playtest gate with 5+ outside players (docs/PLAYTEST.md), deferred to here | Passed (2026-12-06, run and reported by the user) |
 | 9A | Economy simulation step 2: archetypes, step 2 measurements and warnings, survivor/worker pacing checks, fisher check | Done; merged at the user's instruction (auto-approve) |
 | 9B | Automation-heavy / over-recruit archetypes, 50-worker stress test (upgrade payback waits for upgrades) | Done; merged at the user's instruction (auto-approve) |
-| 10 | Persistence and reliability (includes the dev quick save/load moved from 8D) | Built on `phase-10`; CI 304/304 + save smoke OK; waiting for approval |
+| 10 | Persistence and reliability (includes the dev quick save/load moved from 8D) | Done; CI 304/304 + save smoke OK, merged with approval |
 | 12 | Exploration and equipment | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |
 | QOL-A | QOL Update 1: bug investigation (deposit sound, supply cache, settler movement); feedback register | Done; CI 254/254, merged with approval |

@@ -510,4 +510,4 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **Not checked:** the game menu in a window (rendering needs the user's permission); a real power cut during the swap (the crash cases are simulated by leaving the files a crash would leave).
 
-**CI** on `phase-10` (`829bd52`): 304/304, clean launch, save smoke OK. Waiting for approval; not merged.
+**CI** on `phase-10` (`829bd52`): 304/304, clean launch, save smoke OK. Phase 10 **approved** by the user and merged into `main`. Next in the build order: Phase 12 (exploration and equipment).
