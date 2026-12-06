@@ -6,8 +6,8 @@ extends CPUParticles3D
 
 const PUFFS: int = 8
 const LIFETIME: float = 1.3
-const PUFF_SIZE: float = 0.12
-const PUFF_COLOR: Color = Color(0.94, 0.97, 1.0, 0.55)
+const PUFF_SIZE: float = 0.08
+const PUFF_COLOR: Color = Color(0.94, 0.97, 1.0, 0.45)
 const RISE: Vector3 = Vector3(0.0, 0.18, 0.0)
 const SPEED_MIN: float = 0.25
 const SPEED_MAX: float = 0.45
@@ -65,6 +65,18 @@ func _init() -> void:
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.vertex_color_use_as_albedo = true
 	material.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	# A soft round cloud, not a square.
+	var cloud: Gradient = Gradient.new()
+	cloud.set_color(0, Color.WHITE)
+	cloud.set_color(1, Color(1.0, 1.0, 1.0, 0.0))
+	var round: GradientTexture2D = GradientTexture2D.new()
+	round.gradient = cloud
+	round.fill = GradientTexture2D.FILL_RADIAL
+	round.fill_from = Vector2(0.5, 0.5)
+	round.fill_to = Vector2(0.5, 0.0)
+	round.width = 32
+	round.height = 32
+	material.albedo_texture = round
 	quad.material = material
 	mesh = quad
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

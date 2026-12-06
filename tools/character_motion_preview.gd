@@ -15,6 +15,7 @@ const SETTLE_FRAMES: int = 30
 const TOWARD_CAMERA: float = -PI * 0.75 + 0.4
 const AWAY_FROM_CAMERA: float = PI * 0.25 + 0.5
 const PLAYER: String = Simulation.PLAYER_INVENTORY
+const CLEAR_RADIUS: float = 7.0
 
 @export var player: CharacterBody3D
 
@@ -40,15 +41,17 @@ func _ready() -> void:
 	_body = player.get_node("Body")
 	player.process_mode = Node.PROCESS_MODE_DISABLED
 	_set_weather("clear", false)
+	# Frames show the figures only.
+	(get_parent().get_node("HUD") as CanvasLayer).visible = false
 	await _moving_strip("b_01_walk", 1.0)
 	await _moving_strip("b_02_run", 4.0)
 	await _tool_strip("b_03_chop", "wood", 0.13)
 	await _tool_strip("b_04_mine", "stone", 0.17)
 	await _shiver_strip()
-	await _death_strip()
 	await _worker_strip()
 	await _backpack_fill()
 	await _breath()
+	await _death_strip()
 	print("Character motion frames saved under .godot/character_qa/.")
 	get_tree().quit()
 
@@ -76,8 +79,9 @@ func _moving_strip(file_name: String, speed: float) -> void:
 
 func _tool_strip(file_name: String, resource_id: String, step_seconds: float) -> void:
 	var node: GatherNode = _nearest(resource_id)
-	var away: Vector3 = (SPOT - node.global_position) * Vector3(1, 0, 1)
-	_place(node.global_position + away.normalized() * 1.4, TOWARD_CAMERA)
+	# On the camera's side of the trunk, so it does not hide the figure.
+	var toward_camera: Vector3 = Vector3(_camera.global_basis.z.x, 0.0, _camera.global_basis.z.z).normalized()
+	_place(node.global_position + toward_camera.rotated(Vector3.UP, 0.6) * 1.4, TOWARD_CAMERA)
 	player.look_at(Vector3(node.global_position.x, 0, node.global_position.z), Vector3.UP)
 	player.process_mode = Node.PROCESS_MODE_INHERIT
 	Input.action_press(&"tool_action")
@@ -159,6 +163,8 @@ func _worker_strip() -> void:
 
 func _backpack_fill() -> void:
 	_place(SPOT, AWAY_FROM_CAMERA)
+	# The pieces' tweens run with the player node.
+	player.process_mode = Node.PROCESS_MODE_INHERIT
 	var frames: Array[Image] = []
 	for units: int in [0, 6, 12, 24]:
 		var ledger: ResourceLedger = Sim.simulation.ledger
@@ -169,7 +175,9 @@ func _backpack_fill() -> void:
 		ledger.produce(PLAYER, "food", units * 250)
 		for i: int in SETTLE_FRAMES:
 			await get_tree().process_frame
+		player.rotation.y = AWAY_FROM_CAMERA
 		frames.append(await _crop())
+	player.process_mode = Node.PROCESS_MODE_DISABLED
 	_strip("c_01_backpack_0_25_50_100", frames)
 
 
@@ -208,10 +216,19 @@ func _nearest(resource_id: String) -> GatherNode:
 	var best: GatherNode = null
 	for node: Node in get_tree().get_nodes_in_group(GatherNode.GROUP):
 		var candidate: GatherNode = node
-		if candidate.def.resource_id == resource_id and candidate.is_standing() and (best == null
+		if candidate.def.resource_id == resource_id and candidate.is_standing() and _clear(candidate.global_position) and (best == null
 				or candidate.global_position.distance_to(SPOT) < best.global_position.distance_to(SPOT)):
 			best = candidate
 	return best
+
+
+# No survivor block, cache or building within a few metres (they would hide the figure).
+func _clear(at: Vector3) -> bool:
+	for group: StringName in [SurvivorSpot.GROUP, BuriedCache.GROUP, ConstructionSite.GROUP]:
+		for node: Node in get_tree().get_nodes_in_group(group):
+			if (node as Node3D).global_position.distance_to(at) < CLEAR_RADIUS:
+				return false
+	return true
 
 
 func _set_weather(state_id: String, surge: bool) -> void:
