@@ -221,7 +221,7 @@ func test_tutorial_covers_the_region_1_flow() -> void:
 	for step: Dictionary in Tutorial.STEPS:
 		ids.append(step["id"])
 	assert_eq(ids, ["gather_wood", "build_campfire", "build_shelter", "build_relay", "rescue_survivor", "build_lumber_camp",
-		"build_storage", "survive_surge", "build_geothermal", "build_fishing_station"] as Array[String])
+		"build_storage", "survive_surge", "build_geothermal", "build_fishing_station", "reclaim_pass"] as Array[String])
 	for id: String in ["rescue_survivor", "survive_surge"]:
 		var step: Dictionary = Tutorial.STEPS[ids.find(id)]
 		assert_false(Tutorial._is_done(_sim, step), id + " not done in a new game")
