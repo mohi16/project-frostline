@@ -3,30 +3,27 @@ extends Node3D
 ## tree or rock is in reach and chops down on every swing. Around the target, a ring closes in over
 ## the swing time and lights up in the well-timed window; a hint above the target explains the input
 ## until the player has used it. Read-only: input and results come from HarvestComponent.
+## Character B: the tool sits in the figure's RightHand attachment and swings with the arm's
+## animation (PlayerAnimator locks the clip to the strike timing); this node no longer swings it.
 
-const HANDLE_COLOR: Color = Color(0.45, 0.3, 0.18)
-const HEAD_COLOR: Color = Color(0.75, 0.78, 0.82)
 const RING_COLOR: Color = Color(0.85, 0.9, 1.0, 0.35)
 const RING_READY_COLOR: Color = Color(1.0, 0.85, 0.45, 0.9)
 const RING_RADIUS: float = 1.0
 const RING_HEIGHT: float = 0.08
 ## The closing ring starts this many times larger than the target ring.
 const RING_START_SCALE: float = 1.8
-## The tool rests raised back and chops forward and down (radians around its pivot).
-const RAISED: float = -1.1
-const STRUCK: float = 0.9
-const CHOP_SECONDS: float = 0.09
-const PIVOT: Vector3 = Vector3(0.35, 1.2, -0.1)
 ## Hints until the player has swung this often / landed a well-timed hit.
 const HOLD_HINT_SWINGS: int = 3
 const HINT_HEIGHT: float = 3.2
 
 @export var harvest: HarvestComponent
+@export var body: CharacterVisual
 
-var _pivot: Node3D
 var _axe: Node3D
 var _pickaxe: Node3D
 var _rod: Node3D
+var _stowed: Dictionary[String, Node3D] = {}
+var _last_kind: String = "axe"
 var _ring: MeshInstance3D
 var _closing: MeshInstance3D
 var _closing_material: StandardMaterial3D
@@ -35,12 +32,16 @@ var _well_timed_seen: bool = false
 
 
 func _ready() -> void:
-	_pivot = Node3D.new()
-	_pivot.position = PIVOT
-	add_child(_pivot)
-	_axe = _make_tool(Vector3(0.32, 0.22, 0.05))
-	_pickaxe = _make_tool(Vector3(0.62, 0.07, 0.07))
-	_rod = _make_tool(Vector3(0.9, 0.03, 0.03))
+	var hand: BoneAttachment3D = body.attachment("RightHand")
+	_axe = _hold(hand, "axe")
+	_pickaxe = _hold(hand, "pickaxe")
+	_rod = _hold(hand, "rod")
+	# Character C: the last tool used hangs on the back while the hands are free.
+	for kind: String in ["axe", "pickaxe", "rod"]:
+		var stowed: Node3D = ToolModels.make(kind)
+		stowed.visible = kind == _last_kind
+		body.stow(stowed)
+		_stowed[kind] = stowed
 	_ring = _make_ring(RING_COLOR)
 	_closing = _make_ring(RING_COLOR)
 	_closing_material = _closing.mesh.surface_get_material(0)
@@ -61,6 +62,10 @@ func _process(_delta: float) -> void:
 	_axe.visible = active and tool.kind == "axe"
 	_pickaxe.visible = active and tool.kind == "pickaxe"
 	_rod.visible = active and tool.kind == "rod"
+	if active:
+		_last_kind = tool.kind
+	for kind: String in _stowed:
+		_stowed[kind].visible = not active and kind == _last_kind
 	_ring.visible = active
 	_closing.visible = active and harvest.progress < 1.0
 	_hint.visible = active and not _hint_text(tool).is_empty()
@@ -73,16 +78,10 @@ func _process(_delta: float) -> void:
 	_closing_material.albedo_color = RING_READY_COLOR if harvest.in_window else RING_COLOR
 	_hint.text = _hint_text(tool)
 	_hint.global_position = target.global_position + Vector3.UP * HINT_HEIGHT
-	# Face the target with the tool.
-	var to_target: Vector3 = target.global_position - global_position
-	_pivot.rotation.y = atan2(-to_target.x, -to_target.z) - global_rotation.y
 
 
 func _on_swung(_target: GatherNode, _tool: ToolDef, well_timed: bool, landed: bool) -> void:
 	_well_timed_seen = _well_timed_seen or (well_timed and landed)
-	var tween: Tween = create_tween()
-	tween.tween_property(_pivot, "rotation:x", STRUCK, CHOP_SECONDS).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tween.tween_property(_pivot, "rotation:x", RAISED, harvest.tool.swing_seconds * 0.5).set_trans(Tween.TRANS_SINE)
 
 
 func _hint_text(tool: ToolDef) -> String:
@@ -94,26 +93,11 @@ func _hint_text(tool: ToolDef) -> String:
 	return ""
 
 
-func _make_tool(head_size: Vector3) -> Node3D:
-	var root: Node3D = Node3D.new()
-	_pivot.add_child(root)
-	_pivot.rotation.x = RAISED
-	var handle: MeshInstance3D = MeshInstance3D.new()
-	var handle_mesh: BoxMesh = BoxMesh.new()
-	handle_mesh.size = Vector3(0.05, 0.05, 0.75)
-	handle_mesh.material = _material(HANDLE_COLOR)
-	handle.mesh = handle_mesh
-	handle.position = Vector3(0.0, 0.0, -0.375)
-	root.add_child(handle)
-	var head: MeshInstance3D = MeshInstance3D.new()
-	var head_mesh: BoxMesh = BoxMesh.new()
-	head_mesh.size = head_size
-	head_mesh.material = _material(HEAD_COLOR)
-	head.mesh = head_mesh
-	head.position = Vector3(0.0, 0.0, -0.72)
-	root.add_child(head)
-	root.visible = false
-	return root
+func _hold(hand: Node3D, kind: String) -> Node3D:
+	var tool: Node3D = ToolModels.make(kind)
+	tool.visible = false
+	hand.add_child(tool)
+	return tool
 
 
 func _make_ring(color: Color) -> MeshInstance3D:

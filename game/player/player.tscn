@@ -1,4 +1,4 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://game/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://game/player/interaction_component.gd" id="2"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://game/player/harvest_component.gd" id="5"]
 [ext_resource type="Script" path="res://presentation/vfx/tool_visual.gd" id="6"]
 [ext_resource type="Script" path="res://presentation/character/character_visual.gd" id="7"]
+[ext_resource type="Script" path="res://presentation/character/player_animator.gd" id="8"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.4
@@ -48,6 +49,12 @@ script = ExtResource("4")
 [node name="HarvestComponent" type="Node" parent="."]
 script = ExtResource("5")
 
-[node name="ToolVisual" type="Node3D" parent="." node_paths=PackedStringArray("harvest")]
+[node name="ToolVisual" type="Node3D" parent="." node_paths=PackedStringArray("harvest", "body")]
 script = ExtResource("6")
+harvest = NodePath("../HarvestComponent")
+body = NodePath("../Body")
+
+[node name="Animator" type="Node" parent="." node_paths=PackedStringArray("body", "harvest")]
+script = ExtResource("8")
+body = NodePath("../Body")
 harvest = NodePath("../HarvestComponent")

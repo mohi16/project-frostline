@@ -1,79 +1,81 @@
 extends Node3D
-## What a worker carries, as a small stack on its back (one block per whole unit), its status label,
-## and (QOL-E) its job made visible: the profession's tool in hand, swung while working, and a small
-## bob while walking. Read-only.
+## What a worker carries (Character C: resource-shaped pieces on its back, LoadPieces), its status
+## label, and (QOL-E) its job made visible. Character B: the shared figure animates by the worker's task:
+## walking and running by its actual speed, the tool loop while working (rate matched to its
+## strikes), sitting out a Cold Surge, picking up and unloading gestures, arms holding a load on the
+## way to storage. The tool is in the hand while working and hangs on the back otherwise; breath
+## clouds show on frozen ground. Read-only.
 
-const SLOT_HEIGHT: float = 0.15
 const WORKER_LABEL_DISTANCE: float = 10.0
-const BACK: Vector3 = Vector3(0.0, 0.9, -0.32)
-const HAND: Vector3 = Vector3(0.38, 0.95, 0.1)
-const SWING_SPEED: float = 9.0
-const SWING_ANGLE: float = 0.9
-const BOB_SPEED: float = 11.0
-const BOB_HEIGHT: float = 0.05
-const HANDLE_COLOR: Color = Color(0.45, 0.3, 0.18)
-const HEAD_COLOR: Color = Color(0.6, 0.63, 0.68)
+## Bottom centre of the carried load behind the worker (the figure faces +Z).
+const BACK: Vector3 = Vector3(0.0, 0.75, -0.3)
 const FIGURE_HEIGHT: float = 1.6
+const TOOL_CLIPS: Dictionary[String, StringName] = {"axe": &"Chopping", "pickaxe": &"Pickaxing", "rod": &"Fishing_Idle"}
+const SHELTER_CLIP: StringName = &"Sit_Floor_Idle"
+const COLLECT_CLIP: StringName = &"PickUp"
+const UNLOAD_CLIP: StringName = &"Interact"
+const HAULING: Array[Worker.Task] = [Worker.Task.TO_STORAGE, Worker.Task.UNLOAD]
 
 @export var worker: Worker
-@export var load_mesh: Mesh
 
+var body: CharacterVisual
 var _blocks: Array[MeshInstance3D] = []
 var _tool: Node3D
-var _time: float = 0.0
-var _last_position: Vector3 = Vector3.INF
+var _stowed: Node3D
+var _resource_id: String = ""
+var _tool_kind: String = ""
+var _last_task: Worker.Task = Worker.Task.IDLE
 
 
 func _ready() -> void:
 	# Character A: the shared survivor figure, jacket coloured by profession.
-	var body: CharacterVisual = CharacterVisual.new()
+	body = CharacterVisual.new()
 	body.name = "Body"
 	body.variant = CharacterVisual.Variant.WORKER
 	body.profession = worker.site.def.profession.id if worker.site != null else "settler"
 	body.height = FIGURE_HEIGHT
 	add_child(body)
-	_tool = Node3D.new()
-	_tool.position = HAND
-	add_child(_tool)
-	var rod: bool = worker.site != null and worker.site.def.profession.tool_kind == "rod"
-	_part(Vector3(0.04, 0.04, 1.1 if rod else 0.6), Vector3(0, 0, -0.3), HANDLE_COLOR)
-	if not rod:
-		_part(Vector3(0.05, 0.18, 0.12), Vector3(0, 0.05, -0.58), HEAD_COLOR)
+	_tool_kind = worker.site.def.profession.tool_kind if worker.site != null else ""
+	_tool = ToolModels.make(_tool_kind)
+	body.attachment("RightHand").add_child(_tool)
+	_stowed = ToolModels.make(_tool_kind)
+	body.stow(_stowed)
+	_resource_id = worker.site.def.profession.resource_id if worker.site != null else ""
 
 
-func _part(size: Vector3, at: Vector3, color: Color) -> void:
-	var mesh: BoxMesh = BoxMesh.new()
-	mesh.size = size
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = color
-	mesh.material = material
-	var part: MeshInstance3D = MeshInstance3D.new()
-	part.mesh = mesh
-	part.position = at
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_tool.add_child(part)
-
-
-func _process(delta: float) -> void:
-	_time += delta
-	var working: bool = worker.task == Worker.Task.CHOP
-	_tool.rotation.x = -SWING_ANGLE * (0.5 + 0.5 * sin(_time * SWING_SPEED)) if working else 0.0
-	var moved: bool = _last_position != Vector3.INF and _last_position.distance_to(worker.global_position) > 0.0005
-	position.y = absf(sin(_time * BOB_SPEED)) * BOB_HEIGHT if moved else 0.0
-	_last_position = worker.global_position
+func _process(_delta: float) -> void:
+	var task: Worker.Task = worker.task
+	var clip: StringName = TOOL_CLIPS.get(_tool_kind, &"")
+	body.task = clip if task == Worker.Task.CHOP else (SHELTER_CLIP if task == Worker.Task.SHELTER else &"")
+	body.task_rate = 1.0
+	if task == Worker.Task.CHOP and CharacterVisual.STRIKES.has(clip):
+		# One strike cycle of the clip per game strike (the tool's swing time over productivity).
+		var productivity: float = Sim.simulation.workforce.productivity(worker.settler_id)
+		var interval: float = HarvestComponent.tool_for(_tool_kind).swing_seconds / maxf(productivity, 0.01)
+		body.task_rate = CharacterVisual.STRIKES[clip].y / interval
+	if task != _last_task:
+		if task == Worker.Task.COLLECT:
+			body.play_once(COLLECT_CLIP)
+		elif task == Worker.Task.UNLOAD:
+			body.play_once(UNLOAD_CLIP)
+	_last_task = task
+	var ledger: ResourceLedger = Sim.simulation.ledger
+	var carried: int = ledger.get_inventory_total(worker.inventory()) if ledger.has_inventory(worker.inventory()) else 0
+	body.carrying = carried > 0 and task in HAULING
+	_tool.visible = task == Worker.Task.CHOP
+	_stowed.visible = not _tool.visible
+	body.breath.intensity = BreathPuffs.intensity_for(not Sim.simulation.heat.is_point_thawed(Vector2(worker.global_position.x, worker.global_position.z)))
 	var status: Label3D = worker.get_node("%Status")
 	# QOL-D: worker text only near the player (FB-01); the worker overview comes in QOL-E.
 	status.visible = NearLabel.player_within(worker, WORKER_LABEL_DISTANCE)
 	if status.visible:
 		status.text = worker.status_text()
-	var ledger: ResourceLedger = Sim.simulation.ledger
-	var units: int = floori(ledger.get_inventory_total(worker.inventory()) / float(ResourceLedger.MILLI_PER_UNIT)) if ledger.has_inventory(worker.inventory()) else 0
-	while _blocks.size() < units:
-		var block: MeshInstance3D = MeshInstance3D.new()
-		block.mesh = load_mesh
-		block.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(block)
-		block.position = BACK + Vector3.UP * SLOT_HEIGHT * _blocks.size()
-		_blocks.append(block)
-	while _blocks.size() > units:
+	@warning_ignore("integer_division")
+	var pieces: int = LoadPieces.pieces(carried / ResourceLedger.MILLI_PER_UNIT)
+	while _blocks.size() < pieces:
+		var piece: MeshInstance3D = LoadPieces.make(_resource_id)
+		add_child(piece)
+		piece.position = BACK + LoadPieces.slot(_blocks.size())
+		_blocks.append(piece)
+	while _blocks.size() > pieces:
 		_blocks.pop_back().queue_free()

@@ -2,6 +2,7 @@ extends GutTest
 ## Phase 8A in the Region 1 level: survivors frozen in the ice, freed by the frost line, rescued by
 ## walking up when a bed and food are ready, then walking home to the shelter.
 
+const SETTLER_FIGURES := preload("res://presentation/vfx/settler_figures.gd")
 const MAIN_SCENE: PackedScene = preload("res://game/world/main.tscn")
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
@@ -51,7 +52,8 @@ func test_freed_survivor_is_rescued_by_walking_up_and_walks_home() -> void:
 	var settler: Node3D = figures.get_child(0)
 	var shelter: Node3D = _main.get_node("ShelterSite")
 	var start: float = settler.global_position.distance_to(shelter.global_position)
-	await wait_physics_frames(120)
+	# Character B: they cheer where they were found first, then walk.
+	await wait_physics_frames(120 + ceili(SETTLER_FIGURES.RESCUE_SECONDS * 60))
 	assert_lt(settler.global_position.distance_to(shelter.global_position), start - 2.0, "walks home to the shelter")
 
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bm7d1semss62n"
-path="res://.godot/imported/axe_2handed.gltf-d2df891faf222a105c344ebadf438523.scn"
+uid="uid://cahg8heo4uia5"
+path="res://.godot/imported/axe_1handed.gltf-c136a6dc36db9097ca2762a612aef28a.scn"
 
 [deps]
 
-source_file="res://assets/characters/kaykit/tools/axe_2handed.gltf"
-dest_files=["res://.godot/imported/axe_2handed.gltf-d2df891faf222a105c344ebadf438523.scn"]
+source_file="res://assets/characters/kaykit/tools/axe_1handed.gltf"
+dest_files=["res://.godot/imported/axe_1handed.gltf-c136a6dc36db9097ca2762a612aef28a.scn"]
 
 [params]
 

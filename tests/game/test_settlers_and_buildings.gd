@@ -138,14 +138,15 @@ func test_a_working_lumberjack_swings_the_axe() -> void:
 	_sim.tick()
 	await wait_physics_frames(2)
 	var worker: Worker = _scheduler.get_worker(SETTLER)
-	var visual: Node3D = worker.get_node("Visual")
+	var body: CharacterVisual = worker.get_node("Visual/Body")
+	assert_true(body.attachment("RightHand").get_child_count() > 0, "the axe is in the hand (Character B)")
 	var swung: bool = false
 	for i: int in PHYSICS_HZ * 60:
 		await wait_process_frames(1)
-		if worker.task == Worker.Task.CHOP and absf((visual._tool as Node3D).rotation.x) > 0.2:
+		if worker.task == Worker.Task.CHOP and body.task == &"Chopping" and body.task_rate > 0.0:
 			swung = true
 			break
-	assert_true(swung, "the axe moves while chopping")
+	assert_true(swung, "the chopping loop plays while chopping")
 
 
 func _site(site_id: String) -> ConstructionSite:

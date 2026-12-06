@@ -10,6 +10,13 @@ extends Node3D
 ## shadow) and simplified levels of detail; meshes and recoloured atlases are built once per look and
 ## shared. Attachment points (BoneAttachment3D, for tools, loads and later equipment):
 ##   RightHand (bone handslot.r), LeftHand (handslot.l), Back (chest), Head (head).
+##
+## Character B: an AnimationTree blends idle, walk and run by the figure's actual ground speed (measured
+## from its own movement, never from input), with the gait clips played back at actual speed / authored
+## ground speed so the feet do not slide. Drivers (PlayerAnimator, the worker visual, survivor spots)
+## set `task` (a looping clip, optionally locked to a strike cycle with `task_phase`), `carrying`,
+## `shiver`, `frozen` and `face_point`, and fire one-shots with play_once(). Animation never changes
+## game state.
 
 enum Variant { PLAYER, WORKER, SURVIVOR }
 
@@ -26,7 +33,43 @@ const ANIMATION_SOURCES: Array[String] = [
 ]
 ## Clips that repeat; the rest play once.
 const LOOPING: Array[StringName] = [&"Idle_A", &"Idle_B", &"Walking_A", &"Walking_B", &"Walking_C",
-	&"Running_A", &"Running_B", &"Chopping", &"Pickaxing", &"Fishing_Idle", &"Sit_Floor_Idle", &"Working_A"]
+	&"Running_A", &"Running_B", &"Chopping", &"Pickaxing", &"Fishing_Idle", &"Sit_Floor_Idle", &"Working_A",
+	&"Holding_A"]
+const WALK: StringName = &"Walking_A"
+const RUN: StringName = &"Running_A"
+const CARRY: StringName = &"Holding_A"
+## Ground speed the in-place gait clips are authored for, model units per second at playback 1: the
+## planted foot's travel (tests/game/test_character_animation.gd measures them again from the clips).
+const WALK_GROUND_SPEED: float = 0.8
+const RUN_GROUND_SPEED: float = 3.06
+## Gait by actual speed (m/s): idle below IDLE_BELOW, walking from WALK_FULL, running from RUN_FULL.
+const IDLE_BELOW: float = 0.15
+const WALK_FULL: float = 0.6
+const RUN_FROM: float = 1.1
+const RUN_FULL: float = 1.8
+const PLAYBACK_MIN: float = 0.4
+const PLAYBACK_MAX: float = 3.0
+const SPEED_SMOOTHING: float = 12.0
+## Seconds of movement one speed measurement spans.
+const SPEED_WINDOW: float = 0.1
+const BLEND_RATE: float = 10.0
+const TURN_RATE: float = 14.0
+## Tool loops whose strikes line up with the game's strikes: clip -> (time of the hit in the clip,
+## length of one strike cycle), seconds, measured from the hand's lowest point.
+const STRIKES: Dictionary[StringName, Vector2] = {&"Chopping": Vector2(0.46, 1.3333), &"Pickaxing": Vector2(0.28, 0.9333)}
+## Bones a one-shot moves while the legs keep walking (carry, pick up on the move).
+const UPPER_BODY: Array[String] = ["spine", "chest", "head", "upperarm.l", "lowerarm.l", "wrist.l", "hand.l",
+	"handslot.l", "upperarm.r", "lowerarm.r", "wrist.r", "hand.r", "handslot.r"]
+const SKELETON_PATH: String = "Rig_Medium/Skeleton3D:"
+const ONE_SHOT_FADE_IN: float = 0.12
+const ONE_SHOT_FADE_OUT: float = 0.25
+const SHIVER_HZ: float = 11.0
+const SHIVER_DEGREES: float = 2.2
+## Character C, in the rig's rest space (model units, the model faces +Z): breath leaves the mouth,
+## a tool not in use hangs diagonally across the back.
+const MOUTH: Vector3 = Vector3(0.0, 1.45, 0.5)
+const STOW_POSITION: Vector3 = Vector3(0.12, 0.5, -0.62)
+const STOW_TILT: float = 0.6
 const IDLE: Dictionary[Variant, StringName] = {Variant.PLAYER: &"Idle_A", Variant.WORKER: &"Idle_A", Variant.SURVIVOR: &"Idle_B"}
 ## Model parts left out: the rogue's face mask (a visible face reads as a person).
 const SKIPPED_PARTS: Array[String] = ["_Mask"]
@@ -61,18 +104,52 @@ const LOD_NORMAL_SPLIT_DEGREES: float = 60.0
 ## The player turns with look_at (forward -Z); workers and figures face +Z like the model.
 @export var faces_minus_z: bool = false
 
+## The figure's measured ground speed (m/s), smoothed.
+var speed: float = 0.0
+## A looping clip that replaces locomotion (chopping, fishing, sitting out a surge); &"" for none.
+var task: StringName = &""
+## 0..1 through the current strike cycle (STRIKES clips): the clip is held to it. -1 plays freely.
+var task_phase: float = -1.0
+## Playback rate of a freely playing task.
+var task_rate: float = 1.0
+## Arms hold a load while the legs walk.
+var carrying: bool = false
+## Cold: a fast small tremble.
+var shiver: bool = false
+## Frozen in the ice: the pose stops.
+var frozen: bool = false
+## Turn to face this point (a tree being chopped); Vector3.INF follows the body's own facing.
+var face_point: Vector3 = Vector3.INF
+
 ## Shared per look: merged mesh. And one animation library for every figure.
 static var _meshes: Dictionary[String, Mesh] = {}
 static var _library: AnimationLibrary = null
 
 var skeleton: Skeleton3D
-var animation_player: AnimationPlayer
+var animation_tree: AnimationTree
 var figure: MeshInstance3D
+var model: Node3D
+## Breath clouds at the mouth (player and workers); drivers set breath.intensity.
+var breath: BreathPuffs = null
 var _attachments: Dictionary[String, BoneAttachment3D] = {}
+var _blend: AnimationNodeBlendTree
+var _last_position: Vector3 = Vector3.INF
+var _window_distance: float = 0.0
+var _window_time: float = 0.0
+var _measured: float = 0.0
+var _current_task: StringName = &""
+var _working: float = 0.0
+var _carry: float = 0.0
+var _yaw: float = NAN
+var _time: float = 0.0
+## A survivor in the ice: frozen still until the thaw frees them, then shivering.
+var _spot: SurvivorSpot = null
 
 
 func _ready() -> void:
-	var model: Node3D = (load(MODELS[variant]) as PackedScene).instantiate()
+	# Animates on while the body is frozen (an open menu disables the player node).
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	model = (load(MODELS[variant]) as PackedScene).instantiate()
 	model.name = "Model"
 	skeleton = model.find_child("Skeleton3D", true, false)
 	var parts: Array[MeshInstance3D] = []
@@ -95,19 +172,146 @@ func _ready() -> void:
 	if faces_minus_z:
 		model.rotation.y = PI
 	add_child(model)
-	animation_player = AnimationPlayer.new()
-	animation_player.name = "AnimationPlayer"
-	# Keeps breathing while the body is frozen (an open menu disables the player node).
-	animation_player.process_mode = Node.PROCESS_MODE_ALWAYS
-	model.add_child(animation_player)
-	animation_player.add_animation_library(&"", library())
-	animation_player.play(IDLE[variant])
+	animation_tree = AnimationTree.new()
+	animation_tree.name = "AnimationTree"
+	animation_tree.add_animation_library(&"", library())
+	animation_tree.tree_root = _build_tree()
+	model.add_child(animation_tree)
+	animation_tree.active = true
+	var ancestor: Node = get_parent()
+	while ancestor != null and _spot == null:
+		_spot = ancestor as SurvivorSpot
+		ancestor = ancestor.get_parent()
 	for bone: String in ATTACHMENTS:
 		var attachment: BoneAttachment3D = BoneAttachment3D.new()
 		attachment.name = ATTACHMENTS[bone]
 		attachment.bone_name = bone
 		skeleton.add_child(attachment)
 		_attachments[ATTACHMENTS[bone]] = attachment
+	if variant != Variant.SURVIVOR:
+		breath = BreathPuffs.new()
+		attach_in_rest_space("Head", breath, Transform3D(Basis.IDENTITY, MOUTH))
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	# Distance over a short window: right whether the body moves in physics ticks or in frames.
+	var at: Vector3 = global_position
+	if _last_position != Vector3.INF:
+		_window_distance += Vector2(at.x - _last_position.x, at.z - _last_position.z).length()
+		_window_time += delta
+	_last_position = at
+	if _window_time >= SPEED_WINDOW:
+		_measured = _window_distance / _window_time
+		_window_distance = 0.0
+		_window_time = 0.0
+	speed = lerpf(speed, _measured, 1.0 - exp(-SPEED_SMOOTHING * delta))
+	if _spot != null:
+		frozen = not Sim.simulation.discoveries.is_revealed(_spot.survivor_id)
+		shiver = not frozen
+	animation_tree.active = not frozen
+	if frozen:
+		return
+	var weight: float = 1.0 - exp(-BLEND_RATE * delta)
+	var model_scale: float = model.scale.x
+	animation_tree.set(&"parameters/move/blend_amount", clampf((speed - IDLE_BELOW) / (WALK_FULL - IDLE_BELOW), 0.0, 1.0))
+	animation_tree.set(&"parameters/gait/blend_amount", clampf((speed - RUN_FROM) / (RUN_FULL - RUN_FROM), 0.0, 1.0))
+	animation_tree.set(&"parameters/walk_speed/scale", clampf(playback_scale(maxf(speed, WALK_FULL), WALK_GROUND_SPEED, model_scale), PLAYBACK_MIN, PLAYBACK_MAX))
+	animation_tree.set(&"parameters/run_speed/scale", clampf(playback_scale(maxf(speed, RUN_FROM), RUN_GROUND_SPEED, model_scale), PLAYBACK_MIN, PLAYBACK_MAX))
+	if task != _current_task and task != &"":
+		(_blend.get_node(&"task") as AnimationNodeAnimation).animation = task
+		animation_tree.set(&"parameters/task_seek/seek_request", 0.0)
+	if task != &"":
+		_current_task = task
+	_working = lerpf(_working, 1.0 if task != &"" else 0.0, weight)
+	animation_tree.set(&"parameters/working/blend_amount", _working)
+	if task != &"" and task_phase >= 0.0 and STRIKES.has(task):
+		animation_tree.set(&"parameters/task_seek/seek_request", strike_time(task, task_phase))
+		animation_tree.set(&"parameters/task_speed/scale", 0.0)
+	else:
+		animation_tree.set(&"parameters/task_speed/scale", task_rate)
+	_carry = lerpf(_carry, 1.0 if carrying else 0.0, weight)
+	animation_tree.set(&"parameters/carry/blend_amount", _carry)
+	rotation.z = deg_to_rad(SHIVER_DEGREES) * sin(_time * SHIVER_HZ * TAU) if shiver else 0.0
+	_turn(delta)
+
+
+## Fires a clip once over the current pose: the whole body, or only the upper body (legs keep walking).
+func play_once(clip: StringName, upper_body_only: bool = false) -> void:
+	(_blend.get_node(&"shot_clip") as AnimationNodeAnimation).animation = clip
+	(_blend.get_node(&"shot") as AnimationNodeOneShot).filter_enabled = upper_body_only
+	animation_tree.set(&"parameters/shot/request", AnimationNodeOneShot.ONE_SHOT_REQUEST_FIRE)
+
+
+func is_playing_once() -> bool:
+	return animation_tree.get(&"parameters/shot/active")
+
+
+## Gait playback rate that keeps the feet planted: actual speed over the clip's authored ground speed
+## at the figure's scale (pure; tested).
+static func playback_scale(actual_speed: float, authored_units_per_second: float, model_scale: float) -> float:
+	return actual_speed / (authored_units_per_second * model_scale)
+
+
+## Clip time of a strike-locked tool loop at a phase of the strike cycle: phase 0 is the hit, the
+## wind-up runs up to the next hit at phase 1 (pure; tested).
+static func strike_time(clip: StringName, phase: float) -> float:
+	var strike: Vector2 = STRIKES[clip]
+	var length: float = library().get_animation(clip).length
+	return fposmod(strike.x + clampf(phase, 0.0, 1.0) * strike.y, length)
+
+
+# Smoothed facing: toward face_point, else the body's own facing.
+func _turn(delta: float) -> void:
+	var own: float = global_rotation.y + (PI if faces_minus_z else 0.0)
+	var desired: float = own
+	if face_point != Vector3.INF:
+		var to_point: Vector3 = face_point - global_position
+		if Vector2(to_point.x, to_point.z).length() > 0.05:
+			desired = atan2(to_point.x, to_point.z)
+	_yaw = desired if is_nan(_yaw) else lerp_angle(_yaw, desired, 1.0 - exp(-TURN_RATE * delta))
+	model.rotation.y = wrapf(_yaw - global_rotation.y, -PI, PI)
+
+
+# idle / walk / run by speed -> a looping task over it -> arms holding a load -> one-shots on top.
+func _build_tree() -> AnimationNodeBlendTree:
+	_blend = AnimationNodeBlendTree.new()
+	var clips: Dictionary[StringName, StringName] = {&"idle": IDLE[variant], &"walk": WALK, &"run": RUN,
+		&"task": IDLE[variant], &"hold": CARRY, &"shot_clip": &"Interact"}
+	for node: StringName in clips:
+		var animation: AnimationNodeAnimation = AnimationNodeAnimation.new()
+		animation.animation = clips[node]
+		_blend.add_node(node, animation)
+	for node: StringName in [&"walk_speed", &"run_speed", &"task_speed"]:
+		_blend.add_node(node, AnimationNodeTimeScale.new())
+	_blend.add_node(&"task_seek", AnimationNodeTimeSeek.new())
+	for node: StringName in [&"gait", &"move", &"working", &"carry"]:
+		_blend.add_node(node, AnimationNodeBlend2.new())
+	var shot: AnimationNodeOneShot = AnimationNodeOneShot.new()
+	shot.fadein_time = ONE_SHOT_FADE_IN
+	shot.fadeout_time = ONE_SHOT_FADE_OUT
+	_blend.add_node(&"shot", shot)
+	var carry: AnimationNodeBlend2 = _blend.get_node(&"carry")
+	carry.filter_enabled = true
+	for bone: String in UPPER_BODY:
+		shot.set_filter_path(NodePath(SKELETON_PATH + bone), true)
+		carry.set_filter_path(NodePath(SKELETON_PATH + bone), true)
+	_blend.connect_node(&"walk_speed", 0, &"walk")
+	_blend.connect_node(&"run_speed", 0, &"run")
+	_blend.connect_node(&"gait", 0, &"walk_speed")
+	_blend.connect_node(&"gait", 1, &"run_speed")
+	_blend.connect_node(&"move", 0, &"idle")
+	_blend.connect_node(&"move", 1, &"gait")
+	_blend.connect_node(&"task_seek", 0, &"task")
+	_blend.connect_node(&"task_speed", 0, &"task_seek")
+	_blend.connect_node(&"working", 0, &"move")
+	_blend.connect_node(&"working", 1, &"task_speed")
+	_blend.connect_node(&"carry", 0, &"working")
+	_blend.connect_node(&"carry", 1, &"hold")
+	_blend.connect_node(&"shot", 0, &"carry")
+	_blend.connect_node(&"shot", 1, &"shot_clip")
+	_blend.connect_node(&"output", 0, &"shot")
+	return _blend
 
 
 ## The recolour key: the variant, or a worker's profession.
@@ -123,6 +327,19 @@ func look_id() -> String:
 ## RightHand, LeftHand, Back or Head.
 func attachment(point: String) -> BoneAttachment3D:
 	return _attachments.get(point)
+
+
+## Adds node to an attachment so that it sits at `placement` (rig rest space: model units, model
+## facing +Z) and then follows that bone.
+func attach_in_rest_space(point: String, node: Node3D, placement: Transform3D) -> void:
+	var bone: int = skeleton.find_bone(ATTACHMENTS.find_key(point))
+	node.transform = skeleton.get_bone_global_rest(bone).affine_inverse() * placement
+	attachment(point).add_child(node)
+
+
+## A tool not in use, hung across the back.
+func stow(tool: Node3D) -> void:
+	attach_in_rest_space("Back", tool, Transform3D(Basis(Vector3.BACK, STOW_TILT), STOW_POSITION))
 
 
 ## Every clip of the KayKit animation packs, shared by all figures.

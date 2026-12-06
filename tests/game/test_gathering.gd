@@ -215,11 +215,14 @@ func test_never_gathers_what_has_nowhere_to_go() -> void:
 	assert_lt(_ledger.get_inventory_total(PLAYER), Sim.balance.backpack_capacity_milli, "backpack never fills with stuck food")
 
 
-func test_backpack_stack_shows_one_block_per_unit() -> void:
+func test_backpack_shows_countable_pieces() -> void:
+	# Character C: one resource-shaped piece per three units, per resource.
 	_teleport(IDLE_SPOT)
-	_ledger.produce(PLAYER, "wood", 3000)
+	_ledger.produce(PLAYER, "wood", 7000)
 	_ledger.produce(PLAYER, "food", 1000)
-	assert_eq(_player.get_node("BackpackStack").get_child_count(), 4)
+	assert_eq(_player.get_node("BackpackStack").get_child_count(), LoadPieces.pieces(7) + LoadPieces.pieces(1))
+	assert_eq(LoadPieces.pieces(24), 8, "a full pack is eight pieces")
+	assert_eq(LoadPieces.pieces(0), 0)
 
 
 func _node_of(resource_id: String) -> GatherNode:

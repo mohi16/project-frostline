@@ -15,7 +15,7 @@
     "nodes" : [
         {
             "mesh" : 0,
-            "name" : "axe_2handed"
+            "name" : "axe_1handed"
         }
     ],
     "materials" : [
@@ -33,7 +33,7 @@
     ],
     "meshes" : [
         {
-            "name" : "axe_2handed",
+            "name" : "axe_1handed",
             "primitives" : [
                 {
                     "attributes" : {
@@ -64,61 +64,61 @@
         {
             "bufferView" : 0,
             "componentType" : 5126,
-            "count" : 591,
+            "count" : 340,
             "max" : [
-                0.619774341583252,
-                1.2916465997695923,
-                0.1309015303850174
+                0.12546317279338837,
+                0.9713736176490784,
+                0.09248148649930954
             ],
             "min" : [
-                -0.619774341583252,
-                -0.43298184871673584,
-                -0.13089920580387115
+                -0.5888571739196777,
+                -0.27304908633232117,
+                -0.09248033910989761
             ],
             "type" : "VEC3"
         },
         {
             "bufferView" : 1,
             "componentType" : 5126,
-            "count" : 591,
+            "count" : 340,
             "type" : "VEC2"
         },
         {
             "bufferView" : 2,
             "componentType" : 5126,
-            "count" : 591,
+            "count" : 340,
             "type" : "VEC3"
         },
         {
             "bufferView" : 3,
             "componentType" : 5123,
-            "count" : 1524,
+            "count" : 822,
             "type" : "SCALAR"
         }
     ],
     "bufferViews" : [
         {
             "buffer" : 0,
-            "byteLength" : 7092,
+            "byteLength" : 4080,
             "byteOffset" : 0,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 4728,
-            "byteOffset" : 7092,
+            "byteLength" : 2720,
+            "byteOffset" : 4080,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 7092,
-            "byteOffset" : 11820,
+            "byteLength" : 4080,
+            "byteOffset" : 6800,
             "target" : 34962
         },
         {
             "buffer" : 0,
-            "byteLength" : 3048,
-            "byteOffset" : 18912,
+            "byteLength" : 1644,
+            "byteOffset" : 10880,
             "target" : 34963
         }
     ],
@@ -130,8 +130,8 @@
     ],
     "buffers" : [
         {
-            "byteLength" : 21960,
-            "uri" : "axe_2handed.bin"
+            "byteLength" : 12524,
+            "uri" : "axe_1handed.bin"
         }
     ]
 }

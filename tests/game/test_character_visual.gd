@@ -14,7 +14,7 @@ func test_every_variant_is_one_skinned_surface_with_attachments_and_an_idle() ->
 		assert_not_null(body.figure.skin)
 		for point: String in ["RightHand", "LeftHand", "Back", "Head"]:
 			assert_not_null(body.attachment(point), point)
-		assert_true(body.animation_player.is_playing(), "idles")
+		assert_true(body.animation_tree.active, "animates")
 		var top: float = body.figure.mesh.get_aabb().end.y * body.get_node("Model").scale.y
 		assert_almost_eq(top, body.height, 0.01, "stands at its height")
 

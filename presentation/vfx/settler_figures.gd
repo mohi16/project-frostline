@@ -19,6 +19,9 @@ const WANDER_PAUSE_MIN: float = 2.0
 const WANDER_PAUSE_MAX: float = 6.0
 const ARRIVED: float = 0.1
 const FIGURE_HEIGHT: float = 1.6
+## Character B: a rescued survivor cheers where they were found, then walks to the shelter.
+const RESCUE_CLIP: StringName = &"Cheering"
+const RESCUE_SECONDS: float = 1.6
 
 ## survivor id -> {"node": Node3D, "target": Vector3, "pause": float, "angle": float}
 var _figures: Dictionary[String, Dictionary] = {}
@@ -38,6 +41,9 @@ func _process(delta: float) -> void:
 	for survivor_id: String in _figures:
 		var figure: Dictionary = _figures[survivor_id]
 		var node: Node3D = figure["node"]
+		if float(figure.get("hold", 0.0)) > 0.0:
+			figure["hold"] = float(figure["hold"]) - delta
+			continue
 		var target: Vector3 = figure["target"]
 		var to_target: Vector3 = target - node.global_position
 		to_target.y = 0.0
@@ -81,6 +87,8 @@ static func idle_text(settler_id: String) -> String:
 func _on_rescued(survivor_id: String) -> void:
 	var found: Vector2 = Sim.simulation.population.get_survivor_position(survivor_id)
 	_spawn(survivor_id, Vector3(found.x, 0.0, found.y))
+	_figures[survivor_id]["hold"] = RESCUE_SECONDS
+	((_figures[survivor_id]["node"] as Node3D).get_child(0) as CharacterVisual).play_once(RESCUE_CLIP)
 
 
 func _spawn(survivor_id: String, at: Vector3) -> void:

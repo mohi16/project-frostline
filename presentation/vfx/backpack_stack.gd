@@ -4,8 +4,6 @@ extends Node3D
 ## (storage, a construction site or a log/fragment on the ground); gathered blocks drop in from above.
 
 const PLAYER: String = Simulation.PLAYER_INVENTORY
-const ITEM_SIZE: Vector3 = Vector3(0.5, 0.15, 0.36)
-const ITEM_SPACING: float = 0.16
 const POP_SECONDS: float = 0.25
 const POP_DROP_HEIGHT: float = 0.5
 const POP_SQUASH: Vector3 = Vector3(1.3, 0.6, 1.3)
@@ -19,7 +17,6 @@ const CACHE_GROUP: StringName = &"death_cache_marker"
 
 var _items: Array[MeshInstance3D] = []
 var _item_resources: Array[String] = []
-var _meshes: Dictionary[String, BoxMesh] = {}
 ## Other end of the transfer currently being applied (ledger emits `transferred` before `changed`).
 var _counterpart: String = ""
 
@@ -44,8 +41,9 @@ func _on_changed(inventory_id: String, resource_id: String, amount: int) -> void
 		return
 	var point: Node3D = _point_for(_counterpart)
 	_counterpart = ""
-	@warning_ignore("integer_division") # a block per whole unit
-	var units: int = amount / ResourceLedger.MILLI_PER_UNIT
+	# Character C: resource-shaped pieces, one per LoadPieces.UNITS_PER_PIECE units.
+	@warning_ignore("integer_division")
+	var units: int = LoadPieces.pieces(amount / ResourceLedger.MILLI_PER_UNIT)
 	var shown: int = _item_resources.count(resource_id)
 	for i: int in range(shown, units):
 		_push(resource_id, point)
@@ -54,8 +52,7 @@ func _on_changed(inventory_id: String, resource_id: String, amount: int) -> void
 
 
 func _push(resource_id: String, source: Node3D) -> void:
-	var item: MeshInstance3D = MeshInstance3D.new()
-	item.mesh = _mesh_for(resource_id)
+	var item: MeshInstance3D = LoadPieces.make(resource_id)
 	add_child(item)
 	_items.append(item)
 	_item_resources.append(resource_id)
@@ -138,19 +135,7 @@ func _nearest(nodes: Array[Node]) -> Node3D:
 
 
 func _slot(index: int) -> Vector3:
-	return Vector3.UP * ITEM_SPACING * index
-
-
-func _mesh_for(resource_id: String) -> BoxMesh:
-	if not _meshes.has(resource_id):
-		var material: StandardMaterial3D = StandardMaterial3D.new()
-		material.albedo_color = ResourceColors.of(resource_id)
-		material.roughness = 1.0
-		var mesh: BoxMesh = BoxMesh.new()
-		mesh.size = ITEM_SIZE
-		mesh.material = material
-		_meshes[resource_id] = mesh
-	return _meshes[resource_id]
+	return LoadPieces.slot(index)
 
 
 func _tween() -> Tween:
