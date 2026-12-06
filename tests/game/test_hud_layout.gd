@@ -44,6 +44,25 @@ func test_hud_fits_and_does_not_overlap_at_every_logical_size() -> void:
 		_viewport.free()
 
 
+func test_storage_panel_fits_every_logical_size() -> void:
+	# QOL-H: the storage panel at its fullest (plots strip, a refusal with the reserve override).
+	for size: Vector2i in LOGICAL_SIZES:
+		await _load_busy_game(size)
+		var menus: GameMenus = _main.get_node("GameMenus")
+		Sim.simulation.ledger.produce(STORAGE, "stone", 20000)
+		Sim.simulation.ledger.consume(PLAYER, "food", Sim.simulation.ledger.get_amount(PLAYER, "food"))
+		menus.open_storage()
+		menus._show_message(StorageCommands.reason_text(TransactionResult.rejection(1000, StorageCommands.FUEL_RESERVE), "wood"))
+		menus._reserve_button.visible = true
+		await wait_seconds(GameMenus.OPEN_SECONDS + 0.1)
+		var panel: Rect2 = menus.storage_panel.get_global_rect()
+		assert_true(Rect2(Vector2.ZERO, Vector2(size)).encloses(panel), "the storage panel fits %s (got %s)" % [size, panel])
+		assert_true((menus.storage_panel.find_child("PlotsStrip", true, false) as Control).visible, "worst case: the plots strip shows")
+		for control: Control in _visible_leaves(menus.storage_panel):
+			assert_true(panel.grow(1.0).encloses(control.get_global_rect()), "%s inside the panel at %s" % [control.name, size])
+		_viewport.free()
+
+
 func test_permanent_hud_is_compact_and_details_wait_for_h() -> void:
 	await _load_busy_game(Vector2i(1280, 800))
 	ViewOptions.heat_overlay = false

@@ -22,6 +22,7 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 | FB-14 | Players walk around hoping to trigger interactions | QOL-B | **fixed** (QOL-B: highlight + prompt) |
 | FB-15 | No plan "now I need more of this"; no intermediate objectives | QOL-F | **fixed** (sub-objectives with quantities and priority, objective marker, tips) |
 | FB-16 | Worker tasks and responsibilities unclear | QOL-E | **fixed** (settlers overview, assignment, visible work) |
+| FB-17 | Storage panel looks like a database form: 18 transfer buttons, default Godot widgets | QOL-H | **built, in review** (two inventories, click to transfer, Frostline theme) |
 
 ## Details
 
@@ -89,3 +90,6 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 
 **Verified:** `tests/game/test_objectives_and_tips.gd` (5): quantities and "stone is the remaining priority"; what opens a closed plot; highlight on a new goal and on O, arrow when off screen; tips close when done or dismissed and do not return; the fuel tip shows endurance and closes only after the player stores wood. `test_hud_layout.gd` now also shows the objective lines and a tip at every logical size. Manual check needed (a window); tips are not saved yet (no game save before Phase 10).
 
+### FB-17 Storage panel looks like a business application (built, QOL-H; in review)
+
+Source: the user's review of the QOL-C panel during the QOL-G playtest. Fix: two inventories side by side (settlement storage, backpack) built from resource cards with large low-poly icons and quantities; a click moves the shared amount (1 / 5 / All) to the other side, Shift-click moves all, a card can be dragged onto the other column; unavailable cards are dimmed with the reason as a tooltip. One "Deposit everything". The fuel reserve sits in a compact fuel row; "Take anyway" appears only after a refused attempt. "Take what open plots need" became a strip that shows only while open plots need something storage can spare. Styled by the reusable `assets/ui/frostline_theme.tres`. Ledger, validation, capacity and reserve rules unchanged.

@@ -39,8 +39,10 @@ func test_interact_at_storage_opens_the_panel_and_freezes_the_player() -> void:
 	assert_true(_menus.storage_panel.visible)
 	assert_eq(_player.process_mode, Node.PROCESS_MODE_DISABLED, "the player stands still while the panel is open")
 	await _tap(&"ui_cancel")
-	assert_false(_menus.storage_panel.visible, "Esc / B closes it")
+	assert_false(_menus.is_open(), "Esc / B closes it")
 	assert_eq(_player.process_mode, Node.PROCESS_MODE_INHERIT)
+	await wait_seconds(GameMenus.CLOSE_SECONDS + 0.1)
+	assert_false(_menus.storage_panel.visible, "hidden once the closing animation ends")
 
 
 func test_take_and_put_one_five_and_all() -> void:
@@ -76,15 +78,19 @@ func test_fuel_reserve_is_shown_and_only_taken_on_purpose() -> void:
 	await _open_storage()
 	var reserve: int = _sim.fuel_reserve_milli("wood")
 	_menus.refresh()
-	assert_string_contains((_menus._storage_rows["wood"]["storage"] as Label).text, "%d kept for fires" % (reserve / UNIT), "the reserve is shown")
+	assert_string_contains(_menus._fuel_label.text, "%d kept for fires" % (reserve / UNIT), "the reserve is shown in the fuel section")
+	var override: Button = _menus.storage_panel.find_child("TakeReserve", true, false)
+	assert_false(override.visible, "no override until the player tries to take the reserve (QOL-H)")
 	_menus.transfer("wood", "withdraw", 0)
 	assert_eq(_sim.ledger.get_amount(STORAGE, "wood"), reserve, "the fuel reserve stays")
+	assert_false(override.visible)
 	var result: TransactionResult = _menus.transfer("wood", "withdraw", 1)
 	assert_false(result.ok)
 	assert_string_contains(_message(), "kept for the fires")
-	_menus.set_include_reserve(true)
-	_menus.transfer("wood", "withdraw", 1)
+	assert_true(override.visible, "the refusal offers the override")
+	_menus.take_reserve_anyway()
 	assert_eq(_sim.ledger.get_amount(STORAGE, "wood"), reserve - UNIT, "taken only when asked")
+	assert_false(override.visible)
 
 
 func test_a_pack_full_of_food_is_swapped_for_wood_and_stone_and_delivered() -> void:
@@ -117,15 +123,56 @@ func test_a_pack_full_of_food_is_swapped_for_wood_and_stone_and_delivered() -> v
 
 
 func test_take_what_open_plots_need_in_one_click() -> void:
-	_sim.ledger.produce(STORAGE, "wood", 30 * UNIT)
 	await _open_storage()
-	var panel_button: Button = null
-	for node: Node in _menus.storage_panel.find_children("*", "Button", true, false):
-		if (node as Button).text == "Take what open plots need":
-			panel_button = node
-	assert_not_null(panel_button)
+	assert_false((_menus.storage_panel.find_child("PlotsStrip", true, false) as Control).visible, "hidden while storage has nothing the plots need")
+	_sim.ledger.produce(STORAGE, "wood", 30 * UNIT)
+	await wait_process_frames(2)
+	assert_true((_menus.storage_panel.find_child("PlotsStrip", true, false) as Control).visible, "shown when it applies (QOL-H)")
+	var panel_button: Button = _menus.storage_panel.find_child("TakeForPlots", true, false)
 	panel_button.pressed.emit()
 	assert_eq(_sim.ledger.get_amount(PLAYER, "wood"), 8 * UNIT, "exactly what the campfire still needs")
+
+
+func test_clicking_a_card_moves_the_chosen_amount_across() -> void:
+	# QOL-H: no per-resource buttons; a card click moves the shared amount (1 / 5 / All).
+	_sim.ledger.produce(STORAGE, "stone", 12 * UNIT)
+	await _open_storage()
+	for node: Node in _menus.storage_panel.find_children("*", "Button", true, false):
+		var text: String = (node as Button).text
+		assert_false(text in ["Take 1", "Take 5", "Take all", "Put 1", "Put 5", "Put all"], "no per-resource transfer buttons: " + text)
+	var storage_stone: Button = _card("storage", "stone")
+	var backpack_stone: Button = _card("backpack", "stone")
+	assert_true(backpack_stone.disabled, "nothing carried: the backpack card is disabled")
+	storage_stone.pressed.emit()
+	assert_eq(_sim.ledger.get_amount(PLAYER, "stone"), 1 * UNIT, "the default amount is 1")
+	(_menus.storage_panel.find_child("Amount_5", true, false) as Button).pressed.emit()
+	storage_stone.pressed.emit()
+	assert_eq(_sim.ledger.get_amount(PLAYER, "stone"), 6 * UNIT)
+	await wait_process_frames(1)
+	assert_false(backpack_stone.disabled)
+	(_menus.storage_panel.find_child("Amount_all", true, false) as Button).pressed.emit()
+	backpack_stone.pressed.emit()
+	assert_eq(_sim.ledger.get_amount(PLAYER, "stone"), 0, "All puts everything back")
+	_sim.ledger.produce(PLAYER, "food", 3 * UNIT)
+	(_menus.storage_panel.find_child("DepositAll", true, false) as Button).pressed.emit()
+	assert_eq(_sim.ledger.get_inventory_total(PLAYER), 0, "one Deposit everything action")
+	await wait_process_frames(1)
+	assert_true((_menus.storage_panel.find_child("DepositAll", true, false) as Button).disabled, "nothing left to deposit")
+	_assert_conserved()
+
+
+func test_dragging_a_card_onto_the_other_column_moves_it() -> void:
+	_sim.ledger.produce(STORAGE, "stone", 12 * UNIT)
+	await _open_storage()
+	var data: Dictionary = {"frostline_resource": "stone", "from": "storage"}
+	assert_false(_menus._can_drop(Vector2.ZERO, data, "storage"), "not onto its own column")
+	assert_true(_menus._can_drop(Vector2.ZERO, data, "backpack"))
+	_menus.selected_units = 5
+	_menus._drop_on(Vector2.ZERO, data, "backpack")
+	assert_eq(_sim.ledger.get_amount(PLAYER, "stone"), 5 * UNIT)
+	_menus._drop_on(Vector2.ZERO, {"frostline_resource": "stone", "from": "backpack"}, "storage")
+	assert_eq(_sim.ledger.get_amount(PLAYER, "stone"), 0)
+	_assert_conserved()
 
 
 func test_tab_opens_the_backpack_and_dropping_keeps_the_resource_on_the_ground() -> void:
@@ -146,7 +193,7 @@ func test_tab_opens_the_backpack_and_dropping_keeps_the_resource_on_the_ground()
 	assert_eq(_sim.harvesting.get_drop_amount(drop_id), 5 * UNIT, "on the ground, not deleted")
 	assert_eq(_sim.ledger.get_amount(PLAYER, "food"), 0)
 	await _tap(&"inventory")
-	assert_false(_menus.inventory_panel.visible, "Tab again closes")
+	assert_false(_menus.is_open(), "Tab again closes")
 	await wait_physics_frames(PHYSICS_HZ)
 	assert_eq(_sim.harvesting.get_drop_amount(drop_id), 5 * UNIT, "landed beyond the pickup range: not picked straight back up")
 	_assert_conserved()
@@ -159,6 +206,10 @@ func _open_storage() -> void:
 	assert_true(_menus.storage_panel.visible, "E at storage opens the storage panel")
 
 
+func _card(side: String, resource_id: String) -> Button:
+	return _menus.storage_panel.find_child("Card_%s_%s" % [side, resource_id], true, false)
+
+
 func _tap(action: StringName) -> void:
 	Input.action_press(action)
 	await wait_physics_frames(2)
@@ -167,8 +218,7 @@ func _tap(action: StringName) -> void:
 
 
 func _message() -> String:
-	var labels: Array[Node] = _menus.storage_panel.find_children("*", "Label", true, false)
-	return (labels[-1] as Label).text
+	return _menus.storage_message()
 
 
 func _set_storage(resource_id: String, amount: int) -> void:

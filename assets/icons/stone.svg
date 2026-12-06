@@ -1,4 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <path d="M10 46 L16 24 L32 12 L50 20 L56 42 L44 54 L20 54 Z" fill="#8c949c" stroke="#23282e" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M32 12 L30 30 L16 24 M30 30 L44 54 M30 30 L56 42" fill="none" stroke="#5b636b" stroke-width="2.5"/>
+  <!-- low-poly: faceted rock with a snow cap -->
+  <polygon points="18,24 34,12 30,30" fill="#b6bec6"/>
+  <polygon points="34,12 50,20 30,30" fill="#9aa3ad"/>
+  <polygon points="50,20 56,42 42,38" fill="#7d8691"/>
+  <polygon points="50,20 42,38 30,30" fill="#a7afb8"/>
+  <polygon points="10,46 18,24 30,30" fill="#8c95a0"/>
+  <polygon points="10,46 30,30 20,54" fill="#6d7681"/>
+  <polygon points="30,30 42,38 20,54" fill="#7f8893"/>
+  <polygon points="42,38 44,54 20,54" fill="#5f6872"/>
+  <polygon points="42,38 56,42 44,54" fill="#555d67"/>
+  <polygon points="18,24 34,12 50,20 41,20 33,23 24,26" fill="#e6eef5"/>
+  <polygon points="34,12 50,20 41,20" fill="#c9d8e6"/>
 </svg>

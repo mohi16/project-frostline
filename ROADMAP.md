@@ -35,6 +35,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | QOL-D | Compact HUD, contextual world labels, heating overlay, responsive layout | Done; CI 284/284 (with E, F), merged with approval |
 | QOL-E | Building identity, worker overview and assignment | Done; CI 284/284 (with D, F), merged with approval |
 | QOL-F | Actionable objectives, contextual tutorials | Done; CI 284/284, merged with approval |
+| QOL-H | Storage panel redesign: Frostline UI theme, click-to-transfer inventories | Built on `qol-h-storage-ui`; screenshots for review, waiting for approval |
 | QOL-G | New independent playtest and acceptance | Script ready (docs/PLAYTEST.md); waiting for the playtest |
 | R1 | Region 1 completion: polished vertical slice | Not started |
 | 13 | Visual polish and game feel | Not started |

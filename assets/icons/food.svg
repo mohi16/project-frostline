@@ -1,7 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <g stroke="#2b1d12" stroke-width="3" stroke-linejoin="round">
-    <path d="M8 32 C18 16 38 16 48 32 C38 48 18 48 8 32 Z" fill="#d79a5a"/>
-    <path d="M46 32 L60 20 L58 32 L60 44 Z" fill="#c07f42"/>
-  </g>
-  <circle cx="18" cy="29" r="3" fill="#2b1d12"/>
+  <!-- low-poly: a fish -->
+  <polygon points="26,18 34,10 40,20" fill="#b9733a"/>
+  <polygon points="6,32 26,18 24,32" fill="#e6b073"/>
+  <polygon points="26,18 40,20 24,32" fill="#d99a5c"/>
+  <polygon points="40,20 48,32 24,32" fill="#cc8a4d"/>
+  <polygon points="6,32 24,32 26,46" fill="#bd7a41"/>
+  <polygon points="24,32 48,32 26,46" fill="#a96833"/>
+  <polygon points="48,32 40,44 26,46" fill="#955a2b"/>
+  <polygon points="48,32 60,19 55,32" fill="#d08d4f"/>
+  <polygon points="48,32 55,32 60,45" fill="#a5672f"/>
+  <polygon points="28,46 34,52 36,44" fill="#8d5428"/>
+  <circle cx="15" cy="29" r="2.6" fill="#24160c"/>
 </svg>

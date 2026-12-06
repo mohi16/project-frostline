@@ -72,7 +72,7 @@ static func reason_text(result: TransactionResult, resource_id: String) -> Strin
 		NOTHING_TO_MOVE:
 			return "No %s there to move." % name.to_lower()
 		FUEL_RESERVE:
-			return "%d %s is kept for the fires. Tick \"Take fuel reserve too\" to take it anyway." % [_units(Sim.simulation.fuel_reserve_milli(resource_id)), name.to_lower()]
+			return "%d %s is kept for the fires." % [_units(Sim.simulation.fuel_reserve_milli(resource_id)), name.to_lower()]
 		"destination_full":
 			return "No room left for %s there." % name.to_lower()
 		"source_empty":

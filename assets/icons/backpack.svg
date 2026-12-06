@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- low-poly: a backpack -->
+  <polygon points="24,20 26,10 38,10 40,20 36,20 35,14 29,14 28,20" fill="#3f5466"/>
+  <polygon points="16,22 48,22 52,56 12,56" fill="#587389"/>
+  <polygon points="16,22 32,22 32,56 12,56" fill="#6a879e"/>
+  <polygon points="16,22 48,22 45,36 19,36" fill="#8aa4b8"/>
+  <polygon points="16,22 32,22 32,36 19,36" fill="#9db6c8"/>
+  <polygon points="21,42 43,42 43,52 21,52" fill="#4a6275"/>
+  <polygon points="29,33 35,33 35,39 29,39" fill="#e0a85c"/>
+</svg>

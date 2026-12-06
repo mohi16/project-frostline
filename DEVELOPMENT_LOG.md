@@ -458,3 +458,14 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **Full suite** (first since QOL-C, at the user's instruction): 282/284, the 2 above fixed and re-run (12/12). Not checked in a game window.
 **CI** on `qol-f` (`04b1e66`, includes QOL-D and QOL-E): 284/284. QOL-F **approved** by the user; QOL-D, E and F merged into `main`. QOL-G (independent playtest) is next and is the user's.
+
+## 2026-12-06 — QOL-H: storage panel redesign (FB-17)
+
+**Why:** reviewing the QOL-C storage panel, the user judged it an administrative form (18 per-resource transfer buttons, default Godot widgets) and asked for a survival-game inventory before any new gameplay.
+
+**Built:** `assets/ui/frostline_theme.tres`, a reusable Theme (dark slate-blue panels, muted amber accents, thin frosted borders, hover / pressed / focus / disabled states; variations ResourceCard, AmountToggle, PrimaryButton, IconButton, TitleLabel, HeaderLabel, QuantityLabel, CaptionLabel, WarningLabel, InsetPanel). Both menu panels use it. The storage panel shows Settlement and Backpack columns of resource cards (icon, name, quantity, capacity, an arrow toward where it goes); a click moves the shared amount (1 / 5 / All), Shift-click moves all, dragging a card onto the other column moves it too. Disabled cards are dimmed with the reason as tooltip. One "Deposit everything". Fuel in its own row (stored, kept for fires, endurance, warning colour below the reserve); "Take anyway" only after a refused withdrawal of the reserve (the checkbox is gone). Panels fade and scale in (0.14 s) and out (0.1 s) over a dimmed backdrop; the destination card glows briefly after a move. Transfer sounds come from the existing ledger feedback. New low-poly SVG icons for wood, stone, food, heat, storage, backpack, plus arrow and close. Gamepad A no longer closes the panel (it is also ui_accept, so it pressed and closed at once); B / Esc / E close.
+
+**Decision:** there is no construction menu yet (plots are fixed places in the world), and taking from storage needs the player at the depot. So "Take what open plots need" stays in the storage panel as a construction strip that only appears while open plots need something storage can spare ("Open plots need [wood] 4  [Take for plots]"). Revisit when a construction menu exists.
+
+**Tests:** `test_storage_and_inventory.gd` (10: card click with 1 / 5 / All, no per-resource buttons, disabled states, Deposit everything, drag and drop, reserve override only after a refusal, plots strip), `test_hud_layout.gd` (storage panel at its fullest fits 1280x800, 1422x800, 1280x1024). Targeted: storage 10/10, HUD layout 5/5, interaction 7/7, objectives and tips 5/5, settlers 6/6, architecture 2/2. Rendered review frames with `tools/ui_preview.tscn` (window, with the user's request) in `.godot/ui_qa/`.
+

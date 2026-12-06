@@ -3,33 +3,73 @@ extends CanvasLayer
 ## QOL-C (FB-04, FB-05, FB-12): the storage panel (interact at the storage depot) and the inventory
 ## panel (Tab / gamepad Y). QOL-E (FB-10, FB-16): the Tab panel also lists the settlers: job,
 ## workplace, what they are doing and carrying or why they are idle, with buttons to put them to work
-## at a workplace with a free slot or take them off work (Workforce.assign / unassign). Buttons send StorageCommands, which go through the ledger; this node never
-## changes an amount itself. While a panel is open the player stands still. Close with the same key,
-## Esc / gamepad B, or the Close button. Keyboard, mouse and gamepad (focus navigation) all work.
+## at a workplace with a free slot or take them off work (Workforce.assign / unassign).
+## QOL-H: the storage panel is two inventories side by side (settlement storage, backpack). Clicking
+## a resource card moves the chosen amount (1, 5, All) to the other side; Shift-click moves all, and a
+## card can be dragged onto the other column. The fuel reserve can be taken only after a refused
+## attempt ("Take anyway"). Every move goes through StorageCommands and the ledger; this node never
+## changes an amount, and its animations only show what the ledger already did. Styled by the
+## reusable Frostline theme (assets/ui/frostline_theme.tres). While a panel is open the player stands
+## still. Close with the same key, Esc / gamepad B, or the close button. Keyboard, mouse and gamepad
+## (focus navigation) all work.
 
 const GROUP: StringName = &"game_menus"
 const LAYER: int = 20
+const THEME: Theme = preload("res://assets/ui/frostline_theme.tres")
 const RESOURCES: Array[String] = ["wood", "stone", "food"]
+## The transfer amounts in whole units; 0 = all.
+const AMOUNTS: Array[int] = [1, 5, 0]
 const SMALL_STEP: int = 1
-const LARGE_STEP: int = 5
 const FONT_SIZE: int = 22
 const ICON_SIZE: int = 30
-const PANEL_COLOR: Color = Color(0.06, 0.08, 0.12, 0.92)
 const MESSAGE_COLOR: Color = Color(1.0, 0.7, 0.45)
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
+const FUEL: String = "wood"
+## Sides of the storage panel; a card moves its resource to the other side.
+const STORAGE_SIDE: String = "storage"
+const BACKPACK_SIDE: String = "backpack"
+const STORAGE_WIDTH: float = 720.0
+const CARD_HEIGHT: float = 72.0
+const CARD_ICON: float = 44.0
+const CARD_PADDING: Vector2 = Vector2(14.0, 8.0)
+const ARROW_SIZE: float = 18.0
+const DRAG_ICON: float = 52.0
+const DISABLED_TINT: Color = Color(1.0, 1.0, 1.0, 0.38)
+const ARROW_TINT: Color = Color(1.0, 1.0, 1.0, 0.7)
+const PULSE_TINT: Color = Color(1.45, 1.2, 0.8)
+const PULSE_SECONDS: float = 0.35
+const OPEN_SECONDS: float = 0.14
+const CLOSE_SECONDS: float = 0.1
+const OPEN_SCALE: float = 0.96
+## Dims the world and HUD behind an open panel so the panel reads on its own.
+const SCRIM_COLOR: Color = Color(0.02, 0.035, 0.06, 0.55)
+const PLOT_ICON_SIZE: int = 20
+const HINT: String = "Click a resource to move it across  ·  Shift-click moves all"
+## More than any inventory holds: "all" in whole units.
+const ALL_UNITS: int = 1000000
 
 var storage_panel: PanelContainer
+var _scrim: ColorRect
 var inventory_panel: PanelContainer
-## Per resource: {"storage": Label, "backpack": Label} in the storage panel, {"amount": Label} in the inventory.
-var _storage_rows: Dictionary[String, Dictionary] = {}
+## Transfer amount for a click, whole units (0 = all).
+var selected_units: int = SMALL_STEP
+## "side/resource" -> {"button": Button, "amount": Label, "capacity": Label, "content": Control}
+var _cards: Dictionary[String, Dictionary] = {}
 var _inventory_rows: Dictionary[String, Label] = {}
-var _include_reserve: CheckBox
 var _storage_message: Label
+var _reserve_button: Button
+## The refused withdrawal "Take anyway" repeats: resource and milli-units.
+var _reserve_resource: String = ""
+var _reserve_amount: int = 0
 var _inventory_message: Label
 var _storage_capacity: Label
 var _inventory_capacity: Label
 var _storage_bar: ProgressBar
+var _deposit_all_button: Button
+var _plots_strip: PanelContainer
+var _plots_label: RichTextLabel
+var _fuel_label: Label
 var _settlers_box: VBoxContainer
 ## settler id -> its status label in the overview
 var _settler_labels: Dictionary[String, Label] = {}
@@ -37,11 +77,20 @@ var _settler_labels: Dictionary[String, Label] = {}
 var _settlers_signature: String = ""
 ## Frame a panel opened in: the key press that opened it must not close it in the same frame.
 var _opened_frame: int = -1
+## The panel shown (null when closed, also while the closing animation plays).
+var _open_panel: PanelContainer = null
+var _tween: Tween
 
 
 func _ready() -> void:
 	add_to_group(GROUP)
 	layer = LAYER
+	_scrim = ColorRect.new()
+	_scrim.name = "Scrim"
+	_scrim.color = SCRIM_COLOR
+	_scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_scrim.visible = false
+	add_child(_scrim)
 	storage_panel = _build_storage_panel()
 	inventory_panel = _build_inventory_panel()
 	storage_panel.visible = false
@@ -57,87 +106,252 @@ func _process(_delta: float) -> void:
 		ViewOptions.heat_overlay = not ViewOptions.heat_overlay
 	if not fresh:
 		if Input.is_action_just_pressed(&"inventory"):
-			if inventory_panel.visible:
+			if _open_panel == inventory_panel:
 				close()
 			else:
 				open_inventory()
-		elif is_open() and (Input.is_action_just_pressed(&"ui_cancel") or Input.is_action_just_pressed(&"interact")):
+		# Gamepad A is both interact and ui_accept: it presses the focused card, it does not close.
+		elif is_open() and (Input.is_action_just_pressed(&"ui_cancel")
+				or (Input.is_action_just_pressed(&"interact") and not Input.is_action_just_pressed(&"ui_accept"))):
 			close()
 	if is_open():
 		refresh()
 
 
 func is_open() -> bool:
-	return storage_panel.visible or inventory_panel.visible
+	return _open_panel != null
 
 
 func open_storage() -> void:
-	inventory_panel.visible = false
-	storage_panel.visible = true
-	_storage_message.text = ""
-	_opened(storage_panel)
+	_show_message("")
+	_reserve_button.visible = false
+	_open(storage_panel)
 
 
 func open_inventory() -> void:
-	storage_panel.visible = false
-	inventory_panel.visible = true
 	_inventory_message.text = ""
-	_opened(inventory_panel)
+	_open(inventory_panel)
 
 
 func close() -> void:
-	storage_panel.visible = false
-	inventory_panel.visible = false
+	var panel: PanelContainer = _open_panel
+	_open_panel = null
 	_set_player_frozen(false)
+	if panel == null:
+		return
+	if _tween != null:
+		_tween.kill()
+	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	_tween.tween_property(panel, ^"modulate:a", 0.0, CLOSE_SECONDS)
+	_tween.tween_property(panel, ^"scale", Vector2.ONE * OPEN_SCALE, CLOSE_SECONDS)
+	_tween.tween_property(_scrim, ^"modulate:a", 0.0, CLOSE_SECONDS)
+	_tween.chain().tween_callback(func() -> void:
+		panel.hide()
+		_scrim.hide())
 
 
-## Moves resources from the storage panel (also used by tests): direction "deposit" or "withdraw",
-## amount in whole units (0 = everything possible). Shows why when nothing or less moved.
+## Moves resources between storage and backpack (cards, drag and drop, tests): direction "deposit"
+## or "withdraw", amount in whole units (0 = everything possible). The fuel reserve stays unless the
+## player then presses "Take anyway". Shows why when nothing or less moved.
 func transfer(resource_id: String, direction: String, units: int) -> TransactionResult:
-	var amount: int = (units if units > 0 else 1000000) * ResourceLedger.MILLI_PER_UNIT
+	var amount: int = (units if units > 0 else ALL_UNITS) * ResourceLedger.MILLI_PER_UNIT
 	var result: TransactionResult
 	if direction == "deposit":
 		result = StorageCommands.deposit(resource_id, amount)
 	else:
-		result = StorageCommands.withdraw(resource_id, amount, _include_reserve.button_pressed)
-	_storage_message.text = _explain(result, resource_id, direction)
-	refresh()
+		result = StorageCommands.withdraw(resource_id, amount, false)
+	_after_transfer(result, resource_id, direction)
+	if result.reason == StorageCommands.FUEL_RESERVE:
+		_reserve_resource = resource_id
+		_reserve_amount = amount
+		_reserve_button.visible = true
 	return result
 
 
-## "Take what open plots need" without clicking (tests).
+## The override offered after a refusal: takes the refused amount including the fuel reserve.
+func take_reserve_anyway() -> TransactionResult:
+	var result: TransactionResult = StorageCommands.withdraw(_reserve_resource, _reserve_amount, true)
+	_after_transfer(result, _reserve_resource, "withdraw")
+	return result
+
+
+func deposit_everything() -> int:
+	var moved: int = StorageCommands.deposit_all()
+	_show_message("" if moved > 0 else "Storage has no room for what you carry.")
+	_reserve_button.visible = false
+	for resource_id: String in RESOURCES:
+		_pulse(STORAGE_SIDE, resource_id)
+	refresh()
+	return moved
+
+
+## "Take for plots" without clicking (tests).
 func quick_take_for_tests() -> void:
 	_take_needed()
 
 
-func set_include_reserve(include: bool) -> void:
-	_include_reserve.button_pressed = include
+func storage_message() -> String:
+	return _storage_message.text
 
 
 func refresh() -> void:
-	var ledger: ResourceLedger = Sim.simulation.ledger
+	var sim: Simulation = Sim.simulation
+	var ledger: ResourceLedger = sim.ledger
 	for resource_id: String in RESOURCES:
 		var stored: int = ledger.get_amount(STORAGE, resource_id)
-		var reserved: int = StorageCommands.reserved(resource_id)
-		var row: Dictionary = _storage_rows[resource_id]
-		(row["storage"] as Label).text = "%d/%d%s" % [_units(stored), _units(ledger.get_capacity(STORAGE, resource_id)),
-			"  (%d kept for fires)" % _units(reserved) if reserved > 0 else ""]
-		(row["backpack"] as Label).text = str(_units(ledger.get_amount(PLAYER, resource_id)))
-		_inventory_rows[resource_id].text = str(_units(ledger.get_amount(PLAYER, resource_id)))
+		var carried: int = ledger.get_amount(PLAYER, resource_id)
+		var pack_room: bool = ledger.get_free_capacity(PLAYER, resource_id) > 0
+		var store_room: bool = ledger.get_free_capacity(STORAGE, resource_id) > 0
+		_set_card(STORAGE_SIDE, resource_id, _units(stored), "/ %d" % _units(ledger.get_capacity(STORAGE, resource_id)),
+			"" if stored > 0 and pack_room else ("Backpack full" if stored > 0 else "None in storage"))
+		_set_card(BACKPACK_SIDE, resource_id, _units(carried), "",
+			"" if carried > 0 and store_room else ("Storage full" if carried > 0 else "Not carrying any"))
+		_inventory_rows[resource_id].text = str(_units(carried))
 	_refresh_settlers()
-	var carried: int = ledger.get_inventory_total(PLAYER)
+	var total: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
-	var text: String = "Backpack %d/%d" % [_units(carried), _units(capacity)]
-	_storage_capacity.text = text
-	_inventory_capacity.text = text
+	_storage_capacity.text = "%d / %d" % [_units(total), _units(capacity)]
+	_inventory_capacity.text = "Backpack %d/%d" % [_units(total), _units(capacity)]
 	_storage_bar.max_value = capacity
-	_storage_bar.value = carried
+	_storage_bar.value = total
+	_deposit_all_button.disabled = total <= 0
+	_refresh_fuel(sim)
+	_refresh_plots(sim)
 
 
-func _opened(panel: PanelContainer) -> void:
+func _set_card(side: String, resource_id: String, amount: int, capacity: String, blocked: String) -> void:
+	var card: Dictionary = _cards[_key(side, resource_id)]
+	(card["amount"] as Label).text = str(amount)
+	(card["capacity"] as Label).text = capacity
+	var button: Button = card["button"]
+	button.disabled = not blocked.is_empty()
+	button.tooltip_text = blocked
+	(card["content"] as Control).modulate = DISABLED_TINT if button.disabled else Color.WHITE
+
+
+func _refresh_fuel(sim: Simulation) -> void:
+	var wood: int = sim.ledger.get_amount(STORAGE, FUEL)
+	var reserve: int = sim.fuel_reserve_milli(FUEL)
+	var parts: PackedStringArray = ["%d %s" % [_units(wood), FUEL]]
+	if not sim.heat.is_fuel(FUEL):
+		parts.append("no fire burning yet")
+	else:
+		parts.append("%d kept for fires" % _units(reserve))
+		var minutes: float = sim.heat.fuel_minutes_left(STORAGE)
+		if is_finite(minutes):
+			parts.append("lasts %d min" % floori(minutes))
+	_fuel_label.text = "  ·  ".join(parts)
+	_fuel_label.theme_type_variation = &"WarningLabel" if sim.heat.is_fuel(FUEL) and wood < reserve else &"CaptionLabel"
+
+
+# QOL-H: what open plots still need that storage can spare (above the fuel reserve), with one button
+# to take it. Shown only when there is something to take.
+func _refresh_plots(sim: Simulation) -> void:
+	var parts: PackedStringArray = []
+	for resource_id: String in RESOURCES:
+		var missing: int = sim.construction.get_outstanding(resource_id) - sim.ledger.get_amount(PLAYER, resource_id)
+		var spare: int = sim.ledger.get_amount(STORAGE, resource_id) - sim.fuel_reserve_milli(resource_id)
+		var take: int = mini(missing, spare)
+		if take >= ResourceLedger.MILLI_PER_UNIT:
+			parts.append("%s %d" % [Icons.bbcode(resource_id, PLOT_ICON_SIZE), _units(take)])
+	_plots_strip.visible = not parts.is_empty() and sim.ledger.get_inventory_total(PLAYER) < sim.ledger.get_total_capacity(PLAYER)
+	var text: String = "Open plots need   " + "    ".join(parts)
+	if _plots_label.text != text:
+		_plots_label.text = text
+
+
+func _after_transfer(result: TransactionResult, resource_id: String, direction: String) -> void:
+	_show_message(_explain(result, resource_id, direction))
+	_reserve_button.visible = false
+	if result.accepted > 0:
+		_pulse(BACKPACK_SIDE if direction == "withdraw" else STORAGE_SIDE, resource_id)
+	refresh()
+
+
+func _show_message(text: String) -> void:
+	_storage_message.text = HINT if text.is_empty() else text
+	_storage_message.theme_type_variation = &"CaptionLabel" if text.is_empty() else &"WarningLabel"
+
+
+# Feedback only: the destination card glows briefly after the ledger moved something into it.
+func _pulse(side: String, resource_id: String) -> void:
+	var button: Button = _cards[_key(side, resource_id)]["button"]
+	button.self_modulate = PULSE_TINT
+	button.create_tween().tween_property(button, ^"self_modulate", Color.WHITE, PULSE_SECONDS)
+
+
+func _on_card_pressed(side: String, resource_id: String) -> void:
+	if _open_panel != storage_panel:
+		return
+	transfer(resource_id, _direction(side), 0 if Input.is_key_pressed(KEY_SHIFT) else selected_units)
+
+
+func _drag_from(_at: Vector2, side: String, resource_id: String) -> Variant:
+	var button: Button = _cards[_key(side, resource_id)]["button"]
+	if button.disabled or _open_panel != storage_panel:
+		return null
+	var preview: TextureRect = TextureRect.new()
+	preview.texture = Icons.texture(resource_id)
+	preview.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview.size = Vector2(DRAG_ICON, DRAG_ICON)
+	preview.position = -preview.size * 0.5
+	var holder: Control = Control.new()
+	holder.add_child(preview)
+	button.set_drag_preview(holder)
+	return {"frostline_resource": resource_id, "from": side}
+
+
+func _can_drop(_at: Vector2, data: Variant, side: String) -> bool:
+	return data is Dictionary and (data as Dictionary).has("frostline_resource") and (data as Dictionary)["from"] != side
+
+
+func _drop_on(_at: Vector2, data: Variant, side: String) -> void:
+	if not _can_drop(_at, data, side):
+		return
+	var payload: Dictionary = data
+	transfer(payload["frostline_resource"], _direction(payload["from"]), 0 if Input.is_key_pressed(KEY_SHIFT) else selected_units)
+
+
+static func _direction(from_side: String) -> String:
+	return "withdraw" if from_side == STORAGE_SIDE else "deposit"
+
+
+static func _key(side: String, resource_id: String) -> String:
+	return side + "/" + resource_id
+
+
+func _open(panel: PanelContainer) -> void:
+	for other: PanelContainer in [storage_panel, inventory_panel]:
+		other.visible = other == panel
+	_open_panel = panel
 	_opened_frame = Engine.get_process_frames()
 	_set_player_frozen(true)
 	refresh()
+	if _tween != null:
+		_tween.kill()
+	panel.pivot_offset = panel.get_combined_minimum_size() * 0.5
+	panel.modulate.a = 0.0
+	panel.scale = Vector2.ONE * OPEN_SCALE
+	if not _scrim.visible:
+		_scrim.modulate.a = 0.0
+	_scrim.visible = true
+	_tween = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween.tween_property(panel, ^"modulate:a", 1.0, OPEN_SECONDS)
+	_tween.tween_property(_scrim, ^"modulate:a", 1.0, OPEN_SECONDS)
+	_tween.tween_property(panel, ^"scale", Vector2.ONE, OPEN_SECONDS)
+	_focus_first(panel)
+
+
+func _focus_first(panel: PanelContainer) -> void:
+	if panel == storage_panel:
+		for side: String in [STORAGE_SIDE, BACKPACK_SIDE]:
+			for resource_id: String in RESOURCES:
+				var button: Button = _cards[_key(side, resource_id)]["button"]
+				if not button.disabled:
+					button.grab_focus()
+					return
+		_deposit_all_button.grab_focus()
+		return
 	var first: Control = panel.find_child("Focus*", true, false)
 	if first != null:
 		first.grab_focus()
@@ -159,58 +373,165 @@ func _explain(result: TransactionResult, resource_id: String, direction: String)
 
 func _build_storage_panel() -> PanelContainer:
 	var panel: PanelContainer = _panel("StoragePanel")
+	panel.custom_minimum_size.x = STORAGE_WIDTH
 	var rows: VBoxContainer = panel.get_child(0)
-	rows.add_child(_label("SETTLEMENT STORAGE", FONT_SIZE + 6))
-	rows.add_child(_label("Fires burn wood from here. Take what you need, put back what you don't.", FONT_SIZE - 4))
-	var grid: GridContainer = GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override(&"h_separation", 18)
-	grid.add_theme_constant_override(&"v_separation", 8)
-	for header: String in ["", "In storage", "Take", "Put", "Backpack"]:
-		grid.add_child(_label(header, FONT_SIZE - 4))
-	var first: bool = true
-	for resource_id: String in RESOURCES:
-		grid.add_child(_resource_name(resource_id))
-		var stored: Label = _label("", FONT_SIZE)
-		grid.add_child(stored)
-		var take: HBoxContainer = HBoxContainer.new()
-		var put: HBoxContainer = HBoxContainer.new()
-		for units: int in [SMALL_STEP, LARGE_STEP, 0]:
-			var take_button: Button = _button("Take %s" % _step_name(units), func() -> void: transfer(resource_id, "withdraw", units))
-			if first:
-				take_button.name = "FocusTake"
-				first = false
-			take.add_child(take_button)
-			put.add_child(_button("Put %s" % _step_name(units), func() -> void: transfer(resource_id, "deposit", units)))
-		grid.add_child(take)
-		grid.add_child(put)
-		var carried: Label = _label("", FONT_SIZE)
-		grid.add_child(carried)
-		_storage_rows[resource_id] = {"storage": stored, "backpack": carried}
-	rows.add_child(grid)
-	_include_reserve = CheckBox.new()
-	_include_reserve.text = "Take fuel reserve too (the fires may go out)"
-	_include_reserve.add_theme_font_size_override(&"font_size", FONT_SIZE - 4)
-	rows.add_child(_include_reserve)
-	_storage_capacity = _label("", FONT_SIZE)
-	rows.add_child(_storage_capacity)
+	var header: HBoxContainer = _row(10)
+	header.add_child(_icon("storage", 30.0))
+	header.add_child(_styled("Storage", &"TitleLabel"))
+	header.add_child(_spacer())
+	var close_button: Button = Button.new()
+	close_button.name = "CloseButton"
+	close_button.theme_type_variation = &"IconButton"
+	close_button.icon = Icons.texture("close")
+	close_button.expand_icon = true
+	close_button.custom_minimum_size = Vector2(36, 36)
+	close_button.tooltip_text = "Close (Esc)"
+	close_button.pressed.connect(close)
+	header.add_child(close_button)
+	rows.add_child(header)
+	var columns: HBoxContainer = _row(16)
+	columns.add_child(_column(STORAGE_SIDE, "storage", "Settlement"))
+	columns.add_child(_column(BACKPACK_SIDE, "backpack", "Backpack"))
+	rows.add_child(columns)
+	var capacity: HBoxContainer = _row(8)
+	capacity.add_child(_styled("Backpack capacity", &"CaptionLabel"))
+	capacity.add_child(_spacer())
+	_storage_capacity = _styled("", &"HeaderLabel")
+	capacity.add_child(_storage_capacity)
+	rows.add_child(capacity)
 	_storage_bar = ProgressBar.new()
 	_storage_bar.show_percentage = false
-	_storage_bar.custom_minimum_size = Vector2(0, 14)
+	_storage_bar.custom_minimum_size = Vector2(0, 8)
 	rows.add_child(_storage_bar)
-	var actions: HBoxContainer = HBoxContainer.new()
-	actions.add_theme_constant_override(&"separation", 12)
-	actions.add_child(_button("Put everything in storage", func() -> void:
-		StorageCommands.deposit_all()
-		_storage_message.text = ""
-		refresh()))
-	actions.add_child(_button("Take what open plots need", _take_needed))
-	actions.add_child(_button("Close", close))
-	rows.add_child(actions)
-	_storage_message = _label("", FONT_SIZE - 2)
-	_storage_message.add_theme_color_override(&"font_color", MESSAGE_COLOR)
-	rows.add_child(_storage_message)
+	var amounts: HBoxContainer = _row(6)
+	amounts.add_child(_styled("Transfer amount", &"CaptionLabel"))
+	amounts.add_child(_spacer())
+	var group: ButtonGroup = ButtonGroup.new()
+	for units: int in AMOUNTS:
+		var toggle: Button = Button.new()
+		toggle.name = "Amount_%s" % _step_name(units)
+		toggle.text = _step_name(units).capitalize()
+		toggle.theme_type_variation = &"AmountToggle"
+		toggle.toggle_mode = true
+		toggle.button_group = group
+		toggle.button_pressed = units == selected_units
+		toggle.custom_minimum_size = Vector2(52, 0)
+		toggle.pressed.connect(func() -> void: selected_units = units)
+		amounts.add_child(toggle)
+	rows.add_child(amounts)
+	_deposit_all_button = Button.new()
+	_deposit_all_button.name = "DepositAll"
+	_deposit_all_button.text = "Deposit everything"
+	_deposit_all_button.theme_type_variation = &"PrimaryButton"
+	_deposit_all_button.pressed.connect(deposit_everything)
+	rows.add_child(_deposit_all_button)
+	_plots_strip = PanelContainer.new()
+	_plots_strip.name = "PlotsStrip"
+	_plots_strip.theme_type_variation = &"InsetPanel"
+	var plots: HBoxContainer = _row(12)
+	_plots_label = RichTextLabel.new()
+	_plots_label.bbcode_enabled = true
+	_plots_label.fit_content = true
+	_plots_label.scroll_active = false
+	_plots_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_plots_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_plots_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	plots.add_child(_plots_label)
+	var take: Button = Button.new()
+	take.name = "TakeForPlots"
+	take.text = "Take for plots"
+	take.pressed.connect(_take_needed)
+	plots.add_child(take)
+	_plots_strip.add_child(plots)
+	rows.add_child(_plots_strip)
+	rows.add_child(HSeparator.new())
+	var fuel: HBoxContainer = _row(8)
+	fuel.name = "Fuel"
+	fuel.add_child(_icon("heat", 22.0))
+	fuel.add_child(_styled("Heating fuel", &"HeaderLabel"))
+	fuel.add_child(_spacer())
+	_fuel_label = _styled("", &"CaptionLabel")
+	fuel.add_child(_fuel_label)
+	rows.add_child(fuel)
+	var message: HBoxContainer = _row(12)
+	message.alignment = BoxContainer.ALIGNMENT_CENTER
+	_storage_message = _styled(HINT, &"CaptionLabel")
+	_storage_message.name = "Message"
+	_storage_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_storage_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_storage_message.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	message.add_child(_storage_message)
+	_reserve_button = Button.new()
+	_reserve_button.name = "TakeReserve"
+	_reserve_button.text = "Take anyway"
+	_reserve_button.visible = false
+	_reserve_button.pressed.connect(take_reserve_anyway)
+	message.add_child(_reserve_button)
+	rows.add_child(message)
 	return panel
+
+
+# One inventory: a header and a card per resource. Cards of the other column can be dropped here.
+func _column(side: String, icon: String, title: String) -> VBoxContainer:
+	var column: VBoxContainer = VBoxContainer.new()
+	column.name = side.capitalize() + "Column"
+	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	column.add_theme_constant_override(&"separation", 10)
+	column.mouse_filter = Control.MOUSE_FILTER_PASS
+	column.set_drag_forwarding(Callable(), _can_drop.bind(side), _drop_on.bind(side))
+	var head: HBoxContainer = _row(8)
+	head.add_child(_icon(icon, 22.0))
+	head.add_child(_styled(title, &"HeaderLabel"))
+	column.add_child(head)
+	for resource_id: String in RESOURCES:
+		column.add_child(_card(side, resource_id))
+	return column
+
+
+# A resource card: icon, name, quantity (and capacity in storage), and an arrow toward the side the
+# resource goes to. The whole card is the button.
+func _card(side: String, resource_id: String) -> Button:
+	var button: Button = Button.new()
+	button.name = "Card_%s_%s" % [side, resource_id]
+	button.theme_type_variation = &"ResourceCard"
+	button.custom_minimum_size = Vector2(0, CARD_HEIGHT)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.pressed.connect(_on_card_pressed.bind(side, resource_id))
+	button.set_drag_forwarding(_drag_from.bind(side, resource_id), _can_drop.bind(side), _drop_on.bind(side))
+	var content: HBoxContainer = _row(12)
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	content.offset_left = CARD_PADDING.x
+	content.offset_right = -CARD_PADDING.x
+	content.offset_top = CARD_PADDING.y
+	content.offset_bottom = -CARD_PADDING.y
+	var arrow: TextureRect = _icon("arrow", ARROW_SIZE)
+	arrow.modulate = ARROW_TINT
+	arrow.flip_h = side == BACKPACK_SIDE
+	if side == BACKPACK_SIDE:
+		content.add_child(arrow)
+	content.add_child(_icon(resource_id, CARD_ICON))
+	var text: VBoxContainer = VBoxContainer.new()
+	text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text.alignment = BoxContainer.ALIGNMENT_CENTER
+	text.add_theme_constant_override(&"separation", -4)
+	text.add_child(_styled(resource_id.capitalize(), &"CaptionLabel"))
+	var quantity: HBoxContainer = _row(6)
+	var amount: Label = _styled("0", &"QuantityLabel")
+	quantity.add_child(amount)
+	var capacity: Label = _styled("", &"CaptionLabel")
+	capacity.size_flags_vertical = Control.SIZE_SHRINK_END
+	capacity.custom_minimum_size.y = 30.0
+	quantity.add_child(capacity)
+	text.add_child(quantity)
+	content.add_child(text)
+	if side == STORAGE_SIDE:
+		content.add_child(arrow)
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for node: Node in content.find_children("*", "Control", true, false):
+		(node as Control).mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(content)
+	_cards[_key(side, resource_id)] = {"button": button, "amount": amount, "capacity": capacity, "content": content}
+	return button
 
 
 func _build_inventory_panel() -> PanelContainer:
@@ -337,13 +658,17 @@ func _refresh_settlers() -> void:
 func _take_needed() -> void:
 	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
 	var moved: int = interaction.quick_storage() if interaction != null else 0
-	_storage_message.text = "" if moved > 0 else "Nothing to take: open plots need nothing storage can spare, or the backpack is full."
+	_show_message("" if moved > 0 else "Nothing to take: open plots need nothing storage can spare, or the backpack is full.")
+	_reserve_button.visible = false
+	if moved > 0:
+		for resource_id: String in RESOURCES:
+			_pulse(BACKPACK_SIDE, resource_id)
 	refresh()
 
 
 func _drop(resource_id: String, units: int) -> void:
 	var player: Node3D = get_tree().get_first_node_in_group(&"player")
-	var amount: int = (units if units > 0 else 1000000) * ResourceLedger.MILLI_PER_UNIT
+	var amount: int = (units if units > 0 else ALL_UNITS) * ResourceLedger.MILLI_PER_UNIT
 	var drop_id: String = StorageCommands.drop(resource_id, amount, player)
 	_inventory_message.text = "" if not drop_id.is_empty() else "You carry no %s." % resource_id
 	refresh()
@@ -352,11 +677,7 @@ func _drop(resource_id: String, units: int) -> void:
 func _panel(panel_name: String) -> PanelContainer:
 	var panel: PanelContainer = PanelContainer.new()
 	panel.name = panel_name
-	var style: StyleBoxFlat = StyleBoxFlat.new()
-	style.bg_color = PANEL_COLOR
-	style.set_corner_radius_all(10)
-	style.set_content_margin_all(24)
-	panel.add_theme_stylebox_override(&"panel", style)
+	panel.theme = THEME
 	panel.set_anchors_preset(Control.PRESET_CENTER)
 	panel.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	panel.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -367,13 +688,39 @@ func _panel(panel_name: String) -> PanelContainer:
 	return panel
 
 
+func _row(separation: int) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override(&"separation", separation)
+	return row
+
+
+func _spacer() -> Control:
+	var spacer: Control = Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return spacer
+
+
+func _icon(id: String, size: float) -> TextureRect:
+	var icon: TextureRect = TextureRect.new()
+	icon.texture = Icons.texture(id)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.custom_minimum_size = Vector2(size, size)
+	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return icon
+
+
+func _styled(text: String, variation: StringName) -> Label:
+	var label: Label = Label.new()
+	label.text = text
+	label.theme_type_variation = variation
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return label
+
+
 func _resource_name(resource_id: String) -> HBoxContainer:
 	var box: HBoxContainer = HBoxContainer.new()
-	var icon: TextureRect = TextureRect.new()
-	icon.texture = Icons.texture(resource_id)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.custom_minimum_size = Vector2(ICON_SIZE, ICON_SIZE)
-	box.add_child(icon)
+	box.add_child(_icon(resource_id, ICON_SIZE))
 	box.add_child(_label(resource_id.capitalize(), FONT_SIZE))
 	return box
 

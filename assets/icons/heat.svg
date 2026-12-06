@@ -1,4 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <path d="M32 6 C36 18 50 24 50 40 C50 52 42 58 32 58 C22 58 14 52 14 40 C14 30 22 26 24 16 C28 22 30 26 30 30 C34 24 34 14 32 6 Z" fill="#ff8a2a" stroke="#3a1a08" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M32 34 C36 40 40 44 40 48 C40 53 36 56 32 56 C28 56 24 53 24 48 C24 44 28 40 32 34 Z" fill="#ffd36a"/>
+  <!-- low-poly: a flame -->
+  <polygon points="32,5 44,22 32,40" fill="#ff8c30"/>
+  <polygon points="22,22 32,5 32,40" fill="#ff9e4a"/>
+  <polygon points="14,38 22,22 32,40" fill="#f26a18"/>
+  <polygon points="44,22 50,38 32,40" fill="#e85c10"/>
+  <polygon points="14,38 32,40 18,52" fill="#e05510"/>
+  <polygon points="50,38 46,52 32,40" fill="#cf4a0c"/>
+  <polygon points="18,52 32,40 32,59" fill="#f06a1a"/>
+  <polygon points="46,52 32,59 32,40" fill="#d9540e"/>
+  <polygon points="32,30 40,44 32,56" fill="#ffc94f"/>
+  <polygon points="24,44 32,30 32,56" fill="#ffe08a"/>
 </svg>
