@@ -113,6 +113,17 @@ func test_fuel_tip_explains_storage_fuel_and_waits_for_the_player_to_store_wood(
 	assert_true(_tips.seen.has("fuel"), "closes once the player stored wood")
 
 
+# FB-18: with no wood in storage the fuel tip said "0 wood stored - lasts many min".
+func test_fuel_tip_says_fires_are_out_when_storage_has_no_wood() -> void:
+	_sim.ledger.produce(STORAGE, "wood", 1000)
+	_complete("bld_campfire")
+	_sim.ledger.consume(STORAGE, "wood", _sim.ledger.get_amount(STORAGE, "wood"))
+	_sim.tick()
+	var body: String = _tips.body("fuel")
+	assert_string_contains(body, "0 wood stored - fires are out")
+	assert_false(body.contains("many"))
+
+
 func _complete(site_id: String) -> void:
 	_sim.construction.start_site(site_id)
 	var def: BuildingDef = _sim.construction.get_def(site_id)

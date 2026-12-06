@@ -184,7 +184,7 @@ func _refresh_heat() -> void:
 	var lines: PackedStringArray = ["[b]HEAT[/b]   %s %.1f used of %.1f   (demand %.1f)" % [Icons.bbcode("heat", ICON_SIZE), heat.output, heat.capacity, heat.demand]]
 	var wood_per_minute: float = heat.fuel_per_minute.get("wood", 0) / float(ResourceLedger.MILLI_PER_UNIT)
 	var minutes: float = heat.fuel_minutes_left(Simulation.STORAGE)
-	lines.append("Fuel: %s from storage %.1f/min%s" % [Icons.bbcode("wood", ICON_SIZE), wood_per_minute, "" if minutes == INF else " - lasts %d min" % floori(minutes)])
+	lines.append("Fuel: %s from storage %.1f/min%s" % [Icons.bbcode("wood", ICON_SIZE), wood_per_minute, "" if minutes == INF else " - fires out" if minutes <= 0.0 else " - lasts %d min" % floori(minutes)])
 	var alerts: PackedStringArray = []
 	if construction.is_building_complete("campfire") and Sim.simulation.ledger.get_amount(Simulation.STORAGE, "wood") == 0:
 		alerts.append("Fires out - bring wood to storage to fuel them")

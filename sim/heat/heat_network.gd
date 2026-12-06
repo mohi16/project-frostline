@@ -141,8 +141,15 @@ func get_source_output(site_id: String) -> float:
 	return _source_output.get(site_id, 0.0)
 
 
-## Minutes the stored fuel lasts at the current burn, or INF if nothing burns.
+## Minutes the stored fuel lasts at the current burn: 0 when a finished fire has run out of its fuel
+## (it stops burning, so the burn rate alone would read as "lasts forever"), INF if nothing burns.
 func fuel_minutes_left(inventory_id: String) -> float:
+	for site_id: String in _sites:
+		var def: BuildingDef = _def(site_id)
+		if _is_source(def) and not def.heat_source.fuel_resource_id.is_empty() \
+				and _construction.get_state(site_id) == ConstructionLedger.COMPLETE \
+				and _ledger.get_amount(inventory_id, def.heat_source.fuel_resource_id) == 0:
+			return 0.0
 	var minutes: float = INF
 	for resource_id: String in fuel_per_minute:
 		if fuel_per_minute[resource_id] > 0:

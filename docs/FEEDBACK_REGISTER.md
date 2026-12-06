@@ -23,6 +23,7 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 | FB-15 | No plan "now I need more of this"; no intermediate objectives | QOL-F | **fixed** (sub-objectives with quantities and priority, objective marker, tips) |
 | FB-16 | Worker tasks and responsibilities unclear | QOL-E | **fixed** (settlers overview, assignment, visible work) |
 | FB-17 | Storage panel looks like a database form: 18 transfer buttons, default Godot widgets | QOL-H | **fixed** (two inventories, click to transfer, Frostline theme) |
+| FB-18 | Fuel tip says "0 wood stored - lasts many min" when storage has no wood | fix-fuel-endurance | **fixed** (endurance reads 0 when a fire is out; regression tests) |
 
 ## Details
 
@@ -93,3 +94,15 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 ### FB-17 Storage panel looks like a business application (fixed, QOL-H)
 
 Source: the user's review of the QOL-C panel during the QOL-G playtest. Fix: two inventories side by side (settlement storage, backpack) built from resource cards with large low-poly icons and quantities; a click moves the shared amount (1 / 5 / All) to the other side, Shift-click moves all, a card can be dragged onto the other column; unavailable cards are dimmed with the reason as a tooltip. One "Deposit everything". The fuel reserve sits in a compact fuel row; "Take anyway" appears only after a refused attempt. "Take what open plots need" became a strip that shows only while open plots need something storage can spare. Styled by the reusable `assets/ui/frostline_theme.tres`. Ledger, validation, capacity and reserve rules unchanged.
+
+### FB-18 Fuel endurance shows "many minutes" with no fuel (fixed, fix-fuel-endurance)
+
+Source: the user's report before the Immersion update.
+
+**Reproduce:** campfire built, storage wood used up (or never stored). The fuel tip reads "0 wood stored - lasts many min"; the storage panel fuel row shows no endurance at all.
+
+**Cause:** `HeatNetwork.fuel_minutes_left` divided stored fuel by the current burn rate and returned INF ("nothing burns") when the rate was zero. A fire with no fuel is not lit, so it burns nothing, and an empty store read as endless fuel.
+
+**Fix:** `fuel_minutes_left` returns 0 when a finished fuel-burning source has none of its fuel in the inventory; INF still means no fire needs fuel. The tip then says "fires are out"; the H panel fuel line and the storage panel fuel row say "fires out".
+
+**Verified:** `tests/sim/test_heat_network.gd::test_fuel_minutes_left_is_zero_when_the_fuel_ran_out` (unlit, refuelled, burned out), `tests/game/test_objectives_and_tips.gd::test_fuel_tip_says_fires_are_out_when_storage_has_no_wood`.
