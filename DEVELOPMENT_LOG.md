@@ -512,6 +512,14 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **CI** on `phase-10` (`829bd52`): 304/304, clean launch, save smoke OK. Phase 10 **approved** by the user and merged into `main`. Next in the build order: Phase 12 (exploration and equipment).
 
+## 2026-12-06 — Immersion update ordered before Phase 12; QOL-G script for the current build
+
+**Decision (the user's):** Phase 13, now the Immersion update (13A-13G: art direction, terrain, buildings, lighting and weather, game UI, audio and feel, performance and playtest), comes before Phase 12. This reverses the 2026-12-06 build order, which put exploration before polish. Reason: the core loop passed the Phase 7 gate, and art debt grows with every piece of content added. Spec 18 and ROADMAP.md updated. The update changes presentation only: no layout, balance or simulation changes (gameplay layout freeze, see the brief in 13A's entry).
+
+**Step 0 state:** Phase 10 was already pushed, green (304/304) and merged with approval. The fuel endurance bug is fixed on its own branch (`fix-fuel-endurance`, FB-18). The Phase 7 gate's per-tester results are still missing; the user will send them later.
+
+**QOL-G:** the user runs it now on the current build, in parallel with 13A. `docs/PLAYTEST.md` now covers survivors, workers, fishing, the storage panel, objectives, tips and the save menu (about 25 minutes, so the first worker and the fishing station are reached), lists the controls for the facilitator only, records milestone times, where players got stuck and their words, and asks nine questions (storage, fuel, buildings, objectives, gathering, UI, Cold Surge, atmosphere, voluntary play) that 13G asks again and compares.
+
 ## 2026-12-06 — Phase 13A: art direction and asset strategy
 
 **Context:** the Immersion update (13A-13G) now comes before Phase 12 (the user's decision). Step 0 is recorded in the previous entry; its measurements are here.
@@ -546,10 +554,12 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 - The existing thaw shader's frost-line edge shows a stair-step pattern up close on the development PC but not in the CI (lavapipe) frames; check on other GPUs in 13B.
 - Iterations are in the frames: the first pass (box drifts, pink pines, roofs melted by the thaw, black smoke) was worse than the current game; fixed before review.
 
-**CI rendering spike (branch `ci-render-spike`, not merged):** `.github/workflows/render-spike.yml`, manual (`workflow_dispatch`) plus pushes to that branch only; the normal CI workflow is unchanged. Ubuntu 24.04, xvfb, Mesa lavapipe (`mesa-vulkan-drivers`): Godot reports "Vulkan 1.4.318 - Forward Mobile - llvmpipe", so the project's own Mobile renderer, no renderer switch. The showcase capture ran in 77 s and uploaded the four frames as the `showcase-frames` artifact (2 MB, run 47666097397); the 1280x800 frame matches the local render. **It works**: later subphases can take screenshots in CI. Limits: software rendering, so no performance numbers from CI; a manual workflow only appears in the Actions tab once the file is on `main` (until then the branch push trigger runs it).
+**CI rendering spike (branch `ci-render-spike`):** `.github/workflows/render-spike.yml`, manual (`workflow_dispatch`) plus pushes to that branch only; the normal CI workflow is unchanged. Ubuntu 24.04, xvfb, Mesa lavapipe (`mesa-vulkan-drivers`): Godot reports "Vulkan 1.4.318 - Forward Mobile - llvmpipe", so the project's own Mobile renderer, no renderer switch. The showcase capture ran in 77 s and uploaded the four frames as the `showcase-frames` artifact (2 MB, run 47666097397); the 1280x800 frame matches the local render. **It works**: later subphases can take screenshots in CI. Limits: software rendering, so no performance numbers from CI; a manual workflow only appears in the Actions tab once the file is on `main` (until then the branch push trigger runs it).
 
 **Main game unchanged:** balance report byte-identical on `main` and `phase-13a` (`tools/balance_report.tscn`); the only game file touched is main.tscn (environment now an external resource, same values).
 
 **Not verified:** Iris Xe class performance; motion (flame, smoke, chopping) only as stills, no movie clips yet; the hot spring, relays, frozen survivors and the lake edge are not in the showcase; nothing of the new look in the playable game (by design until approval).
 
 **CI** on `phase-13a` (`f31849e`): 304/304, clean launch, save smoke OK. Phase 13A **approved** by the user from the before/after frames and merged into `main`. The fuel fix (`fix-fuel-endurance`), the QOL-G script (`qol-g-script`) and the render spike (`ci-render-spike`) are separate branches still waiting for approval. Next: 13B (terrain and natural environment, campsite slice) once the user confirms or adjusts its brief.
+
+**Merged with the user's approval (2026-12-06):** `fix-fuel-endurance` (FB-18, CI 306/306), `qol-g-script` (QOL-G script, Immersion before Phase 12 in spec 18 and ROADMAP.md) and `ci-render-spike` (the manual render workflow; normal CI unchanged).
