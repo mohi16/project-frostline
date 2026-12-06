@@ -78,34 +78,61 @@ func close() -> void:
 func text() -> String:
 	if current.is_empty():
 		return ""
-	return "[b]%s[/b]\n%s\n[color=#c8d2dc][font_size=18]X: got it[/font_size][/color]" % [TITLES[current], body(current)]
+	var footer: PackedStringArray = []
+	var act: String = action(current)
+	if not act.is_empty():
+		footer.append(act)
+	var dismiss: String = InputPrompts.line(&"dismiss_tip", "Got it", false, 22)
+	if not dismiss.is_empty():
+		footer.append("[color=#c8d2dc][font_size=18]%s[/font_size][/color]" % dismiss)
+	return "[b]%s[/b]\n%s\n%s" % [TITLES[current], body(current), "     ".join(footer)]
+
+
+## P1: the one input the tip is about, for the device in use ("" when it is not an input).
+func action(topic: String) -> String:
+	match topic:
+		"gather":
+			return InputPrompts.line(&"tool_action", "Chop", true, 24)
+		"deliver":
+			return InputPrompts.line(&"interact", "Build", true, 24)
+		"open_storage":
+			return InputPrompts.line(&"interact", "Storage", false, 24)
+		"heat":
+			return InputPrompts.line(&"heat_overlay", "Heat overlay", false, 24)
+		"cache":
+			return InputPrompts.line(&"interact", "Take supplies", true, 24)
+		"rescue":
+			return InputPrompts.line(&"interact", "Rescue", false, 24)
+		"workers":
+			return InputPrompts.line(&"inventory", "Settlers", false, 24)
+	return ""
 
 
 func body(topic: String) -> String:
 	var sim: Simulation = Sim.simulation
 	match topic:
 		"gather":
-			return "Stand next to a tree and hold left mouse (Space / RT) to chop. Walk over the pieces to pick them up."
+			return "Chop trees for wood, then walk over the pieces."
 		"deliver":
-			return "Walk to the glowing plot and hold E (pad A) to deliver what it needs. Let go to stop."
+			return "A plot glows when you carry what it needs."
 		"open_storage":
-			return "The depot with the barrels is your settlement's storage. Press E at it to open it."
+			return "The depot with the barrels is your storage."
 		"deposit":
-			return "Put moves things from your backpack into storage. Fires and settlers only use what is in storage."
+			return "Fires and settlers only use what is in storage."
 		"withdraw":
-			return "Take moves things into your backpack. 'Take what open plots need' packs exactly what the plots still need."
+			return "Take what the open plots need from here."
 		"fuel":
 			var minutes: float = sim.heat.fuel_minutes_left(STORAGE)
-			return "Fires burn wood from STORAGE, not from your backpack. Put wood into storage at the depot.\nNow: %d wood stored - %s" % [
+			return "Fires burn wood from STORAGE, not from your backpack.\nNow: %d wood stored - %s" % [
 				floori(sim.ledger.get_amount(STORAGE, "wood") / 1000.0), "fires are out" if minutes <= 0.0 else "lasts %s min" % ("many" if minutes == INF else str(floori(minutes)))]
 		"heat":
-			return "Buildings only work on thawed ground inside your fires' reach. Press H to see the heat circles and the fuel details."
+			return "Buildings only work on thawed ground inside your fires' reach."
 		"cache":
-			return "The thaw uncovered a supply cache. Walk up to it and hold E to take its loot."
+			return "The thaw uncovered a supply cache."
 		"rescue":
-			return "A survivor is free of the ice. Walk up and press E. They need a free bed and food in storage."
+			return "A survivor is free of the ice. They need a free bed and food in storage."
 		"workers":
-			return "Settlers take free jobs at workplaces on their own. Press Tab to see what each one does, and to assign or stop them."
+			return "Settlers take free jobs at workplaces on their own."
 		"surge":
 			return "Heat demand doubles while it lasts. Store at least %d wood (now %d) and stay near heat." % [
 				floori(Sim.balance.surge_fuel_reserve_milli / 1000.0), floori(sim.ledger.get_amount(STORAGE, "wood") / 1000.0)]

@@ -28,7 +28,6 @@ const DEATH_MESSAGE_SECONDS: float = 6.0
 const TOAST_SECONDS: float = 4.0
 ## QOL-B: how long an inspected building's information stays up.
 const INSPECT_SECONDS: float = 6.0
-const PROMPT_FONT_SIZE: int = 26
 const ZONE_TEXT: Dictionary[int, String] = {
 	PlayerSurvival.Zone.NEAR_SOURCE: "By the fire - warming up fast",
 	PlayerSurvival.Zone.HEATED: "Heated area - warming slowly",
@@ -59,12 +58,16 @@ const ICON_SIZE: int = 24
 @onready var _weather_label: Label = %WeatherLabel
 @onready var _tip_panel: PanelContainer = %Tip
 @onready var _tip_label: RichTextLabel = %TipLabel
+@onready var _prompt_panel: PanelContainer = %PromptPanel
+@onready var _prompt_label: RichTextLabel = %PromptLabel
+@onready var _carry_label: RichTextLabel = %CarryLabel
 
 var _death_message_until_msec: int = 0
 var _toast_until_msec: int = 0
 ## QOL-B: the interaction prompt (what E does on the highlighted target) and inspected-building info.
-var _prompt_label: Label
 var _inspect_label: Label
+## The last tool the player used (shown bottom right while the hands are free).
+var _last_tool: ToolDef = null
 ## QOL-C: the highlighted plot's materials: delivered, still needed, carried, in storage.
 var _plot_label: RichTextLabel
 ## QOL-D: the most urgent heat problem, one line in the always-on HUD (details in the H panel).
@@ -93,7 +96,9 @@ func _ready() -> void:
 	_plot_label.add_theme_constant_override(&"outline_size", 6)
 	_plot_label.add_theme_color_override(&"font_outline_color", Color(0.05, 0.08, 0.12))
 	_bottom.add_child(_plot_label)
-	_prompt_label = _column_label(PROMPT_FONT_SIZE)
+	# The prompt stays the last line of the column.
+	_bottom.move_child(_inspect_label, _prompt_panel.get_index())
+	_bottom.move_child(_plot_label, _prompt_panel.get_index())
 	_heat_alert = Label.new()
 	_heat_alert.label_settings = _status_label.label_settings
 	_heat_alert.self_modulate = DANGER_COLOR
@@ -133,12 +138,14 @@ func _process(_delta: float) -> void:
 	_toast_label.visible = Time.get_ticks_msec() < _toast_until_msec
 	_refresh_prompt()
 	# Empty lines would leave gaps in the columns.
-	for label: Label in [_blocked_label, _status_label, _pack_label, _heat_alert, _warning_label, _prompt_label]:
+	for label: Label in [_blocked_label, _status_label, _pack_label, _heat_alert, _warning_label]:
 		label.visible = not label.text.is_empty()
+	_prompt_panel.visible = not _prompt_label.text.is_empty()
+	_refresh_carry()
 	_plot_label.visible = not _plot_label.text.is_empty()
 	_heat_panel.visible = ViewOptions.heat_overlay and not _heat_label.text.is_empty()
 	# Always just below the top column, however tall its alerts make it (no overlap).
-	var top: Control = %StorageLabel.get_parent().get_parent()
+	var top: Control = $Margin
 	_heat_panel.offset_top = top.get_rect().end.y + 8.0
 
 
@@ -165,7 +172,7 @@ func _refresh_survival() -> void:
 	var player: Node3D = get_tree().get_first_node_in_group(&"player")
 	if survival.has_cache() and player != null:
 		var offset: Vector3 = survival.cache_position - player.global_position
-		_pack_label.text = "Dropped pack: %d m away (follow the light beam)" % roundi(Vector2(offset.x, offset.z).length())
+		_pack_label.text = "Your pack: %d m (follow the light)" % roundi(Vector2(offset.x, offset.z).length())
 	else:
 		_pack_label.text = ""
 
@@ -231,7 +238,7 @@ func _settlement_details() -> String:
 
 func _refresh_weather() -> void:
 	var weather: WeatherDef = Sim.simulation.weather.state
-	_weather_label.text = "Weather: %s%s" % [weather.display_name, " - wind slows walking" if weather.movement_multiplier < 1.0 else ""]
+	_weather_label.text = "%s%s" % [weather.display_name, " - wind slows walking" if weather.movement_multiplier < 1.0 else ""]
 	_weather_label.self_modulate = COLD_COLOR if weather.storm_edge_intensity > 0.0 else NORMAL_COLOR
 
 
@@ -239,18 +246,18 @@ func _refresh_surge() -> void:
 	var surge: ColdSurge = Sim.simulation.cold_surge
 	_surge_label.self_modulate = NORMAL_COLOR
 	if surge.active:
-		_surge_label.text = "COLD SURGE - %s left\nStay near heat. Keep wood in storage." % _clock_text(surge.seconds_left())
+		_surge_label.text = "COLD SURGE - %s left - stay near heat" % _clock_text(surge.seconds_left())
 		_surge_label.self_modulate = DANGER_COLOR
 	elif surge.warning:
 		var fuel: int = floori(Sim.balance.surge_fuel_reserve_milli / float(ResourceLedger.MILLI_PER_UNIT))
-		_surge_label.text = "COLD SURGE in %s - heat demand doubles\nStore %d wood. Expanding? Build the reserve campfires." % [_clock_text(surge.seconds_until_start()), fuel]
+		_surge_label.text = "COLD SURGE in %s - store %d wood" % [_clock_text(surge.seconds_until_start()), fuel]
 		_surge_label.self_modulate = FULL_COLOR
 	elif surge.completed_count > 0:
 		if surge.affected_buildings.is_empty():
-			_surge_label.text = "Cold Surge survived - the frost line held." if surge.affected_zones.is_empty() \
-				else "Surge over: %d zones lost ground. Add heat / fuel to thaw." % surge.affected_zones.size()
+			_surge_label.text = "Cold Surge survived - the frost line held" if surge.affected_zones.is_empty() \
+				else "Surge over: %d zones lost ground" % surge.affected_zones.size()
 		else:
-			_surge_label.text = "Surge over: %d buildings froze. Add heat / fuel to thaw." % surge.affected_buildings.size()
+			_surge_label.text = "Surge over: %d buildings froze - add heat" % surge.affected_buildings.size()
 			if surge.chilled_seconds_left() > 0.0:
 				_surge_label.text += "\nSettlement chilled - %s to recover" % _clock_text(surge.chilled_seconds_left())
 	else:
@@ -283,8 +290,14 @@ func _column_label(font_size: int) -> Label:
 # Polled: the focus changes as the player moves.
 func _refresh_prompt() -> void:
 	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
-	_prompt_label.text = interaction.prompt if interaction != null and interaction.has_focus else ""
-	_prompt_label.self_modulate = FULL_COLOR if interaction != null and interaction.focus_action != InteractionComponent.Action.NONE else NORMAL_COLOR
+	var prompt: String = ""
+	if interaction != null and interaction.has_focus:
+		# P1: one glyph for the device in use; a note (why nothing can be done) has no key.
+		prompt = InputPrompts.line(InteractionComponent.INTERACT_ACTION, interaction.prompt_verb, interaction.prompt_hold) \
+			if not interaction.prompt_verb.is_empty() else interaction.prompt
+	if _prompt_label.text != prompt:
+		_prompt_label.text = prompt
+	_prompt_label.self_modulate = NORMAL_COLOR if interaction != null and not interaction.prompt_verb.is_empty() else Color(0.78, 0.84, 0.9)
 	var plot: ConstructionSite = interaction.focus as ConstructionSite if interaction != null and interaction.has_focus else null
 	var plot_text: String = plot_details(plot) if plot != null and plot.get_state() == ConstructionLedger.ACTIVE else ""
 	if _plot_label.text != plot_text:
@@ -294,8 +307,8 @@ func _refresh_prompt() -> void:
 		_inspect_label.text = inspect_text(_inspected)
 
 
-## QOL-C: per material of an open plot: delivered of total, still needed, in the backpack, in storage
-## (above the fuel reserve), so the player can plan where to get the rest.
+## The focused plot's card (P1: its one home): per missing material, how much is still needed and where
+## it can come from (backpack, storage above the fuel reserve). Delivered-of-total stays on the plot.
 static func plot_details(site: ConstructionSite) -> String:
 	var sim: Simulation = Sim.simulation
 	var lines: PackedStringArray = []
@@ -307,19 +320,23 @@ static func plot_details(site: ConstructionSite) -> String:
 		var need: int = cost - delivered
 		var carried: int = sim.ledger.get_amount(Simulation.PLAYER_INVENTORY, resource_id)
 		var spare: int = maxi(sim.ledger.get_amount(Simulation.STORAGE, resource_id) - StorageCommands.reserved(resource_id), 0)
-		var line: String = "[center]%s %d/%d delivered" % [Icons.bbcode(resource_id, ICON_SIZE), floori(delivered / 1000.0), floori(cost / 1000.0)]
 		if need > 0:
-			line += "  -  need %d: you carry %d, storage has %d" % [ceili(need / 1000.0), floori(carried / 1000.0), floori(spare / 1000.0)]
-		lines.append(line + "[/center]")
+			lines.append("[center]%s need %d  -  carrying %d, storage %d[/center]" % [Icons.bbcode(resource_id, ICON_SIZE),
+				ceili(need / 1000.0), floori(carried / 1000.0), floori(spare / 1000.0)])
 	return "\n".join(lines)
 
 
 ## QOL-F (FB-15): the goal, its sub-objectives with quantities and the next priority.
 static func objective_text(tree: SceneTree) -> String:
 	var step: String = Objectives.current_step()
-	var text: String = Objectives.title(step) if step.is_empty() else "[b]Goal:[/b] %s   [color=#c8d2dc](O: show)[/color]" % Objectives.title(step)
+	if step.is_empty():
+		return Objectives.title(step)
+	var text: String = "[b]%s[/b]%s" % [Objectives.title(step), Objectives.progress(tree, step)]
+	var show: String = InputPrompts.glyph(&"highlight_objective", 26)
+	if not show.is_empty():
+		text += "  " + show
 	for line: String in Objectives.lines(tree, step):
-		text += "\n[font_size=%d]   %s[/font_size]" % [OBJECTIVE_LINE_SIZE, line]
+		text += "\n[font_size=%d]%s[/font_size]" % [OBJECTIVE_LINE_SIZE, line]
 	return text
 
 
@@ -383,39 +400,49 @@ func _refresh() -> void:
 		if excess and ledger.get_free_capacity(Simulation.STORAGE, resource_id) == 0:
 			blocked.append(resource_id.capitalize())
 	if population.get_hunger_seconds() > 0.0 and ledger.get_amount(Simulation.STORAGE, Population.FOOD) == 0:
-		_status_label.text = "Out of food - settlers slow down (%d%%). Forage berries or fish at the lake, then store it." % roundi(population.food_efficiency() * 100.0)
+		_status_label.text = "Out of food - settlers slow down (%d%%)" % roundi(population.food_efficiency() * 100.0)
 		_status_label.self_modulate = BLOCKED_COLOR
 	elif not blocked.is_empty():
 		_status_label.text = "Storage full: %s" % ", ".join(blocked)
 		_status_label.self_modulate = BLOCKED_COLOR
 	elif full:
-		_status_label.text = "Backpack full - deliver to a plot, use storage (E), or drop things (Tab)"
+		_status_label.text = "Backpack full"
 		_status_label.self_modulate = FULL_COLOR
 	else:
 		_status_label.text = ""
 
 
-# Polled. QOL-D top bar: storage (titled, so it is never read as the backpack), heat used of
-# capacity, settlers and the backpack, in one line that wraps on narrow screens.
+# Polled. P1 top bar: what storage holds and the heat in use of capacity, one line (wraps when
+# narrow). The backpack has its own corner (bottom right); settlers are in the Tab panel.
 func _refresh_storage() -> void:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	var parts: PackedStringArray = []
 	for resource_id: String in Sim.balance.storage_capacity_milli:
 		parts.append("%s %s/%s" % [Icons.bbcode(resource_id, ICON_SIZE), _units(ledger.get_amount(Simulation.STORAGE, resource_id)),
 			_units(ledger.get_capacity(Simulation.STORAGE, resource_id))])
-	var text: String = "Storage  " + "   ".join(parts)
+	var text: String = "   ".join(parts)
 	var heat: HeatNetwork = Sim.simulation.heat
 	if heat.capacity > 0.0 or heat.demand > 0.0:
 		var short: bool = heat.deficit > 0.0
-		text += "      %s %s%.1f/%.1f%s" % [Icons.bbcode("heat", ICON_SIZE), "[color=#ff8a7a]" if short else "", heat.output, heat.capacity, "[/color]" if short else ""]
-	var population: Population = Sim.simulation.population
-	if population.get_population() > 0:
-		text += "      Settlers %d/%d" % [population.get_population(), population.housing_capacity()]
-	var carried: int = ledger.get_inventory_total(PLAYER)
-	var capacity: int = ledger.get_total_capacity(PLAYER)
-	text += "      Backpack %s%s/%s%s" % ["[color=#ffb060]" if carried >= capacity else "", _units(carried), _units(capacity), "[/color]" if carried >= capacity else ""]
+		text += "      %s %s%s/%s%s" % [Icons.bbcode("heat", ICON_SIZE), "[color=#ff8a7a]" if short else "", String.num(heat.output, 1), String.num(heat.capacity, 1), "[/color]" if short else ""]
 	if _storage_label.text != text:
 		_storage_label.text = text
+
+
+# Polled. P1 bottom right: the backpack load and the tool in hand (or the last one used).
+func _refresh_carry() -> void:
+	var player: Node = get_tree().get_first_node_in_group(&"player")
+	var harvest: HarvestComponent = player.get_node_or_null("HarvestComponent") if player != null else null
+	if harvest != null and harvest.tool != null:
+		_last_tool = harvest.tool
+	var ledger: ResourceLedger = Sim.simulation.ledger
+	var carried: int = ledger.get_inventory_total(PLAYER)
+	var capacity: int = ledger.get_total_capacity(PLAYER)
+	var full: bool = carried >= capacity
+	var text: String = "[right]%sBackpack %s%s/%s%s[/right]" % ["%s   " % _last_tool.display_name if _last_tool != null else "",
+		"[color=#ffb060]" if full else "", _units(carried), _units(capacity), "[/color]" if full else ""]
+	if _carry_label.text != text:
+		_carry_label.text = text
 
 
 # Polled: the player's interaction state is not a simulation event.

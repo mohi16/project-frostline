@@ -15,6 +15,9 @@ const RING_START_SCALE: float = 1.8
 ## Hints until the player has swung this often / landed a well-timed hit.
 const HOLD_HINT_SWINGS: int = 3
 const HINT_HEIGHT: float = 3.2
+## The glyph sits this far above the hint text, at about the text's height on screen.
+const GLYPH_RISE: float = 0.55
+const GLYPH_PIXEL_SIZE: float = 0.012
 
 @export var harvest: HarvestComponent
 @export var body: CharacterVisual
@@ -28,6 +31,9 @@ var _ring: MeshInstance3D
 var _closing: MeshInstance3D
 var _closing_material: StandardMaterial3D
 var _hint: Label3D
+## P1: the tool input's glyph for the device in use, above the hint while it names the input.
+var _hint_glyph: Sprite3D
+var _glyph_revision: int = -1
 var _well_timed_seen: bool = false
 
 
@@ -52,6 +58,12 @@ func _ready() -> void:
 	_hint.no_depth_test = true
 	_hint.top_level = true
 	add_child(_hint)
+	_hint_glyph = Sprite3D.new()
+	_hint_glyph.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_hint_glyph.no_depth_test = true
+	_hint_glyph.top_level = true
+	_hint_glyph.pixel_size = GLYPH_PIXEL_SIZE
+	add_child(_hint_glyph)
 	harvest.swung.connect(_on_swung)
 
 
@@ -69,6 +81,11 @@ func _process(_delta: float) -> void:
 	_ring.visible = active
 	_closing.visible = active and harvest.progress < 1.0
 	_hint.visible = active and not _hint_text(tool).is_empty()
+	_hint_glyph.visible = _hint.visible and harvest.swings < HOLD_HINT_SWINGS and _hint_glyph.texture != null
+	if _glyph_revision != InputPrompts.revision:
+		_glyph_revision = InputPrompts.revision
+		_hint_glyph.texture = InputPrompts.texture(&"tool_action")
+		_hint_glyph.modulate = InputPrompts.tint()
 	if not active:
 		return
 	var base: Vector3 = Vector3(target.global_position.x, RING_HEIGHT, target.global_position.z)
@@ -78,6 +95,7 @@ func _process(_delta: float) -> void:
 	_closing_material.albedo_color = RING_READY_COLOR if harvest.in_window else RING_COLOR
 	_hint.text = _hint_text(tool)
 	_hint.global_position = target.global_position + Vector3.UP * HINT_HEIGHT
+	_hint_glyph.global_position = _hint.global_position + Vector3.UP * GLYPH_RISE
 
 
 func _on_swung(_target: GatherNode, _tool: ToolDef, well_timed: bool, landed: bool) -> void:
@@ -87,7 +105,7 @@ func _on_swung(_target: GatherNode, _tool: ToolDef, well_timed: bool, landed: bo
 func _hint_text(tool: ToolDef) -> String:
 	var verb: String = {"axe": "chop", "pickaxe": "mine", "rod": "fish"}.get(tool.kind, "use the tool")
 	if harvest.swings < HOLD_HINT_SWINGS:
-		return "Hold LMB / Space / RT to %s" % verb
+		return "Hold to %s" % verb
 	if not _well_timed_seen:
 		return "Tap as the ring closes for a strong hit"
 	return ""

@@ -43,17 +43,20 @@ func test_objective_shows_quantities_and_what_is_still_missing() -> void:
 	var carried: int = mini(wood_cost, _sim.ledger.get_total_capacity(PLAYER))
 	_sim.ledger.produce(PLAYER, "wood", carried)
 	_sim.ledger.produce(STORAGE, "wood", Sim.balance.fuel_reserve_milli + wood_cost - carried)
-	var text: String = "\n".join(Objectives.site_lines(shelter))
-	assert_string_contains(text, "0/%d delivered" % _u(wood_cost))
-	assert_string_contains(text, "carrying %d, storage %d" % [_u(carried), _u(wood_cost - carried)])
-	assert_string_contains(text, "Next: gather %d stone" % _u(shelter.def.cost_milli["stone"]))
-	assert_string_contains(text, "you have enough wood", "says stone is the remaining priority")
+	var text: String = _plain("\n".join(Objectives.site_lines(shelter)))
+	assert_string_contains(text, "Next: Gather %d stone" % _u(shelter.def.cost_milli["stone"]), "stone is what is missing")
+	assert_false(text.contains("wood"), "the backpack and spare storage cover the wood: not part of the next action")
 	_sim.ledger.produce(STORAGE, "stone", shelter.def.cost_milli["stone"])
+	InputPrompts.set_device(InputPrompts.Device.KEYBOARD_MOUSE)
 	text = "\n".join(Objectives.site_lines(shelter))
-	assert_string_contains(text, "Next: bring it to the plot", "everything is at hand: deliver")
+	assert_string_contains(_plain(text), "Next: Hold", "everything is at hand: deliver")
+	assert_string_contains(text, InputPrompts.KEYBOARD_DIR + "keyboard_e.svg", "with the interact glyph")
+	await wait_process_frames(2)
 	var hud_text: String = (_main.get_node("HUD/%ObjectiveLabel") as RichTextLabel).get_parsed_text()
-	assert_string_contains(hud_text, "Goal: Build the shelter")
-	assert_string_contains(hud_text, "delivered", "the HUD shows the sub-objectives")
+	assert_string_contains(hud_text, "Build the shelter  0/%d" % _u(wood_cost + shelter.def.cost_milli["stone"]), "title with compact progress")
+	assert_false(hud_text.contains("delivered"), "P1: per-material counts live on the plot and its card, not in the objective")
+	var card: String = Hud.plot_details(shelter)
+	assert_string_contains(_plain(card), "need %d  -  carrying %d" % [_u(wood_cost), _u(carried)], "the focused plot's card has the breakdown")
 
 
 func test_a_plot_not_open_yet_says_what_opens_it() -> void:
@@ -134,3 +137,9 @@ func _complete(site_id: String) -> void:
 
 func _u(milli: int) -> int:
 	return floori(milli / 1000.0)
+
+
+# Rich text without tags (images vanish), for wording checks.
+func _plain(bbcode: String) -> String:
+	var regex: RegEx = RegEx.create_from_string("\\[[^\\]]*\\]")
+	return regex.sub(bbcode, "", true)

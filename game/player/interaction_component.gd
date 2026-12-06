@@ -36,8 +36,8 @@ const BLOCKED_HINT_SECONDS: float = 2.5
 const DEPOSIT_GROUP: StringName = &"deposit_points"
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
-## Shown in prompts for the interact input.
-const INTERACT_KEY: String = "E / (A)"
+## P1: the input action prompts name (its glyph comes from InputPrompts for the active device).
+const INTERACT_ACTION: StringName = &"interact"
 ## Distance weight of facing: straight ahead counts as FACING_GAIN closer, behind as FACING_GAIN farther.
 const FACING_GAIN: float = 0.25
 ## Upper bound on unit steps in one quick storage command (a full backpack each way and then some).
@@ -59,8 +59,12 @@ var has_focus: bool = false
 var focus_position: Vector3 = Vector3.ZERO
 ## What interact does on the focus (NONE: information only).
 var focus_action: Action = Action.NONE
-## Prompt for the focus: name and input, or why nothing can be done.
+## Prompt for the focus in plain text ("Hold E Build Campfire"), or why nothing can be done.
 var prompt: String = ""
+## P1: what interact does on the focus ("Build Campfire"), "" when it does nothing (prompt says why).
+var prompt_verb: String = ""
+## Whether interact is held for it (deliver, take, quick storage) or pressed (rescue, inspect, panel).
+var prompt_hold: bool = false
 ## A held interaction ended; nothing starts until the input is released.
 var awaiting_release: bool = false
 ## QOL-C: interact at storage opens the storage panel. Scripted players (headless runner, tests) set
@@ -213,6 +217,7 @@ func _select_focus(balance: Balance) -> void:
 		focus = null
 		focus_action = Action.NONE
 		prompt = ""
+		prompt_verb = ""
 		return
 	_set_focus(best[2], best[3], balance, best[4])
 
@@ -222,29 +227,31 @@ func _set_focus(node: Node3D, kind: Action, _balance: Balance, at: Vector3 = Vec
 	focus = node
 	focus_action = kind
 	focus_position = node.global_position if node != null else (Sim.simulation.survival.cache_position if at == Vector3.INF else at)
-	prompt = _prompt_for(node, kind)
+	var verb_note: Array = _prompt_for(node, kind)
+	prompt_verb = verb_note[0]
+	prompt_hold = verb_note[1]
+	prompt = InputPrompts.plain(INTERACT_ACTION, prompt_verb, prompt_hold) if not prompt_verb.is_empty() else verb_note[2]
 
 
-## Prompt text: what interact does on the focus, or why nothing can be done there.
-func _prompt_for(node: Node3D, kind: Action) -> String:
-	var key: String = "[%s] " % INTERACT_KEY
+## [verb, hold, note]: what interact does on the focus, or (no verb) why nothing can be done there.
+func _prompt_for(node: Node3D, kind: Action) -> Array:
 	if node is SurvivorSpot:
-		return key + "Rescue survivor"
+		return ["Rescue", false, ""]
 	if node is ConstructionSite:
 		var site: ConstructionSite = node
 		var name: String = site.def.display_name
 		if kind == Action.DELIVER:
-			return key + "Hold to deliver to " + name
+			return ["Build " + name, true, ""]
 		if kind == Action.INSPECT:
-			return key + "Inspect " + name
-		return "%s needs %s - you carry none of it" % [name, ", ".join(_site_needs(site))]
+			return ["Inspect " + name, false, ""]
+		return ["", false, "%s needs %s" % [name, " and ".join(_site_needs(site))]]
 	if node is BuriedCache:
-		return key + "Hold to take the supply cache" if kind == Action.PICKUP else "Supply cache - backpack full or no room in storage"
+		return ["Take supplies", true, ""] if kind == Action.PICKUP else ["", false, "Supply cache - no room"]
 	if node == null:
-		return key + "Hold to take your dropped pack" if kind == Action.PICKUP else "Your dropped pack - backpack full"
+		return ["Take your pack", true, ""] if kind == Action.PICKUP else ["", false, "Your pack - backpack full"]
 	if kind == Action.STORAGE and storage_opens_panel:
-		return key + "Open storage"
-	return key + "Hold to use storage" if kind == Action.STORAGE else "Storage - nothing to deposit or take"
+		return ["Storage", false, ""]
+	return ["Use storage", true, ""] if kind == Action.STORAGE else ["", false, "Storage - nothing to move"]
 
 
 ## Resources an open plot still needs, sorted.

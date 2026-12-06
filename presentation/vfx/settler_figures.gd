@@ -80,8 +80,8 @@ func _on_unassigned(settler_id: String, _site_id: String) -> void:
 static func idle_text(settler_id: String) -> String:
 	var name: String = Sim.simulation.population.settler_name(settler_id)
 	if Sim.simulation.workforce.is_kept_idle(settler_id):
-		return "%s - off work\nAssign a job in the settlers list (Tab)" % name
-	return "%s - no job yet\nBuild a workplace (lumber camp, fishing station)" % name
+		return "%s - off work" % name
+	return "%s - no job yet: build a workplace" % name
 
 
 func _on_rescued(survivor_id: String) -> void:

@@ -47,7 +47,9 @@ const OPEN_SCALE: float = 0.96
 ## Dims the world and HUD behind an open panel so the panel reads on its own.
 const SCRIM_COLOR: Color = Color(0.02, 0.035, 0.06, 0.55)
 const PLOT_ICON_SIZE: int = 20
-const HINT: String = "Click a resource to move it across  ·  Shift-click moves all"
+## P1: how to move cards, for the device in use (the mouse has Shift-click; the pad moves the chosen amount).
+const HINT_MOUSE: String = "Click a resource to move it across  ·  Shift-click moves all"
+const HINT_PAD: String = "%s moves the chosen amount across"
 const SYSTEM_WIDTH: float = 560.0
 const SLOT_NAMES: Dictionary[String, String] = {"slot_1": "Slot 1", "slot_2": "Slot 2", "slot_3": "Slot 3", "autosave": "Autosave"}
 const SAVE_NOTE: String = "The game also saves itself every 3 minutes and when you quit."
@@ -239,7 +241,15 @@ func storage_message() -> String:
 	return _storage_message.text
 
 
+static func hint() -> String:
+	if InputPrompts.device == InputPrompts.Device.GAMEPAD:
+		return HINT_PAD % InputPrompts.key_text(InputPrompts.event_for(&"ui_accept"))
+	return HINT_MOUSE
+
+
 func refresh() -> void:
+	if _storage_message.text in [HINT_MOUSE, HINT_PAD % "A"] and _storage_message.text != hint():
+		_storage_message.text = hint()
 	var sim: Simulation = Sim.simulation
 	var ledger: ResourceLedger = sim.ledger
 	for resource_id: String in RESOURCES:
@@ -316,7 +326,7 @@ func _after_transfer(result: TransactionResult, resource_id: String, direction: 
 
 
 func _show_message(text: String) -> void:
-	_storage_message.text = HINT if text.is_empty() else text
+	_storage_message.text = hint() if text.is_empty() else text
 	_storage_message.theme_type_variation = &"CaptionLabel" if text.is_empty() else &"WarningLabel"
 
 
@@ -502,7 +512,7 @@ func _build_storage_panel() -> PanelContainer:
 	rows.add_child(fuel)
 	var message: HBoxContainer = _row(12)
 	message.alignment = BoxContainer.ALIGNMENT_CENTER
-	_storage_message = _styled(HINT, &"CaptionLabel")
+	_storage_message = _styled(hint(), &"CaptionLabel")
 	_storage_message.name = "Message"
 	_storage_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_storage_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -671,7 +681,7 @@ func _build_inventory_panel() -> PanelContainer:
 			buttons.add_child(drop)
 		grid.add_child(buttons)
 	rows.add_child(grid)
-	rows.add_child(_label("Dropped resources stay on the ground; walk over them to pick them up again.\nTo store them, use the storage depot (E there).", FONT_SIZE - 4))
+	rows.add_child(_label("Dropped resources stay on the ground; walk over them to pick them up again.\nTo store them, use the storage depot.", FONT_SIZE - 4))
 	rows.add_child(_label("SETTLERS", FONT_SIZE + 6))
 	_settlers_box = VBoxContainer.new()
 	_settlers_box.add_theme_constant_override(&"separation", 6)

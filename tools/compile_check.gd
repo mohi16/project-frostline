@@ -2,7 +2,7 @@ extends SceneTree
 ## Loads every project script and scene; exits 1 if any fails to parse/compile/load.
 ## Usage: godot --headless --path . -s res://tools/compile_check.gd
 
-const SKIP_DIRS: Array[String] = ["res://addons", "res://.godot"]
+const SKIP_DIRS: Array[String] = ["res://addons", "res://.godot", "res://.claude"]
 ## Reloading the running script with CACHE_MODE_IGNORE corrupts it, so skip self.
 const SELF_PATH: String = "res://tools/compile_check.gd"
 

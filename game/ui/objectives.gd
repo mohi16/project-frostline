@@ -1,26 +1,26 @@
 class_name Objectives
 extends RefCounted
 ## QOL-F (FB-15): the current objective as a plan the player can act on. Tutorial (sim) decides which
-## step is current; this turns it into a title, sub-objectives with real quantities (delivered, in the
-## backpack, spare in storage, still to gather), the next priority, and the place it happens. Reads
-## state only.
+## step is current; this turns it into a title with compact progress, the conditions still open, the
+## one next action, and the place it happens. P1: the objective says what to do next; per-material
+## counts live on the plot and the breakdown on the focused plot's card. Reads state only.
 
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
 const DONE_COLOR: String = "#8fd18f"
 const ICON_SIZE: int = 22
 const TITLES: Dictionary[String, String] = {
-	"gather_wood": "Chop a tree and pick up the logs",
+	"gather_wood": "Chop a tree",
 	"build_campfire": "Build the campfire",
-	"build_shelter": "Build the shelter - beds and a warm place to wake up",
-	"build_relay": "Build a heat relay to push the frost line out",
-	"rescue_survivor": "Rescue a survivor frozen in the ice",
-	"build_lumber_camp": "Build the lumber camp - a settler will chop wood",
+	"build_shelter": "Build the shelter",
+	"build_relay": "Build a heat relay",
+	"rescue_survivor": "Rescue a survivor",
+	"build_lumber_camp": "Build the lumber camp",
 	"build_storage": "Expand your storage",
 	"survive_surge": "Get ready for the Cold Surge",
-	"build_geothermal": "Build the geothermal station on the hot spring",
-	"build_fishing_station": "Build the fishing station by the frozen lake",
-	"": "Settlement established! Look beyond the frost line for more survivors.",
+	"build_geothermal": "Build the geothermal station",
+	"build_fishing_station": "Build the fishing station",
+	"": "Settlement established - look beyond the frost line",
 }
 
 
@@ -42,7 +42,7 @@ static func lines(tree: SceneTree, step: String) -> PackedStringArray:
 		if site != null:
 			out.append_array(site_lines(site))
 	elif step == "gather_wood":
-		out.append(_line(false, "Hold left mouse / Space next to a tree, then walk over the pieces"))
+		out.append(_next(InputPrompts.line(&"tool_action", "at a tree to chop it", true, ICON_SIZE)))
 	elif step == "rescue_survivor":
 		var population: Population = sim.population
 		var freed: bool = false
@@ -53,17 +53,35 @@ static func lines(tree: SceneTree, step: String) -> PackedStringArray:
 		var food: int = sim.ledger.get_amount(STORAGE, Population.FOOD)
 		var needed: int = population.rescue_food_needed()
 		out.append(_line(food >= needed, "%s food in storage %d/%d" % [Icons.bbcode("food", ICON_SIZE), _units(food), ceili(needed / 1000.0)]))
-		out.append(_line(false, "Walk up to the survivor and press E"))
+		if freed:
+			out.append(_next(InputPrompts.line(&"interact", "at the survivor to rescue", false, ICON_SIZE)))
 	elif step == "survive_surge":
 		var wood: int = sim.ledger.get_amount(STORAGE, "wood")
 		var reserve: int = Sim.balance.surge_fuel_reserve_milli
 		out.append(_line(wood >= reserve, "%s wood in storage for the fires %d/%d" % [Icons.bbcode("wood", ICON_SIZE), _units(wood), _units(reserve)]))
-		out.append(_line(sim.heat.deficit <= 0.0, "Enough heat for every building (H shows it)"))
+		var overlay: String = InputPrompts.glyph(&"heat_overlay", ICON_SIZE)
+		out.append(_line(sim.heat.deficit <= 0.0, "Enough heat for every building" + ("  " + overlay if not overlay.is_empty() else "")))
 	return out
 
 
-## Per material of a plot: delivered of total; if missing, what the backpack and storage cover and
-## what is left to gather. Ends with the priority ("stone is what is missing, wood is covered").
+## Compact progress after the title: units delivered of the total for a building step, else "".
+static func progress(tree: SceneTree, step: String) -> String:
+	var definition: Dictionary = _step(step)
+	if not definition.has("building"):
+		return ""
+	var site: ConstructionSite = site_for(tree, definition["building"])
+	if site == null or site.get_state() != ConstructionLedger.ACTIVE:
+		return ""
+	var delivered: int = 0
+	var total: int = 0
+	for resource_id: String in site.def.cost_milli:
+		delivered += Sim.simulation.construction.get_delivered(site.site_id, resource_id)
+		total += site.def.cost_milli[resource_id]
+	return "  %d/%d" % [_units(delivered), _units(total)]
+
+
+## A plot's next action: what opens it, what is still to gather (backpack and spare storage count),
+## or to bring what is at hand to the plot.
 static func site_lines(site: ConstructionSite) -> PackedStringArray:
 	var sim: Simulation = Sim.simulation
 	var out: PackedStringArray = []
@@ -75,34 +93,23 @@ static func site_lines(site: ConstructionSite) -> PackedStringArray:
 		return out
 	var ids: Array[String] = Array(site.def.cost_milli.keys(), TYPE_STRING, &"", null)
 	ids.sort()
-	var to_gather: Dictionary[String, int] = {}
+	var to_gather: PackedStringArray = []
 	var to_deliver: int = 0
 	for resource_id: String in ids:
-		var cost: int = site.def.cost_milli[resource_id]
-		var delivered: int = sim.construction.get_delivered(site.site_id, resource_id)
-		var need: int = cost - delivered
-		var text: String = "%s %d/%d delivered" % [Icons.bbcode(resource_id, ICON_SIZE), _units(delivered), _units(cost)]
-		if need > 0:
-			var carried: int = mini(sim.ledger.get_amount(PLAYER, resource_id), need)
-			var spare: int = mini(maxi(sim.ledger.get_amount(STORAGE, resource_id) - StorageCommands.reserved(resource_id), 0), need - carried)
-			var gather: int = need - carried - spare
-			text += " - carrying %d, storage %d" % [_units(carried), _units(spare)]
-			if gather > 0:
-				text += ", gather %d" % ceili(gather / 1000.0)
-				to_gather[resource_id] = gather
-			to_deliver += need
-		out.append(_line(need <= 0, text))
+		var need: int = sim.construction.get_remaining(site.site_id, resource_id)
+		if need <= 0:
+			continue
+		var carried: int = mini(sim.ledger.get_amount(PLAYER, resource_id), need)
+		var spare: int = mini(maxi(sim.ledger.get_amount(STORAGE, resource_id) - StorageCommands.reserved(resource_id), 0), need - carried)
+		var gather: int = need - carried - spare
+		if gather > 0:
+			to_gather.append("%d %s %s" % [ceili(gather / 1000.0), resource_id, Icons.bbcode(resource_id, ICON_SIZE)])
+		to_deliver += need
 	if not to_gather.is_empty():
-		var names: PackedStringArray = []
-		for resource_id: String in to_gather:
-			names.append("%d %s" % [ceili(to_gather[resource_id] / 1000.0), resource_id])
-		var covered: PackedStringArray = []
-		for resource_id: String in ids:
-			if not to_gather.has(resource_id) and sim.construction.get_delivered(site.site_id, resource_id) < site.def.cost_milli[resource_id]:
-				covered.append(resource_id)
-		out.append("[b]Next: gather %s[/b]%s" % [" and ".join(names), "" if covered.is_empty() else " (you have enough %s)" % " and ".join(covered)])
+		out.append(_next("Gather " + " and ".join(to_gather)))
 	elif to_deliver > 0:
-		out.append("[b]Next: bring it to the plot[/b] (take the rest from storage, then hold E at the plot)")
+		var deliver: String = InputPrompts.line(&"interact", "at the plot", true, ICON_SIZE)
+		out.append(_next(deliver if not deliver.is_empty() else "Bring it to the plot"))
 	return out
 
 
@@ -164,6 +171,11 @@ static func _step(step: String) -> Dictionary:
 		if definition["id"] == step:
 			return definition
 	return {}
+
+
+## The one next action, highlighted.
+static func _next(text: String) -> String:
+	return "[b]Next:[/b] " + text
 
 
 static func _line(done: bool, text: String) -> String:

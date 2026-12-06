@@ -24,7 +24,7 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 | FB-16 | Worker tasks and responsibilities unclear | QOL-E | **fixed** (settlers overview, assignment, visible work) |
 | FB-17 | Storage panel looks like a database form: 18 transfer buttons, default Godot widgets | QOL-H | **fixed** (two inventories, click to transfer, Frostline theme) |
 | FB-18 | Fuel tip says "0 wood stored - lasts many min" when storage has no wood | fix-fuel-endurance | **fixed** (endurance reads 0 when a fire is out; regression tests) |
-| FB-19 | Input prompts show several alternative controls at once (keyboard, mouse and gamepad) | P1 | **planned** (one prompt per action for the active device) |
+| FB-19 | Input prompts show several alternative controls at once (keyboard, mouse and gamepad) | P1 | **fixed** (one glyph per action for the active device; tests); playtest check pending |
 | FB-20 | After about 10 minutes there is nothing meaningful left to do and no further resource areas | P2 (cause), P3-P6 (fix) | **open**, critical |
 
 ## Details
@@ -109,11 +109,13 @@ Source: the user's report before the Immersion update.
 
 **Verified:** `tests/sim/test_heat_network.gd::test_fuel_minutes_left_is_zero_when_the_fuel_ran_out` (unlit, refuelled, burned out), `tests/game/test_objectives_and_tips.gd::test_fuel_tip_says_fires_are_out_when_storage_has_no_wood`.
 
-### FB-19 Several input alternatives in every prompt (planned, P1)
+### FB-19 Several input alternatives in every prompt (fixed, P1)
 
 Source: additional independent playtesting after the QOL update, relayed by the user on 2026-12-06. Prompts and tips list keyboard, mouse and gamepad bindings together (for example "hold left mouse (Space / RT)"), which adds text to every line. Plan: P1, a central input prompt system that shows one binding per action for the device in use.
 
 ### FB-20 Nothing meaningful to do after about 10 minutes (open, critical)
 
 Source: the same playtests. Players reach a point within about 10 minutes where they feel nothing meaningful is left and no further resource areas are reachable. Cause not yet known: resource exhaustion, progression gates (for example plots that open only after the first Cold Surge), too little content, unclear guidance, or a mix. Plan: P2 reproduces it with fresh-game scenarios and records every bottleneck with its cause and length; P3-P6 fix it without more grind, higher prices or forced waiting.
+
+FB-19 fix (P1): `InputPrompts` shows one binding per action for the device in use (keyboard and mouse or gamepad, switched on real input only), with Kenney keycap, mouse and Xbox glyphs, read from the InputMap. Every prompt, tip, objective line, the chop hint and the storage panel hint use it; no string names keys any more. Verified: `tests/game/test_input_prompts.gd` (device switching without drift, one binding per action per device, custom bindings, HUD/objective/tip never mix devices); rendered HUD frames for both devices. Still to check with players.
 

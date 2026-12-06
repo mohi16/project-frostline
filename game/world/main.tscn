@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://game/ui/start_menu.gd" id="start_menu"]
+[ext_resource type="Script" path="res://game/ui/input_prompts.gd" id="input_prompts"]
 [ext_resource type="Environment" path="res://presentation/environment/frostline_environment.tres" id="env_res"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
 [ext_resource type="Script" path="res://presentation/camera/follow_camera.gd" id="3"]
@@ -79,6 +80,9 @@ shape = SubResource("ground_shape")
 material_override = SubResource("thaw_ground")
 mesh = SubResource("ground_mesh")
 script = ExtResource("18")
+
+[node name="InputPrompts" type="Node" parent="."]
+script = ExtResource("input_prompts")
 
 [node name="World" type="Node3D" parent="."]
 script = ExtResource("1")

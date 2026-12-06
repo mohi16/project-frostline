@@ -37,6 +37,17 @@ func _ready() -> void:
 	_set_amount(STORAGE, "stone", 6 * UNIT)
 	_set_amount(STORAGE, "food", 20 * UNIT)
 	_set_amount(PLAYER, "stone", 12 * UNIT)
+	# P1: the permanent HUD with the prompt for each device (never both), standing at the depot.
+	var at_depot: Vector3 = player.global_position
+	player.global_position = get_parent().get_node("StorageDepot").global_position + Vector3(1.2, 0, 1.0)
+	player.reset_physics_interpolation()
+	InputPrompts.set_device(InputPrompts.Device.KEYBOARD_MOUSE)
+	await _capture("00_hud_keyboard", Vector2i(1280, 800))
+	InputPrompts.set_device(InputPrompts.Device.GAMEPAD)
+	await _capture("00_hud_gamepad", Vector2i(1280, 800))
+	InputPrompts.set_device(InputPrompts.Device.KEYBOARD_MOUSE)
+	player.global_position = at_depot
+	player.reset_physics_interpolation()
 	menus.open_storage()
 	await _capture("01_storage", Vector2i(1280, 800))
 	# Hover on a card, and a refused withdrawal of the fuel reserve with its override.
@@ -65,6 +76,7 @@ func _ready() -> void:
 	await _capture("07_start_menu", Vector2i(1280, 800))
 	await _capture("08_start_menu", Vector2i(1920, 1080))
 	get_tree().paused = false
+	InputPrompts.set_device(InputPrompts.Device.KEYBOARD_MOUSE)
 	print("UI frames saved under .godot/ui_qa/.")
 	get_tree().quit()
 

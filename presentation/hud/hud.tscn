@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://presentation/hud/hud.gd" id="1"]
 [ext_resource type="Shader" path="res://presentation/hud/frost_vignette.gdshader" id="2"]
@@ -18,6 +18,22 @@ bg_color = Color(0.85, 0.25, 0.25, 1)
 
 [sub_resource type="StyleBoxFlat" id="warmth_fill"]
 bg_color = Color(1, 0.6, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="prompt_pill"]
+content_margin_left = 16.0
+content_margin_top = 6.0
+content_margin_right = 16.0
+content_margin_bottom = 6.0
+bg_color = Color(0.075, 0.1, 0.145, 0.82)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.88, 0.66, 0.36, 0.55)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
 [sub_resource type="ShaderMaterial" id="vignette"]
 shader = ExtResource("2")
@@ -74,9 +90,15 @@ layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="StorageLabel" type="RichTextLabel" parent="Margin/Rows"]
+[node name="TopBar" type="HBoxContainer" parent="Margin/Rows"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 24
+
+[node name="StorageLabel" type="RichTextLabel" parent="Margin/Rows/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 6
@@ -86,11 +108,12 @@ fit_content = true
 scroll_active = false
 autowrap_mode = 3
 
-[node name="WeatherLabel" type="Label" parent="Margin/Rows"]
+[node name="WeatherLabel" type="Label" parent="Margin/Rows/TopBar"]
 unique_name_in_owner = true
 layout_mode = 2
-autowrap_mode = 3
-theme_override_font_sizes/font_size = 20
+size_flags_vertical = 0
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 22
 theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
 theme_override_constants/outline_size = 6
 
@@ -247,6 +270,52 @@ layout_mode = 2
 autowrap_mode = 3
 label_settings = SubResource("big")
 horizontal_alignment = 1
+
+[node name="PromptPanel" type="PanelContainer" parent="BottomCenter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("prompt_pill")
+
+[node name="PromptLabel" type="RichTextLabel" parent="BottomCenter/PromptPanel"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/normal_font_size = 24
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
+
+[node name="Carry" type="MarginContainer" parent="."]
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -340.0
+offset_top = -64.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 20
+
+[node name="CarryLabel" type="RichTextLabel" parent="Carry"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+theme_override_colors/font_outline_color = Color(0.05, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/normal_font_size = 24
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+autowrap_mode = 0
 
 [node name="DeathMessage" type="Label" parent="."]
 unique_name_in_owner = true
