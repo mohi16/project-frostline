@@ -67,7 +67,7 @@ const RESOURCES: Array[String] = ["wood", "stone", "food"]
 const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west"]
 ## Sound-making presentation nodes. Removed: the runner needs rules, not sound, and a cue still
 ## playing when the run quits is reported as a leaked playback.
-const SOUND_NODES: Array[String] = ["Feedback", "HarvestFeedback", "WeatherAudio"]
+const SOUND_NODES: Array[String] = ["Feedback", "HarvestFeedback", "WeatherAudio", "Music"]
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
 
