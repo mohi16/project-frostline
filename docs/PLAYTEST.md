@@ -1,10 +1,12 @@
 # Playtests: scripts and checklists
 
-Two playtests use this file: **QOL-G** (next: did QOL Update 1 fix what playtest 1 found?) and the **Phase 7 gate** (is the manual slice fun?). They can run in the same session: QOL-G's records come from the first 15 minutes, the gate's questions follow.
+Two playtests use this file: **QOL-G** (the current build, before the Immersion update: is it understandable and enjoyable for a new player?) and the **Phase 7 gate** (passed 2026-12-06; kept for reference and re-runs).
 
-# QOL-G: independent playtest after QOL Update 1
+# QOL-G: independent playtest of the current build
 
-Goal: check that the problems from playtest 1 (docs/FEEDBACK_REGISTER.md, FB-01 to FB-16) are gone for a new player. QOL Update 1 passes only when every one of them is resolved or explicitly accepted as a remaining limitation (with the reason, in the register).
+Goal: check that the problems from playtest 1 (docs/FEEDBACK_REGISTER.md, FB-01 to FB-18) are gone for a new player, and record a baseline that the Immersion update's playtest (Phase 13G) asks again and compares against. QOL Update 1 passes only when every FB row is resolved or explicitly accepted as a remaining limitation (with the reason, in the register).
+
+The build now has more than the 15-minute slice playtest 1 saw: rescuing survivors, settlers working as lumberjack and fisher, fishing by hand at the frozen lake, the two-column storage panel, objectives with quantities, contextual tips, and saving/loading from the Esc menu. The session runs about 25 minutes so a tester can reach the first worker and the fishing station.
 
 ## Who
 
@@ -13,43 +15,79 @@ Goal: check that the problems from playtest 1 (docs/FEEDBACK_REGISTER.md, FB-01 
 
 ## Setup
 
-1. Pull `main` and run the game from Godot 4.7.2 (F5). It uses the **Mobile renderer** (the project setting): this session is also the first visual check of QOL-D, E and F, so note anything that looks wrong.
-2. Fresh game, window 1280x800 or larger. Try one session at a 16:9 size (1280x720 or 1920x1080) if you can, to see the layout at both shapes.
+1. Pull `main` and run the game from Godot 4.7.2 (F5), Mobile renderer (the project setting).
+2. Fresh game (no autosave loaded), window 1280x800 or larger. Try one session at 1920x1080 if you can.
 3. Debug overlay (F3) off; no debug keys.
 4. Keyboard or gamepad, the tester's choice. Note which.
-5. Start a timer when the game window appears. Say only: *"Please play as you would at home and think out loud. I can't help, I'm taking notes on the game, not on you. About 15 minutes."*
+5. Start a timer when the game window appears. Say only: *"Please play as you would at home and think out loud. I can't help, I'm taking notes on the game, not on you. About 25 minutes."*
 
-What is new since playtest 1 (for the facilitator, **not** to tell the tester): E (gamepad A) acts on the highlighted target only, hold to deliver, release stops; E at the depot opens the storage panel; Tab (gamepad Y) shows the backpack (24) and the settlers; H shows heat coverage and details; O (gamepad d-pad up) shows where the goal is; X (gamepad X) closes a tip; the goal lists what is still missing; tips appear at the bottom left.
+For the facilitator only, **never tell the tester**:
+
+| Input | Keyboard | Gamepad |
+|---|---|---|
+| Use the tool (chop, mine, fish) | Left mouse / Space | RT |
+| Interact with the highlighted target (hold: deliver, storage, take; press: rescue, inspect) | E | A |
+| Backpack and settlers | Tab | Y |
+| Heat overlay and details | H | |
+| Show where the objective is | O | d-pad up |
+| Close a tip | X | X |
+| Game menu (save, load, quit) | Esc | |
+| Cancel (hold) | C | |
+
+Expected order and the scripted player's times (humans are about 1.3-1.5x slower): campfire, warm shelter (90 s), first cache (159 s), relays and outposts, first survivor rescued (241 s), lumber camp with the first worker (329 s), Cold Surge warning at 7:00, surge 10:00-13:00, then the fishing station opens, geothermal (about 14:25).
 
 ## Record during the session (mm:ss)
 
-| What | FB | Record |
+Write what the tester **says**, in their words, as often as you can. A time without a quote is half a record.
+
+**Milestones** (time, and whether help was given):
+
+| Milestone | Time | Notes |
 |---|---|---|
-| **Time to understand storage**: first time they open the storage panel on purpose, and first time they say or show they know storage is shared with the fires and settlers | FB-04, FB-05 | |
-| **Time to understand fuel**: first time they put wood into storage for the fire (and whether the fuel tip led them there); did a fire go out, when | FB-08 | |
-| **Accidental resource transfers**: anything delivered, stored or taken that they did not mean to (time, what) | FB-07, FB-11 | |
-| **Failed or rejected interactions**: pressing E with nothing happening, refusals they did not understand (time, what they tried, what the game said) | FB-09, FB-14 | |
-| **Unwanted idle time**: any stretch over ~60 s waiting or not knowing what to do (time, what they were doing) | FB-15 | |
-| **Navigation confusion**: lost, cannot find a plot, the depot, a survivor or a cache; did they use O or the edge arrow | FB-15 | |
-| **Tutorial comprehension**: for each tip that appeared, did they read it, do what it said, or close it with X (note which tips) | FB-08, FB-15 | |
-| **Inventory management problems**: full backpack, unwanted items, did they find drop (Tab) or "Take what open plots need" | FB-06, FB-12 | |
-| **Identifying buildings**: ask while pointing at two finished buildings, *"What is that?"* (lumber camp, storage expansion or fishing station if built) | FB-13 | |
-| **Understanding worker tasks**: once a settler works, ask *"What is that person doing?"* Did they open the settlers list (Tab)? | FB-10, FB-16 | |
-| **Identifying the next objective**: at 3 random moments ask *"What are you trying to do right now, and what do you need for it?"* | FB-15 | |
-| Screen readability: text they could not read, overlapping or cut-off text, too much on screen (screenshot if possible) | FB-01, FB-02, FB-03 | |
-| Sounds that repeat without reason | FB-07 | |
-| Settlers or survivors moving strangely | FB-10 | |
-| Bugs, visual glitches (time + screenshot) | | |
+| First resource gathered | | |
+| Campfire finished | | |
+| First wood put into storage for the fire (did the fuel tip lead there?) | | |
+| A fire went out (when, did they notice, what did they do) | | |
+| Shelter finished / first time standing in it warm | | |
+| First storage panel opened on purpose | | |
+| First cache found / emptied | | |
+| First survivor rescued (or first refusal: no bed / no food) | | |
+| Lumber camp finished / first worker working | | |
+| Cold Surge warning: what they did in the next 60 s (quote) | | |
+| Surge losses: frozen buildings, lost zones, deaths | | |
+| Fishing: first fish by hand / fishing station finished | | |
+| First save from the Esc menu (on their own, or never) | | |
+| Geothermal opened / finished | | |
+
+**Where they got stuck** (time, what they tried, what the game said, how long until they moved on, help given):
+
+| Time | Stuck on | What they tried / said | Resolved after | Help? |
+|---|---|---|---|---|
+| | | | | |
+
+**Also note:** accidental transfers (delivered, stored or taken without meaning to); E pressed with nothing happening or a refusal they did not understand; stretches over ~60 s idle or lost (did they use O or the edge arrow?); each tip that appeared (read / followed / closed with X / not noticed); full backpack or unwanted items (did they find drop on Tab, or the storage panel's "Take what open plots need"); text they could not read, overlapping or cut-off text; sounds repeating for no reason; settlers or survivors moving strangely; bugs and visual glitches (time and screenshot); moments of visible enjoyment (time and what triggered it).
+
+**Asked during play:**
+
+- Pointing at two finished buildings (lumber camp, storage expansion, fishing station if built): *"What is that?"*
+- Once a settler works: *"What is that person doing?"* Did they open the settlers list (Tab)?
+- At 3 random moments: *"What are you trying to do right now, and what do you need for it?"*
 
 ## Questions after the session
 
-1. *"What was the hardest thing to understand?"*
-2. *"How did you know what to do next?"*
-3. *"What does the storage depot do? And where do the fires get their wood?"*
-4. *"Were the tips at the bottom left helpful, annoying, or did you not notice them?"*
-5. *"Was there ever too much text on screen?"*
-6. *"Did anything happen that you did not want to happen?"*
-7. *"On a scale of 1-5, how much did you want to keep playing when I said stop?"*
+Ask in this order. Do not lead; write the answer in their words. Each question names what it checks; the same nine are asked again after the Immersion update (13G) and compared.
+
+1. **Storage:** *"What does the storage depot do? Where do the fires and the settlers get what they use?"*
+2. **Fuel:** *"What keeps the fires burning? What happens when it runs out?"*
+3. **Buildings:** (show screenshots or point in game, labels out of view) *"What is each of these buildings?"* Count how many they name correctly.
+4. **Objectives:** *"How did you know what to do next? Was it ever unclear?"*
+5. **Gathering:** *"How did chopping, mining and fishing feel? Fun, fine, or a chore?"*
+6. **UI:** *"Was anything on screen confusing or hard to use? Too much text?"* Then: *"How did you find the storage and backpack screens?"*
+7. **Cold Surge:** *"How did you feel when the Cold Surge warning came, and during it?"*
+8. **Atmosphere:** *"How would you describe the look and feel of the game to a friend?"*
+9. **Voluntary play:** *"On a scale of 1-5, how much did you want to keep playing when I said stop?"* Then, without prompting: did they keep playing after "stop", or ask to?
+
+Then: *"What was the hardest thing to understand?"* and *"Anything you expected to be able to do but couldn't?"*
 
 For the **original tester**, also: *"Last time you said: too much text, storage unclear, backpack small, fuel unclear, accidental delivery, a repeating sound, survivors moving weird, the cache not working, carrying food was hard, buildings looked the same, no plan. Which of these are better, the same, or worse?"* Write down each one.
 
@@ -57,33 +95,44 @@ For the **original tester**, also: *"Last time you said: too much text, storage 
 
 ```
 Tester #:          Date:          Input: keyboard / gamepad      Window size:
-New tester / original tester      Help given (time, what):
-Storage understood at:            Fuel understood at:            Fire went out: yes/no (time)
+New tester / original tester      Plays: survival-builder / casual / rarely
+Help given (time, what was said):
+
+Milestones (mm:ss): first resource / campfire / first wood stored / fire out / shelter warm /
+  storage panel / first cache / first survivor / first worker / surge warning reaction (quote) /
+  surge losses / first fish / fishing station / first save / geothermal
+
+Stuck (time, what, tried, resolved after, help):
 Accidental transfers:
 Failed / rejected interactions:
-Idle stretches > 60 s:
-Navigation confusion (used O / arrow?):
+Idle or lost > 60 s (used O / arrow?):
 Tips (read / followed / dismissed / not noticed):
 Inventory problems:
-Buildings identified (asked):     Worker tasks understood (asked):
-Next objective (3 asks):
 Readability / overlap / clipping:
+Enjoyment moments (time, trigger, quote):
 Bugs and visual glitches:
-Q1-Q7:
+
+During play: buildings named (x of y) / worker task understood / next objective (3 asks, quotes)
+
+Q1 storage:            Q2 fuel:              Q3 buildings named (x of y):
+Q4 objectives:         Q5 gathering:         Q6 UI:
+Q7 Cold Surge:         Q8 atmosphere:        Q9 keep playing (1-5), kept playing after stop:
+Hardest:               Missing:
 Original tester, per playtest-1 complaint (better / same / worse):
+Best quote:
 ```
 
 ## Passing QOL-G
 
 - No accidental transfers and no endless sounds.
-- The tester understands storage and fuel within the session without help (record when).
+- The tester understands storage and fuel within the session without help (Q1, Q2 correct; record when).
 - At every "what are you trying to do" ask, they name the goal and roughly what is missing.
-- They identify at least two finished buildings and say what a working settler is doing.
+- They name at least two finished buildings and say what a working settler is doing.
 - No text clipped or overlapping; the tester does not report too much text.
 - The original tester rates each playtest-1 complaint better, or it is listed as an accepted limitation in the register.
 - No blocking bug.
 
-Update docs/FEEDBACK_REGISTER.md afterwards: each FB row verified, reopened, or accepted with its reason; new problems get new rows (FB-17 onward). Record medians and the verdict in DEVELOPMENT_LOG.md.
+Q5, Q7, Q8 and Q9 do not pass or fail QOL-G: they are the baseline the Immersion update must beat. Update docs/FEEDBACK_REGISTER.md afterwards: each FB row verified, reopened, or accepted with its reason; new problems get new rows (FB-19 onward). Record milestone medians, every Q answer and the verdict in DEVELOPMENT_LOG.md.
 
 # Phase 7 gate: script and checklist
 

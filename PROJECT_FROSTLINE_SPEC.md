@@ -760,7 +760,7 @@ Frostline is a single-player offline game, so the threat model is small: untrust
 
 Follow these strictly. Split any phase that grows too large into subphases with their own acceptance criteria.
 
-**Build order (revised 2026-12-06).** Phase numbers stay as names; they are built in this order: 1-6, 7 (slice), 8A-8C, **8D readability pass**, **7 gate** (deferred to here), 9, 10, 12, 11, **Region 1 completion** (a polished vertical slice), 13, **external demo testing** (longer-term engagement), 15, 14. Reason: validate the combined loop with players before more systems; exploration gives automation a purpose; the cold is the antagonist, wildlife only if it improves the core loop. Every mechanic must strengthen the frost line loop: warmth is territory, territory is opportunity, opportunity creates new responsibilities.
+**Build order (revised 2026-12-06).** Phase numbers stay as names; they are built in this order: 1-6, 7 (slice), 8A-8C, **8D readability pass**, **7 gate** (deferred to here), 9, 10, **13 Immersion update** (13A-13G, moved here 2026-12-06 by the user: the core loop passed the Phase 7 gate, and art debt grows with every piece of content added), 12, 11, **Region 1 completion** (a polished vertical slice), **external demo testing** (longer-term engagement), 15, 14. Reason: validate the combined loop with players before more systems; exploration gives automation a purpose; the cold is the antagonist, wildlife only if it improves the core loop. Every mechanic must strengthen the frost line loop: warmth is territory, territory is opportunity, opportunity creates new responsibilities.
 
 ### PHASE 1 — Technical foundation
 

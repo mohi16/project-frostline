@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases from spec section 18. Each phase stops for approval before the next. Listed in build order (revised 2026-12-06, see the spec and DEVELOPMENT_LOG.md); the numbers are names.
+Phases from spec section 18. Each phase stops for approval before the next. Listed in build order (revised 2026-12-06, again for the Immersion update; see the spec and DEVELOPMENT_LOG.md); the numbers are names.
 
 | Phase | Name | Status |
 |---|---|---|
@@ -27,6 +27,9 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 9A | Economy simulation step 2: archetypes, step 2 measurements and warnings, survivor/worker pacing checks, fisher check | Done; merged at the user's instruction (auto-approve) |
 | 9B | Automation-heavy / over-recruit archetypes, 50-worker stress test (upgrade payback waits for upgrades) | Done; merged at the user's instruction (auto-approve) |
 | 10 | Persistence and reliability (includes the dev quick save/load moved from 8D) | Done; CI 304/304 + save smoke OK, merged with approval |
+| 13 | Immersion update (visual polish and game feel), moved before 12 by the user | 13A in progress |
+| 13A | Art direction, asset strategy, showcase scene, CI rendering spike | In progress |
+| 13B-13G | Terrain, buildings, lighting/weather, game UI, audio/feel, performance and playtest | Not started (provisional briefs) |
 | 12 | Exploration and equipment | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |
 | QOL-A | QOL Update 1: bug investigation (deposit sound, supply cache, settler movement); feedback register | Done; CI 254/254, merged with approval |
@@ -38,9 +41,8 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | QOL-H | Storage panel redesign: Frostline UI theme, click-to-transfer inventories | Done; CI 287/287, merged with approval |
 | Char A | Shared low-poly survivor figure (KayKit, CC0) for player, workers, survivors | Done; CI green, merged with approval |
 | Char B+C | Animation; carried loads, stowed tools, breath | Done; CI 298/298, frames reviewed, merged with approval |
-| QOL-G | New independent playtest and acceptance | Script ready (docs/PLAYTEST.md); waiting for the playtest |
+| QOL-G | New independent playtest and acceptance (current build, in parallel with 13A) | Script updated for the current build (docs/PLAYTEST.md); run by the user |
 | R1 | Region 1 completion: polished vertical slice | Not started |
-| 13 | Visual polish and game feel | Not started |
 | Demo | External demo testing (longer-term engagement) | Not started |
 | 15 | Content expansion | Not started |
 | 14 | Mobile adaptation (conditional) | Not started |

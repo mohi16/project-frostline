@@ -511,3 +511,11 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Not checked:** the game menu in a window (rendering needs the user's permission); a real power cut during the swap (the crash cases are simulated by leaving the files a crash would leave).
 
 **CI** on `phase-10` (`829bd52`): 304/304, clean launch, save smoke OK. Phase 10 **approved** by the user and merged into `main`. Next in the build order: Phase 12 (exploration and equipment).
+
+## 2026-12-06 — Immersion update ordered before Phase 12; QOL-G script for the current build
+
+**Decision (the user's):** Phase 13, now the Immersion update (13A-13G: art direction, terrain, buildings, lighting and weather, game UI, audio and feel, performance and playtest), comes before Phase 12. This reverses the 2026-12-06 build order, which put exploration before polish. Reason: the core loop passed the Phase 7 gate, and art debt grows with every piece of content added. Spec 18 and ROADMAP.md updated. The update changes presentation only: no layout, balance or simulation changes (gameplay layout freeze, see the brief in 13A's entry).
+
+**Step 0 state:** Phase 10 was already pushed, green (304/304) and merged with approval. The fuel endurance bug is fixed on its own branch (`fix-fuel-endurance`, FB-18). The Phase 7 gate's per-tester results are still missing; the user will send them later.
+
+**QOL-G:** the user runs it now on the current build, in parallel with 13A. `docs/PLAYTEST.md` now covers survivors, workers, fishing, the storage panel, objectives, tips and the save menu (about 25 minutes, so the first worker and the fishing station are reached), lists the controls for the facilitator only, records milestone times, where players got stuck and their words, and asks nine questions (storage, fuel, buildings, objectives, gathering, UI, Cold Surge, atmosphere, voluntary play) that 13G asks again and compares.
