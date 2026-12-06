@@ -1,0 +1,75 @@
+name: Render spike (13A)
+
+# Time-boxed spike: can CI render showcase frames without a GPU? Linux, xvfb, Mesa lavapipe
+# (software Vulkan), the project's own Mobile renderer. Manual only (plus pushes to the spike
+# branch); the normal CI workflow is unchanged.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ci-render-spike]
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
+  GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          lfs: true
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux-${{ env.GODOT_SHA512 }}
+
+      - name: Download and verify Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL -o "$GODOT_ZIP" "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  $GODOT_ZIP" | sha512sum -c -
+          unzip -q "$GODOT_ZIP" && rm "$GODOT_ZIP"
+          mv Godot_v4.7.2-stable_linux.x86_64 godot && chmod +x godot
+
+      - name: Install xvfb and Mesa software Vulkan (lavapipe)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb mesa-vulkan-drivers vulkan-tools libgl1 libxcursor1 libxinerama1 libxrandr2 libxi6
+          ls /usr/share/vulkan/icd.d/
+
+      - name: Import project
+        run: ~/godot/godot --headless --path . --import
+
+      - name: Vulkan device seen through lavapipe
+        run: |
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+          xvfb-run -a -s "-screen 0 1920x1080x24" vulkaninfo --summary | head -40
+
+      - name: Showcase capture (Mobile renderer, software Vulkan)
+        run: |
+          export VK_ICD_FILENAMES=$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -1)
+          start=$(date +%s)
+          xvfb-run -a -s "-screen 0 1920x1080x24" timeout 900 ~/godot/godot --path . --audio-driver Dummy \
+            res://tools/art_showcase.tscn -- --capture 2>&1 | tee "$RUNNER_TEMP/render.log"
+          echo "seconds: $(( $(date +%s) - start ))"
+          grep -q '^SHOWCASE ' "$RUNNER_TEMP/render.log"
+          grep -E 'Vulkan|renderer|llvmpipe|lavapipe' "$RUNNER_TEMP/render.log" | head -5 || true
+          ls -la .godot/art_qa/
+
+      - name: Upload frames
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: showcase-frames
+          path: .godot/art_qa/*.png
+          if-no-files-found: warn
