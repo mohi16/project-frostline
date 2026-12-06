@@ -42,6 +42,8 @@ const STOCKPILE_SHARE: float = 0.75
 const PERSISTENT_SHARE: float = 0.25
 const BOTTLENECK_SHARE: float = 0.1
 const LOW_UTILIZATION: float = 0.5
+## P2: a stretch this long without meaningful progress is listed in the report.
+const LONG_GAP_SECONDS: float = 120.0
 ## Only what storage feeds (fuel, eating) can run short; stone goes straight into plots.
 const SHORTAGE_RESOURCES: Array[String] = ["wood", "food"]
 ## Every player keeps the settlement fed (the HUD warns when food runs out): below FOOD_LOW_MINUTES of
@@ -79,6 +81,8 @@ var samples: Array[Dictionary] = []
 var violations: Array[String] = []
 
 var _policy: Policy
+## P2: also empty revealed supply caches (off by default, so the balance-check archetypes are unchanged).
+var loot_caches: bool = false
 var _main: Node3D
 var _player: CharacterBody3D
 var _sensor: ExposureSensor
@@ -122,6 +126,17 @@ var _heat_short_ticks: int = 0
 var _food_short_ticks: int = 0
 var _employed_ticks: int = 0
 var _working_ticks: int = 0
+## P2 (FB-20): stretches with no meaningful achievable objective, {from_s, to_s, seconds, cause}.
+var _bottlenecks: Array[Dictionary] = []
+var _open_bottleneck: Dictionary = {}
+## P2: meaningful progress, {t, what}: a building finished, a survivor rescued, a cache emptied, a surge survived.
+var _progress_events: Array[Dictionary] = []
+var _rescued_seen: int = 0
+var _open_caches_seen: Array[String] = []
+var _surge_end_seen: bool = false
+## P2: tree depletion near the camp: fewest standing trees, farthest nearest standing tree from the depot.
+var _fewest_standing_trees: int = -1
+var _farthest_nearest_tree_m: float = 0.0
 
 
 ## Loads the level under parent with a fresh simulation and stops the real-time tick.
@@ -185,6 +200,8 @@ func run(seconds: float) -> void:
 			_track_economy()
 		if _step % sample_steps == 0:
 			samples.append(_sample())
+			_track_objectives()
+	_close_bottleneck()
 	_summarize()
 
 
@@ -221,7 +238,7 @@ func _ignores_warning() -> bool:
 
 
 func _decide(dt: float) -> void:
-	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt) or _food_step(dt) or _rescue_step(dt) or _stockpile_step(dt):
+	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt) or _food_step(dt) or _rescue_step(dt) or _loot_step(dt) or _stockpile_step(dt):
 		return
 	var active: Array[String] = _sim.construction.get_active_sites()
 	if _ignores_warning() and not _surge.has("ended_s"):
@@ -299,6 +316,27 @@ func _rescue_step(dt: float) -> bool:
 			_go_to(spot.global_position, _balance.rescue_range - REACH_MARGIN, dt)
 			return true
 	return false
+
+
+## With loot_caches: walk to the nearest revealed cache with loot while the backpack has room for it.
+func _loot_step(dt: float) -> bool:
+	if not loot_caches:
+		return false
+	var best: Vector3 = Vector3.INF
+	for cache_id: String in _sim.discoveries.get_open_caches():
+		var room: bool = false
+		for resource_id: String in _sim.discoveries.get_cache_resources(cache_id):
+			room = room or _sim.ledger.get_free_capacity(PLAYER, resource_id) > 0
+		if not room:
+			continue
+		var at: Vector2 = _sim.discoveries.get_cache_position(cache_id)
+		var point: Vector3 = Vector3(at.x, 0.0, at.y)
+		if best == Vector3.INF or _distance(point) < _distance(best):
+			best = point
+	if best == Vector3.INF:
+		return false
+	_go_to(best, _balance.cache_pickup_range - REACH_MARGIN, dt)
+	return true
 
 
 ## STOCKPILES only: once the shelter stands, tops storage wood up to STOCKPILE_SHARE of its capacity
@@ -491,6 +529,7 @@ func _sample() -> Dictionary:
 		"heat_capacity": snappedf(_sim.heat.capacity, 0.01),
 		"heat_output": snappedf(_sim.heat.output, 0.01),
 		"carried": _sim.ledger.get_inventory_total(PLAYER),
+		"options": " ".join(meaningful_options()),
 	}
 	for resource_id: String in RESOURCES:
 		row[resource_id + "_stored"] = _sim.ledger.get_amount(STORAGE, resource_id)
@@ -536,6 +575,134 @@ func _track_milestones() -> void:
 			recovered = recovered and heated.has(zone_id)
 		if recovered:
 			_recovery_s = _seconds() - float(_surge["ended_s"])
+
+
+## P2 (FB-20), every sample: is there something meaningful the player can achieve now? If not, why
+## not (the bottleneck's cause). Also records meaningful progress and tree depletion near the camp.
+func _track_objectives() -> void:
+	var options: Array[String] = meaningful_options()
+	var cause: String = "" if not options.is_empty() else bottleneck_cause()
+	if cause != String(_open_bottleneck.get("cause", "")):
+		_close_bottleneck()
+		if not cause.is_empty():
+			_open_bottleneck = {"from_s": snappedf(_seconds(), 0.1), "cause": cause}
+	for site_id: String in _sim.construction.get_completed_sites():
+		if not _progress_events.any(func(event: Dictionary) -> bool: return event["what"] == "built " + site_id):
+			_progress_events.append({"t": snappedf(_seconds(), 0.1), "what": "built " + site_id})
+	if _sim.population.get_population() > _rescued_seen:
+		_rescued_seen = _sim.population.get_population()
+		_progress_events.append({"t": snappedf(_seconds(), 0.1), "what": "rescued settler %d" % _rescued_seen})
+	var open_caches: Array[String] = _sim.discoveries.get_open_caches()
+	for cache_id: String in _open_caches_seen:
+		if not open_caches.has(cache_id):
+			_progress_events.append({"t": snappedf(_seconds(), 0.1), "what": "emptied " + cache_id})
+	_open_caches_seen = open_caches
+	if _surge.has("ended_s") and not _surge_end_seen:
+		_surge_end_seen = true
+		_progress_events.append({"t": snappedf(float(_surge["ended_s"]), 0.1), "what": "survived the Cold Surge"})
+	var standing: int = 0
+	var nearest: float = INF
+	var depot: Vector3 = _depot().global_position
+	for node: Node in _main.get_tree().get_nodes_in_group(GatherNode.GROUP):
+		var gather: GatherNode = node
+		if gather.def.id == "tree" and _sim.resource_nodes.is_standing(gather.node_id):
+			standing += 1
+			nearest = minf(nearest, Vector2(gather.global_position.x - depot.x, gather.global_position.z - depot.z).length())
+	_fewest_standing_trees = standing if _fewest_standing_trees < 0 else mini(_fewest_standing_trees, standing)
+	if nearest != INF:
+		_farthest_nearest_tree_m = maxf(_farthest_nearest_tree_m, nearest)
+
+
+## What the player could meaningfully do now: build an open plot, rescue a freed survivor (missing
+## food counts: food can be gathered; a missing bed counts only while a housing plot is open), empty
+## a revealed cache. Gathering alone is not on the list: it only matters when it leads to one of these.
+func meaningful_options() -> Array[String]:
+	var options: Array[String] = []
+	var housing_open: bool = false
+	for site_id: String in _sim.construction.get_active_sites():
+		options.append("build " + site_id)
+		housing_open = housing_open or _sim.construction.get_def(site_id).housing > 0
+	for node: Node in _main.get_tree().get_nodes_in_group(SurvivorSpot.GROUP):
+		var survivor_id: String = (node as SurvivorSpot).survivor_id
+		var blocker: String = _sim.population.rescue_blocker(survivor_id)
+		if blocker.is_empty() or blocker == Population.NO_FOOD or (blocker == Population.NO_BED and housing_open):
+			options.append("rescue " + survivor_id)
+	for cache_id: String in _sim.discoveries.get_open_caches():
+		options.append("loot " + cache_id)
+	return options
+
+
+## Why nothing meaningful is achievable: plots waiting for a Cold Surge, survivors waiting for a bed
+## with no housing to build, or everything built (with what is still out there).
+func bottleneck_cause() -> String:
+	var surge_locked: int = 0
+	var site_locked: int = 0
+	var unbuilt: int = 0
+	for node: Node in _main.get_tree().get_nodes_in_group(ConstructionSite.GROUP):
+		var site: ConstructionSite = node
+		if site.get_state() == ConstructionLedger.COMPLETE:
+			continue
+		unbuilt += 1
+		if _sim.cold_surge.completed_count < site.requires_surges:
+			surge_locked += 1
+		elif not site.requires_site.is_empty() and _sim.construction.get_state(site.requires_site) != ConstructionLedger.COMPLETE:
+			site_locked += 1
+	if surge_locked > 0:
+		return "waiting for a Cold Surge to end (%d plots locked)" % surge_locked
+	if site_locked > 0:
+		return "plots locked behind unbuilt plots (%d)" % site_locked
+	var frozen: int = 0
+	var bedless: int = 0
+	for node: Node in _main.get_tree().get_nodes_in_group(SurvivorSpot.GROUP):
+		var blocker: String = _sim.population.rescue_blocker((node as SurvivorSpot).survivor_id)
+		frozen += 1 if blocker == Population.FROZEN else 0
+		bedless += 1 if blocker == Population.NO_BED else 0
+	if bedless > 0:
+		return "survivors waiting for a bed, no housing to build (%d)" % bedless
+	if unbuilt == 0:
+		return "everything built (%d survivors still frozen out of reach)" % frozen if frozen > 0 else "everything built, nothing left to find"
+	return "other"
+
+
+func _close_bottleneck() -> void:
+	if _open_bottleneck.is_empty():
+		return
+	_open_bottleneck["to_s"] = snappedf(_seconds(), 0.1)
+	_open_bottleneck["seconds"] = snappedf(float(_open_bottleneck["to_s"]) - float(_open_bottleneck["from_s"]), 0.1)
+	_bottlenecks.append(_open_bottleneck)
+	_open_bottleneck = {}
+
+
+## P2 report section: the bottlenecks, their total by cause, and the gaps between meaningful progress.
+func progression_report() -> Dictionary:
+	var by_cause: Dictionary = {}
+	var total: float = 0.0
+	var longest: float = 0.0
+	for bottleneck: Dictionary in _bottlenecks:
+		var cause: String = String(bottleneck["cause"]).get_slice(" (", 0)
+		by_cause[cause] = snappedf(float(by_cause.get(cause, 0.0)) + float(bottleneck["seconds"]), 0.1)
+		total += float(bottleneck["seconds"])
+		longest = maxf(longest, float(bottleneck["seconds"]))
+	var events: Array[Dictionary] = _progress_events.duplicate()
+	events.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["t"]) < float(b["t"]))
+	var gaps: Array[Dictionary] = []
+	var previous: float = 0.0
+	var longest_gap: float = 0.0
+	for event: Dictionary in events:
+		var gap: float = float(event["t"]) - previous
+		longest_gap = maxf(longest_gap, gap)
+		if gap >= LONG_GAP_SECONDS:
+			gaps.append({"from_s": snappedf(previous, 0.1), "to_s": event["t"], "seconds": snappedf(gap, 0.1), "ended_by": event["what"]})
+		previous = float(event["t"])
+	var tail: float = _seconds() - previous
+	if tail >= LONG_GAP_SECONDS:
+		gaps.append({"from_s": snappedf(previous, 0.1), "to_s": snappedf(_seconds(), 0.1), "seconds": snappedf(tail, 0.1), "ended_by": "(end of run)"})
+	longest_gap = maxf(longest_gap, tail)
+	var last_event_s: float = float(events[-1]["t"]) if not events.is_empty() else 0.0
+	return {"no_objective_seconds": snappedf(total, 0.1), "no_objective_share": snappedf(total / maxf(_seconds(), 1.0), 0.001),
+		"longest_bottleneck_s": snappedf(longest, 0.1), "by_cause_s": by_cause, "bottlenecks": _bottlenecks.duplicate(true),
+		"progress_events": events, "last_progress_s": snappedf(last_event_s, 0.1), "longest_progress_gap_s": snappedf(longest_gap, 0.1),
+		"long_progress_gaps": gaps, "fewest_standing_trees": _fewest_standing_trees, "farthest_nearest_tree_m": snappedf(_farthest_nearest_tree_m, 0.1)}
 
 
 func _track_economy() -> void:
@@ -752,6 +919,7 @@ func _summarize() -> void:
 	summary["heat_shortage_share"] = _share(_heat_short_ticks)
 	summary["food_shortage_share"] = _share(_food_short_ticks)
 	summary["worker_utilization"] = utilization
+	summary["progression"] = progression_report()
 	summary["warnings"] = _warnings(storage, utilization)
 
 

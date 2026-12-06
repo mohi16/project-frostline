@@ -1,7 +1,7 @@
 extends Node
 ## Command line for the headless economy simulation (spec 15 step 1). Opens no window.
 ##   godot --headless --path . res://tools/headless_sim.tscn -- [--policy=prepares|ignores_warning|casual|ignores_heating|stockpiles|automation_heavy|over_recruits]
-##        [--seconds=780] [--out=res://.godot/sim_reports]
+##        [--seconds=780] [--out=res://.godot/sim_reports] [--loot=1]
 ## A scene rather than a -s script, so the Sim autoload exists when the runner compiles.
 ## Writes <policy>.json (summary + samples) and <policy>.csv, prints the summary, exits 1 if any
 ## invariant broke.
@@ -17,6 +17,7 @@ func _ready() -> void:
 			options[arg.substr(2, arg.find("=") - 2)] = arg.substr(arg.find("=") + 1)
 	var policy: HeadlessRun.Policy = HeadlessRun.policy_named(options["policy"])
 	var run: HeadlessRun = HeadlessRun.new()
+	run.loot_caches = options.get("loot", "0") == "1"
 	run.setup(self, policy)
 	run.run(float(options["seconds"]))
 	var name: String = HeadlessRun.policy_name(policy)

@@ -604,3 +604,13 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Not verified:** a real gamepad in the hands of a player (device switching was tested with synthetic events); touch prompts (Phase 14).
 
 **CI** on `p1-input-prompts`: 314/314, compile check clean, save smoke OK. P1 **approved** by the user and merged into `main`. Next: P2.
+
+## 2026-12-06 — P2: progression dead ends investigated
+
+**User instruction:** during P2 the user said to work through P2-P6 without stopping for approval; each phase is merged after green CI ("autonomous P1-P6").
+
+**Built (tooling only, no game change):** the headless runner (`tools/headless_run.gd`) tracks every 10 s whether the player has a meaningful achievable objective (open plot, rescuable survivor, cache with loot), records each stretch without one as a bottleneck with its cause and length, records meaningful progress events and the gaps between them, and tree depletion near the camp (`summary.progression`; per-sample `options` in the CSV). New `--loot=1` option: the scripted player empties revealed caches (off by default, so the balance-check archetypes are unchanged; the playtest-calibrated pacing tests keep their numbers). Test: `test_headless_run.gd::test_progression_report_lists_options_and_bottlenecks`.
+
+**Findings (60-minute runs, all seven scripted players; full report docs/PROGRESSION_REPORT.md):** every player builds all 14 plots, rescues all 3 survivors and empties all 4 caches by minute 17-25 (scripted, about 25-35 min for a person), then has nothing meaningful for the rest of the hour (68-82% of 60 minutes). Before that, everyone who plays efficiently waits 4-6 minutes for the first Cold Surge to end, because four plots (geothermal, both outposts, fishing station) open only after it; at human speed this wait starts around minute 9-10, which is the playtesters' report. Not resource exhaustion (at least 53 of 63 trees always stand, regrowth everywhere), not reachability, no softlock (0 deaths, 0 invariant violations). All content sits in about 35 x 27 m of the 90 x 90 m map. Diagnosis: insufficient content, then the timed gate, then guidance that points "beyond the frost line" at nothing.
+
+**Plan for P3-P6** (in the report): replace the surge gate with territory and exploration gates (P4), connected areas with purposes across the whole map (P3), a workshop whose upgrades open those areas (P5), then re-run this report as the P6 measure.

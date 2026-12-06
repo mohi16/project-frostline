@@ -30,7 +30,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 13 | Immersion update (visual polish and game feel), moved before 12 by the user | 13A done; 13B-13G after P6 |
 | 13A | Art direction, asset strategy, showcase scene, CI rendering spike | Done; CI 304/304, approved, merged (spike merged too) |
 | P1 | Input prompt simplification: one binding per action for the active device, keycap/button icons, with the minimalist HUD (takes 13E's HUD target) | Done; CI 314/314, approved, merged |
-| P2 | Investigate early progression dead ends: fresh-game scenarios, every bottleneck with cause and length (FB-20) | In progress |
+| P2 | Investigate early progression dead ends: fresh-game scenarios, every bottleneck with cause and length (FB-20) | Done (docs/PROGRESSION_REPORT.md); merged at the user's instruction (autonomous P1-P6) |
 | P3 | Region 1 expansion: connected areas with distinct purposes and landmarks (takes Phase 12's Region 1 territory and most of R1) | Not started |
 | P4 | Continuous progression: concurrent goals, review the Cold Surge and geothermal gates | Not started |
 | P5 | Workshop and first equipment line (takes Phase 12's equipment) | Not started |

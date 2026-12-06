@@ -25,7 +25,7 @@ Source: playtest 1, first outside tester, 2026-12-06 (feedback relayed by the de
 | FB-17 | Storage panel looks like a database form: 18 transfer buttons, default Godot widgets | QOL-H | **fixed** (two inventories, click to transfer, Frostline theme) |
 | FB-18 | Fuel tip says "0 wood stored - lasts many min" when storage has no wood | fix-fuel-endurance | **fixed** (endurance reads 0 when a fire is out; regression tests) |
 | FB-19 | Input prompts show several alternative controls at once (keyboard, mouse and gamepad) | P1 | **fixed** (one glyph per action for the active device; tests); playtest check pending |
-| FB-20 | After about 10 minutes there is nothing meaningful left to do and no further resource areas | P2 (cause), P3-P6 (fix) | **open**, critical |
+| FB-20 | After about 10 minutes there is nothing meaningful left to do and no further resource areas | P2 (cause found), P3-P6 (fix) | **open**, critical; cause: little content plus a timed first-surge gate (docs/PROGRESSION_REPORT.md) |
 
 ## Details
 
