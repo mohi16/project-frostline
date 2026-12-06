@@ -468,4 +468,4 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Decision:** there is no construction menu yet (plots are fixed places in the world), and taking from storage needs the player at the depot. So "Take what open plots need" stays in the storage panel as a construction strip that only appears while open plots need something storage can spare ("Open plots need [wood] 4  [Take for plots]"). Revisit when a construction menu exists.
 
 **Tests:** `test_storage_and_inventory.gd` (10: card click with 1 / 5 / All, no per-resource buttons, disabled states, Deposit everything, drag and drop, reserve override only after a refusal, plots strip), `test_hud_layout.gd` (storage panel at its fullest fits 1280x800, 1422x800, 1280x1024). Targeted: storage 10/10, HUD layout 5/5, interaction 7/7, objectives and tips 5/5, settlers 6/6, architecture 2/2. Rendered review frames with `tools/ui_preview.tscn` (window, with the user's request) in `.godot/ui_qa/`.
-
+**CI** on `qol-h-storage-ui` (`4242fb4`): 287/287. Waiting for the user's visual review and approval; not merged.
