@@ -26,7 +26,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 7 gate | Playtest gate with 5+ outside players (docs/PLAYTEST.md), deferred to here | Passed (2026-12-06, run and reported by the user) |
 | 9A | Economy simulation step 2: archetypes, step 2 measurements and warnings, survivor/worker pacing checks, fisher check | Done; merged at the user's instruction (auto-approve) |
 | 9B | Automation-heavy / over-recruit archetypes, 50-worker stress test (upgrade payback waits for upgrades) | Done; merged at the user's instruction (auto-approve) |
-| 10 | Persistence and reliability (includes the dev quick save/load moved from 8D) | Not started |
+| 10 | Persistence and reliability (includes the dev quick save/load moved from 8D) | In progress on `phase-10` |
 | 12 | Exploration and equipment | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |
 | QOL-A | QOL Update 1: bug investigation (deposit sound, supply cache, settler movement); feedback register | Done; CI 254/254, merged with approval |
@@ -36,8 +36,8 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | QOL-E | Building identity, worker overview and assignment | Done; CI 284/284 (with D, F), merged with approval |
 | QOL-F | Actionable objectives, contextual tutorials | Done; CI 284/284, merged with approval |
 | QOL-H | Storage panel redesign: Frostline UI theme, click-to-transfer inventories | Done; CI 287/287, merged with approval |
-| Char A | Shared low-poly survivor figure (KayKit, CC0) for player, workers, survivors | Built on `char-a`; CI green; screenshots sent, waiting for approval |
-| Char B+C | Animation; carried loads, stowed tools, breath | Built on `char-bc` (stacked on `char-a`); frames not rendered yet |
+| Char A | Shared low-poly survivor figure (KayKit, CC0) for player, workers, survivors | Done; CI green, merged with approval |
+| Char B+C | Animation; carried loads, stowed tools, breath | Done; CI 298/298, frames reviewed, merged with approval |
 | QOL-G | New independent playtest and acceptance | Script ready (docs/PLAYTEST.md); waiting for the playtest |
 | R1 | Region 1 completion: polished vertical slice | Not started |
 | 13 | Visual polish and game feel | Not started |

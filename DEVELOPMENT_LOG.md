@@ -498,3 +498,5 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **Rendered review (with the user's permission):** `tools/character_motion_preview.tscn` strips in `.godot/character_qa/` (walk, run, chop, mine, shiver and breath, death, respawn rise, worker chop, backpack 0/25/50/100 %, breath clear vs Cold Surge). The first render showed breath as hard white squares (now soft round clouds), the load pieces hidden behind the hood (the load now sits on the pack's back face, pack lightened from near-black to leather brown), and two framing problems in the tool itself (HUD and an ice block in view). Fixed and re-rendered. Foot sliding cannot be judged from stills; the gait rate follows the measured clip speeds.
 
+**CI** on `char-bc` (`6b872e3`): 298/298. Character A, B and C **approved** by the user and merged into `main`. Next: Phase 10 (persistence), per the build order.
+
