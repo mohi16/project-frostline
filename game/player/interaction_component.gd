@@ -71,6 +71,9 @@ var awaiting_release: bool = false
 ## false: holding interact there then runs the quick step (deposit what plots don't need, take what
 ## they do), as before.
 var storage_opens_panel: bool = true
+## P3: whether salvage sites can be the focus. Scripted players hold interact all the time; they set
+## this false unless they mean to explore, so walking past a ruin does not search it.
+var takes_salvage: bool = true
 
 var _unit_timer: float = 0.0
 ## Ground drop being collected (COLLECT), or "".
@@ -205,6 +208,8 @@ func _select_focus(balance: Balance) -> void:
 		consider.call(Tier.PICKUP, null, Action.PICKUP if _pickup_one(false) else Action.NONE, survival.cache_position)
 	for node: Node in get_tree().get_nodes_in_group(BuriedCache.GROUP):
 		var cache: BuriedCache = node
+		if cache.def.on_surface and not takes_salvage:
+			continue
 		if _flat_distance(cache.global_position) <= cache_reach(cache, balance) and Sim.simulation.discoveries.is_revealed(cache.cache_id) \
 				and (not Sim.simulation.discoveries.get_cache_resources(cache.cache_id).is_empty() or Sim.simulation.discoveries.has_unfound(cache.cache_id)):
 			consider.call(Tier.PICKUP, cache, Action.PICKUP if _found_step(cache.cache_id, false) else Action.NONE, cache.global_position)

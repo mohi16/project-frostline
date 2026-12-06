@@ -616,3 +616,23 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Plan for P3-P6** (in the report): replace the surge gate with territory and exploration gates (P4), connected areas with purposes across the whole map (P3), a workshop whose upgrades open those areas (P5), then re-run this report as the P6 measure.
 
 **CI** on `p2-progression-investigation`: 315/315, save smoke OK. P2 merged at the user's instruction (autonomous P1-P6). Next: P3.
+
+## 2026-12-06 — P3A: Region 1 layout, areas, landmarks, dependency design
+
+**User:** approved the P2 diagnosis and direction (insufficient content and artificial gating are the main problems) and asked for P3-P6 with extra requirements (distinct purpose per area, no time gates, several progression paths, data-driven equipment, a regional conclusion), starting with P3A, and to keep working without stopping.
+
+**Design:** docs/REGION1_DESIGN.md: six areas over the whole 90 x 90 m map (campsite, northern forest, frozen lake, logging outpost, research outpost, mountain pass), each with a landmark, a salvage site, survivors and a heat route; the dependency graph with no time gates; the four paths after the tutorial; the region's conclusion (Pass Waystation); equipment summary. ROADMAP splits P3 into P3A (this) and P3B (sawmill and planks, iron deposits, the Pass Waystation).
+
+**Built (branch `p3-region-expansion`):**
+- 10 ancient pines (northern forest, a few by the logging outpost), 6 trees for the outpost's workers, 6 mineral deposits at the pass; spawned after every older id (older saves keep their ids; tested by stripping all P3 ids from a save and loading it).
+- Salvage sites: caches on the surface (`BuriedCacheDef.on_surface`), searchable from the start from 3.2 m (`Balance.salvage_reach`), each with a find (`finds`: five blueprints and the geothermal regulator; `ThawDiscoveries.found`, saved, validated). Searching grants the find even when nothing of the supplies fits (playtest: "Hunter's Hut - search it, I can't do anything there": the crate stood 2.5-4.5 m from the hut and reach was 2 m; crates now stand at each structure's front).
+- Five landmarks (KayKit models under the 13A winter material, `presentation/vfx/landmarks.gd` with the shared `KayKit` helper; no collision, no ids).
+- Six new survivors, 10 relay plots, the restorable Logging Outpost (2 lumberjacks, 2 beds) and a Bunkhouse (4 beds). An area's route opens once its salvage site has been searched (`ConstructionSite.requires_find`); the objective names the reason ("Opens after: search the Hunter's Hut").
+- Deep cold at the research outpost (`PlayerSurvival.register_cold_zone`, `ColdZone` node; exposure x3; HUD "Deep cold").
+- Playtest request: the storage panel's backpack column is now on the left, the settlement's storage on the right.
+
+**Scripted players:** follow the objective's main chain first (the 14 pre-P3 plots), build area plots from the Cold Surge step on, prefer ordinary trees and rocks to ancient pines and deposits, and never search salvage unless asked to explore (`InteractionComponent.takes_salvage`, `--loot=1`). Found by comparing runs event by event: the deterministic bots walked past the sled while foraging, searched and looted it (they hold interact all the time), which delayed the first rescue by 40 s; and an open south-east relay kept the round-trip bot's wood for itself. The balance checks are inside every spec window again; the physics playthrough builds all 14 campsite plots (1071 s).
+
+**Known, not P3:** the physics bot's stone round trips stall (2.1/min here, 1.8/min on `main` in the last CI run): a pre-existing bot pathing issue; the test asserts only that stone arrives.
+
+**Tests:** new `test_region_expansion.gd` (7: older ids unchanged; salvage searchable from the start, finds granted once; searching from the hut with storage full; a pre-P3 save validates and loads; deep cold x3; a relay chain thaws the northern survivor once there is heat for it; ancient pines hold more but take longer). Targeted: region 7/7, balance checks 5/5, campsite playthrough 3/3, headless run 6/6, interaction 7/7, interaction bugs 5/5, storage 10/10, objectives and tips 6/6, save/load 5/5.

@@ -266,7 +266,8 @@ func _nearest_node(resource_id: String) -> GatherNode:
 	for node: Node in get_tree().get_nodes_in_group(GatherNode.GROUP):
 		var candidate: GatherNode = node
 		var usable: bool = candidate.is_standing() if candidate.needs_tool() else candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT
-		if candidate.def.resource_id == resource_id and usable \
+		# P3: ordinary trees and rocks, as a player gathering for a nearby build (HeadlessRun.ADVANCED_NODES).
+		if candidate.def.resource_id == resource_id and usable and not HeadlessRun.ADVANCED_NODES.has(candidate.def.id) \
 				and (best == null or _distance(candidate) < _distance(best)):
 			best = candidate
 	return best

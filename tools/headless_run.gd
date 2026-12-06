@@ -69,6 +69,8 @@ const RESOURCES: Array[String] = ["wood", "stone", "food"]
 const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west"]
 ## Tutorial steps from which the scripted players also build the new areas' plots (P3): before that
 ## they follow the objective's main chain, as a player reading the goals does.
+## P3: nodes that pay off with upgraded tools; the scripted players chop and mine ordinary ones first.
+const ADVANCED_NODES: Array[String] = ["old_pine", "granite"]
 const EXPLORING_STEPS: Array[String] = ["survive_surge", "build_geothermal", "build_fishing_station", ""]
 ## The plots the objectives lead through (Region 1 before P3). Like a player following the goals, the
 ## scripted players build these first and the new areas' plots (P3) when none of these is open.
@@ -165,6 +167,7 @@ func setup(parent: Node, policy: Policy) -> void:
 	_interaction = _player.get_node("InteractionComponent")
 	_harvest = _player.get_node("HarvestComponent")
 	_interaction.storage_opens_panel = false
+	_interaction.takes_salvage = loot_caches
 	# Workers step with the runner's clock, not the engine's.
 	_scheduler = _main.get_node("TaskScheduler")
 	_scheduler.manual_step = true
@@ -543,6 +546,9 @@ func _sample() -> Dictionary:
 		"heat_output": snappedf(_sim.heat.output, 0.01),
 		"carried": _sim.ledger.get_inventory_total(PLAYER),
 		"options": " ".join(meaningful_options()),
+		"found": " ".join(_sim.discoveries.get_found()),
+		"x": snappedf(_player.global_position.x, 0.1),
+		"z": snappedf(_player.global_position.z, 0.1),
 	}
 	for resource_id: String in RESOURCES:
 		row[resource_id + "_stored"] = _sim.ledger.get_amount(STORAGE, resource_id)
@@ -881,10 +887,19 @@ func _drop_point(drop_id: String) -> Vector3:
 	return Vector3(at.x, 0.0, at.y)
 
 
+## Nearest ordinary node of the resource; advanced nodes (P3: ancient pines, deposits) only when no
+## ordinary one is usable, as a player gathering for a nearby build does.
 func _nearest_gatherable(resource_id: String) -> GatherNode:
+	var ordinary: GatherNode = _nearest_of(resource_id, false)
+	return ordinary if ordinary != null else _nearest_of(resource_id, true)
+
+
+func _nearest_of(resource_id: String, advanced: bool) -> GatherNode:
 	var best: GatherNode = null
 	for node: Node in _main.get_tree().get_nodes_in_group(GatherNode.GROUP):
 		var candidate: GatherNode = node
+		if ADVANCED_NODES.has(candidate.def.id) != advanced:
+			continue
 		var usable: bool = candidate.is_standing() if candidate.needs_tool() else candidate.get_remaining() >= ResourceLedger.MILLI_PER_UNIT
 		if candidate.def.resource_id == resource_id and usable \
 				and (best == null or _distance(candidate.global_position) < _distance(best.global_position)):

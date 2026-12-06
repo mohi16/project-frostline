@@ -317,6 +317,17 @@ Playtest 1 found the 12-unit backpack too small (FB-06); the QOL plan doubles it
 
 Chosen: **basic shelter 30 wood / 10 stone** (outposts are shelters too); every spec 14 check holds, with geothermal furthest from its 15-minute limit. Round trips: wood 35.1/min (unchanged, wood comes from nearby trees), stone 19.9/min (was 28.8): 24 stone per trip empties the nearby rocks (6 each, regrowing 1/min), so trips reach farther rocks. The physics bot's stone round-trip probe shows the same (one trip took 1095 s searching for standing rocks); re-evaluate stone supply near camp in the next balancing pass.
 
+## Region 1 expansion, P3A (2026-12-06)
+
+Layout and dependencies: docs/REGION1_DESIGN.md. Numbers here are the data as built in P3A; P4-P6 tune them.
+
+- **New gather nodes** (spawned after every older id): 10 ancient pines (`old_pine`: 20 wood in 5 logs, durability 30, regrow 2/min; a tree is 8 wood, durability 10), 6 trees by the logging outpost, 6 mineral deposits at the pass (`granite` in P3A: 16 stone in 4 pieces, durability 24; become iron deposits in P3B). With the worn axe an ancient pine takes 3x a tree's strikes for 2.5x the wood: the reinforced axe (P5) is what makes them worth it.
+- **Salvage sites** (surface caches, searched from 3.2 m): Hunter's Hut 6 wood + 8 food, Log Pile 24 wood, Overturned Sled 6 food + 4 wood, Research Station 8 stone + 4 food, Pass Shelter 10 stone + 6 wood. Supplies count as production when taken (like caches).
+- **Heat routes:** 10 relay plots (16 wood / 12 stone, 0.5 heat upkeep each, 10 m reach). An area's route opens once its salvage site is searched; the south-east route needs the geothermal regulator. Every area relay adds demand, so pushing into the map is a heat decision: one campfire cannot carry the shelter plus three relays (tested).
+- **New buildings:** Logging Outpost (restored, 18 wood / 12 stone, 2 lumberjack slots, 2 beds, 1 heat), Bunkhouse (32 wood / 14 stone, 4 beds, 1 heat, opens with the pass route). Beds 12 for 9 survivors.
+- **Deep cold:** exposure x3 inside the research outpost's 9 m (about 33 s of warmth from full instead of 100).
+- **Scripted players:** follow the objective's main chain first (the 14 pre-P3 plots), build area plots only from the Cold Surge step on, chop and mine ordinary nodes before ancient pines and deposits, and search salvage only when asked to explore (`--loot=1`). Without this the bots' deterministic "nearest node, every open plot, every interaction" behaviour treated the new areas as detours a goal-following player does not take.
+
 ## Calibration log (spec 16.3)
 
 ### 2026-12-05, Phase 7A: headless runner vs physics bot

@@ -10,6 +10,8 @@ func _physics_process(_delta: float) -> void:
 	if interaction != null:
 		# A player who wants every interaction uses storage's quick step, not its panel.
 		interaction.storage_opens_panel = false
+		# Walking past a ruin does not search it (P3 salvage sites).
+		interaction.takes_salvage = false
 	if interaction != null and interaction.awaiting_release:
 		Input.action_release(&"interact")
 	else:

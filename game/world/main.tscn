@@ -278,6 +278,7 @@ cache_id = "salvage_sled_wreck"
 position = Vector3(13, 0, 17.5)
 site_id = "bld_relay_southeast_1"
 requires_site = "bld_geothermal"
+requires_find = "geothermal_regulator"
 
 [node name="RelaySiteSoutheast2" parent="." instance=ExtResource("15")]
 position = Vector3(21, 0, 21)
@@ -332,7 +333,7 @@ cache_id = "salvage_pass_shelter"
 [node name="BunkhouseSite" parent="." instance=ExtResource("p3_bunkhouse")]
 position = Vector3(-9, 0, -5)
 site_id = "bld_bunkhouse"
-requires_site = "bld_outpost_north"
+requires_site = "bld_relay_west_1"
 
 [node name="Landmarks" type="Node3D" parent="."]
 script = ExtResource("p3_landmarks")
