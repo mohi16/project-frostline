@@ -72,6 +72,10 @@ Thawed ground (`is_point_thawed`, `is_building_operating`) is what gameplay read
 
 Seeded, fixed-tick weather states with transition rules from `data/weather/`. Only `Simulation._apply_weather()` applies weather to gameplay (survival exposure, heat demand, cached movement multiplier); never multiply by weather anywhere else. Movement still comes only from `Simulation.movement_multiplier`. Presentation reads weather definitions and must not change simulation state.
 
+## Characters (docs/CHARACTER_BRIEF.md)
+
+`CharacterVisual` (`presentation/character/character_visual.gd`) is the one figure for the player, workers, idle settlers and unrescued survivors: KayKit Rig_Medium (CC0, ASSETS.md), merged into one skinned surface per look with generated LODs, recoloured atlas per look (player ochre, workers by profession, survivors grey), idle animation that keeps playing while the body is frozen. It is a child of the body; colliders never change. Attachment points (BoneAttachment3D): `RightHand` (handslot.r), `LeftHand` (handslot.l), `Back` (chest), `Head` (head); later equipment and loads go there. `tools/character_preview.tscn` renders the brief's review frames into `.godot/character_qa/` (window: ask first).
+
 ## Tools
 
 - `tools/headless_sim.tscn` (`godot --headless --path . res://tools/headless_sim.tscn -- --policy=prepares|ignores_warning|casual|ignores_heating|stockpiles|automation_heavy|over_recruits --seconds=780`): headless economy simulation of the real level and rules, no window; writes JSON and CSV to `.godot/sim_reports/`, exits 1 on a broken invariant. The summary carries the spec 15 step 2 measurements (first survivor/worker, storage time at zero/full and average, heat/food shortage share, worker utilization) and `warnings`. Every scripted player rescues free survivors, keeps food stocked and builds a workplace only when a settler is free. The runner class is `tools/headless_run.gd`.

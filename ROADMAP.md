@@ -36,6 +36,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | QOL-E | Building identity, worker overview and assignment | Done; CI 284/284 (with D, F), merged with approval |
 | QOL-F | Actionable objectives, contextual tutorials | Done; CI 284/284, merged with approval |
 | QOL-H | Storage panel redesign: Frostline UI theme, click-to-transfer inventories | Done; CI 287/287, merged with approval |
+| Char A | Shared low-poly survivor figure (KayKit, CC0) for player, workers, survivors | Built on `char-a`; screenshots for review, waiting for approval |
 | QOL-G | New independent playtest and acceptance | Script ready (docs/PLAYTEST.md); waiting for the playtest |
 | R1 | Region 1 completion: polished vertical slice | Not started |
 | 13 | Visual polish and game feel | Not started |

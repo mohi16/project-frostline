@@ -18,7 +18,7 @@ const LABEL_DISTANCE: float = 10.0
 const WANDER_PAUSE_MIN: float = 2.0
 const WANDER_PAUSE_MAX: float = 6.0
 const ARRIVED: float = 0.1
-const COAT_COLORS: Array[Color] = [Color(0.35, 0.45, 0.55), Color(0.45, 0.38, 0.5), Color(0.3, 0.5, 0.42)]
+const FIGURE_HEIGHT: float = 1.6
 
 ## survivor id -> {"node": Node3D, "target": Vector3, "pause": float, "angle": float}
 var _figures: Dictionary[String, Dictionary] = {}
@@ -85,18 +85,11 @@ func _on_rescued(survivor_id: String) -> void:
 
 func _spawn(survivor_id: String, at: Vector3) -> void:
 	var node: Node3D = Node3D.new()
-	var body: MeshInstance3D = MeshInstance3D.new()
-	var mesh: CapsuleMesh = CapsuleMesh.new()
-	mesh.radius = 0.3
-	mesh.height = 1.45
-	mesh.radial_segments = 10
-	mesh.rings = 3
-	var material: StandardMaterial3D = StandardMaterial3D.new()
-	material.albedo_color = COAT_COLORS[_figures.size() % COAT_COLORS.size()]
-	material.roughness = 0.9
-	mesh.material = material
-	body.mesh = mesh
-	body.position.y = 0.72
+	# Character A: the shared survivor figure in settler colours.
+	var body: CharacterVisual = CharacterVisual.new()
+	body.variant = CharacterVisual.Variant.WORKER
+	body.profession = "settler"
+	body.height = FIGURE_HEIGHT
 	node.add_child(body)
 	var label: NearLabel = NearLabel.new()
 	label.show_distance = LABEL_DISTANCE

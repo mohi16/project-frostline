@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://game/player/player.gd" id="1"]
 [ext_resource type="Script" path="res://game/player/interaction_component.gd" id="2"]
@@ -6,21 +6,11 @@
 [ext_resource type="Script" path="res://game/player/exposure_sensor.gd" id="4"]
 [ext_resource type="Script" path="res://game/player/harvest_component.gd" id="5"]
 [ext_resource type="Script" path="res://presentation/vfx/tool_visual.gd" id="6"]
+[ext_resource type="Script" path="res://presentation/character/character_visual.gd" id="7"]
 
 [sub_resource type="CapsuleShape3D" id="body_shape"]
 radius = 0.4
 height = 1.7
-
-[sub_resource type="StandardMaterial3D" id="coat"]
-albedo_color = Color(0.85, 0.42, 0.16, 1)
-roughness = 0.9
-
-[sub_resource type="CapsuleMesh" id="body_mesh"]
-material = SubResource("coat")
-radius = 0.4
-height = 1.7
-radial_segments = 12
-rings = 4
 
 [sub_resource type="StandardMaterial3D" id="pack"]
 albedo_color = Color(0.3, 0.22, 0.15, 1)
@@ -28,7 +18,7 @@ roughness = 1.0
 
 [sub_resource type="BoxMesh" id="pack_mesh"]
 material = SubResource("pack")
-size = Vector3(0.55, 0.6, 0.3)
+size = Vector3(0.46, 0.52, 0.26)
 
 [node name="Player" type="CharacterBody3D" groups=["player"]]
 script = ExtResource("1")
@@ -37,19 +27,19 @@ script = ExtResource("1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
 shape = SubResource("body_shape")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
-mesh = SubResource("body_mesh")
+[node name="Body" type="Node3D" parent="."]
+script = ExtResource("7")
+faces_minus_z = true
 
 [node name="Backpack" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.05, 0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, 0.3)
 mesh = SubResource("pack_mesh")
 
 [node name="InteractionComponent" type="Node" parent="." groups=["player_interaction"]]
 script = ExtResource("2")
 
 [node name="BackpackStack" type="Node3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, 0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0.3)
 script = ExtResource("3")
 
 [node name="ExposureSensor" type="Node" parent="."]

@@ -13,6 +13,7 @@ const BOB_SPEED: float = 11.0
 const BOB_HEIGHT: float = 0.05
 const HANDLE_COLOR: Color = Color(0.45, 0.3, 0.18)
 const HEAD_COLOR: Color = Color(0.6, 0.63, 0.68)
+const FIGURE_HEIGHT: float = 1.6
 
 @export var worker: Worker
 @export var load_mesh: Mesh
@@ -24,6 +25,13 @@ var _last_position: Vector3 = Vector3.INF
 
 
 func _ready() -> void:
+	# Character A: the shared survivor figure, jacket coloured by profession.
+	var body: CharacterVisual = CharacterVisual.new()
+	body.name = "Body"
+	body.variant = CharacterVisual.Variant.WORKER
+	body.profession = worker.site.def.profession.id if worker.site != null else "settler"
+	body.height = FIGURE_HEIGHT
+	add_child(body)
 	_tool = Node3D.new()
 	_tool.position = HAND
 	add_child(_tool)
