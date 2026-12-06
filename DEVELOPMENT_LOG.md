@@ -543,8 +543,10 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Findings:**
 - KayKit Forest's free tier has no conifers; the Halloween Bits pines (318 triangles) recoloured are the pines. Forest `Rock_1/2` read as stacks and cubes at gameplay distance; `Rock_3` are the rounded boulders.
 - **CPUParticles3D per-particle colours (color_ramp) render dark here** (Mobile renderer, Godot 4.7.2): smoke appeared as black discs until the tint moved to the material colour and the fade to the size curve. `BreathPuffs` (Character C) uses the same vertex-colour path; check its frames again in 13D.
-- The existing thaw shader's frost-line edge shows a stair-step pattern up close; 13B.
+- The existing thaw shader's frost-line edge shows a stair-step pattern up close on the development PC but not in the CI (lavapipe) frames; check on other GPUs in 13B.
 - Iterations are in the frames: the first pass (box drifts, pink pines, roofs melted by the thaw, black smoke) was worse than the current game; fixed before review.
+
+**CI rendering spike (branch `ci-render-spike`, not merged):** `.github/workflows/render-spike.yml`, manual (`workflow_dispatch`) plus pushes to that branch only; the normal CI workflow is unchanged. Ubuntu 24.04, xvfb, Mesa lavapipe (`mesa-vulkan-drivers`): Godot reports "Vulkan 1.4.318 - Forward Mobile - llvmpipe", so the project's own Mobile renderer, no renderer switch. The showcase capture ran in 77 s and uploaded the four frames as the `showcase-frames` artifact (2 MB, run 47666097397); the 1280x800 frame matches the local render. **It works**: later subphases can take screenshots in CI. Limits: software rendering, so no performance numbers from CI; a manual workflow only appears in the Actions tab once the file is on `main` (until then the branch push trigger runs it).
 
 **Main game unchanged:** balance report byte-identical on `main` and `phase-13a` (`tools/balance_report.tscn`); the only game file touched is main.tscn (environment now an external resource, same values).
 
