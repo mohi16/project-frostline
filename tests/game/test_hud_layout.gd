@@ -78,6 +78,25 @@ func test_game_menu_fits_every_logical_size() -> void:
 		_viewport.free()
 
 
+func test_start_menu_fits_every_logical_size() -> void:
+	for size: Vector2i in LOGICAL_SIZES:
+		await _load_busy_game(size)
+		var menu: StartMenu = StartMenu.new()
+		menu.auto_open = false
+		_main.add_child(menu)
+		menu.open()
+		menu.message.text = "Could not continue: save: not valid JSON (line 1); backup: sim.weather.state: unknown weather state"
+		# Measured unpaused so the layout settles under the test runner; the menu stays up.
+		get_tree().paused = false
+		await wait_process_frames(3)
+		var panel: Rect2 = menu.panel.get_global_rect()
+		assert_true(Rect2(Vector2.ZERO, Vector2(size)).encloses(panel), "the start menu fits %s (got %s)" % [size, panel])
+		for control: Control in _visible_leaves(menu.panel):
+			assert_true(panel.grow(1.0).encloses(control.get_global_rect()), "%s inside the start menu at %s" % [control.name, size])
+		StartMenu.shown = false
+		_viewport.free()
+
+
 func test_permanent_hud_is_compact_and_details_wait_for_h() -> void:
 	await _load_busy_game(Vector2i(1280, 800))
 	ViewOptions.heat_overlay = false

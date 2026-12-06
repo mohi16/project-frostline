@@ -1,6 +1,7 @@
 [gd_scene load_steps=54 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
+[ext_resource type="Script" path="res://game/ui/start_menu.gd" id="start_menu"]
 [ext_resource type="Environment" path="res://presentation/environment/frostline_environment.tres" id="env_res"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
 [ext_resource type="Script" path="res://presentation/camera/follow_camera.gd" id="3"]
@@ -289,3 +290,6 @@ script = ExtResource("36")
 
 [node name="FlatShadows" type="Node" parent="."]
 script = ExtResource("30")
+
+[node name="StartMenu" type="CanvasLayer" parent="."]
+script = ExtResource("start_menu")

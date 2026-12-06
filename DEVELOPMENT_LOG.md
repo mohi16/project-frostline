@@ -563,3 +563,13 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **CI** on `phase-13a` (`f31849e`): 304/304, clean launch, save smoke OK. Phase 13A **approved** by the user from the before/after frames and merged into `main`. The fuel fix (`fix-fuel-endurance`), the QOL-G script (`qol-g-script`) and the render spike (`ci-render-spike`) are separate branches still waiting for approval. Next: 13B (terrain and natural environment, campsite slice) once the user confirms or adjusts its brief.
 
 **Merged with the user's approval (2026-12-06):** `fix-fuel-endurance` (FB-18, CI 306/306), `qol-g-script` (QOL-G script, Immersion before Phase 12 in spec 18 and ROADMAP.md) and `ci-render-spike` (the manual render workflow; normal CI unchanged).
+
+## 2026-12-06 — Start menu (before the QOL-G playtest)
+
+**Why:** the user asked for a start menu before the big gameplay test (the game started straight into play). Its own branch, `start-menu`, outside Phase 13. It changes the first screen testers see; the QOL-G baseline is otherwise the same build.
+
+**Built:** `StartMenu` (`game/ui/start_menu.gd`, last node of main.tscn): title, tagline, New game (focused, so Enter / pad A starts), Continue (the newest save that passes `SaveFormat` validation against this level, loaded through the normal `SaveGame.load_slot` path; disabled with "No save yet" otherwise; a failed load stays on the title and says why), Quit. Frostline theme. While it is open the level is paused (`SceneTree.paused`, the menu runs with `PROCESS_MODE_ALWAYS`), the HUD is hidden and autosave is off, so opening and closing the game without playing never overwrites the autosave. Shown once per launch (a loaded save reloads the level without the title) and only when main.tscn is the launched main scene in a window: tests, tools and headless runs never see it.
+
+**Tests:** `test_start_menu.gd` (3: not shown in tests or tools and the simulation runs; opening pauses the level, hides the HUD, Continue only with a valid save; New game resumes; Continue without a save does nothing). `test_hud_layout.gd`: the start menu fits 1280x800, 1422x800 and 1280x1024 with a long error message. Targeted: start menu 3/3, HUD layout 7/7, save/load 5/5 (one earlier local run had the 50 ms save-time check at 63 ms while the user's game was running; passed on two reruns and on `main`), tips 6/6. No save files written by the tests.
+
+**Rendered (standing permission):** `tools/ui_preview.tscn` now also renders the start menu (1280x800, 1920x1080), and a Movie Maker recording of a real launch shows the title over the paused, dimmed level. The user's autosave was untouched.
