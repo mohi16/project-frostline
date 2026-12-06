@@ -283,7 +283,9 @@ func _refresh_fuel(sim: Simulation) -> void:
 	else:
 		parts.append("%d kept for fires" % _units(reserve))
 		var minutes: float = sim.heat.fuel_minutes_left(STORAGE)
-		if is_finite(minutes):
+		if minutes <= 0.0:
+			parts.append("fires out")
+		elif is_finite(minutes):
 			parts.append("lasts %d min" % floori(minutes))
 	_fuel_label.text = "  ·  ".join(parts)
 	_fuel_label.theme_type_variation = &"WarningLabel" if sim.heat.is_fuel(FUEL) and wood < reserve else &"CaptionLabel"

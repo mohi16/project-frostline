@@ -184,6 +184,21 @@ func test_fuel_minutes_left() -> void:
 	assert_almost_eq(_heat.fuel_minutes_left(STORAGE), 10.0, 0.001)
 
 
+# FB-18: a fire out of fuel stops burning; endurance must read 0, not "lasts forever".
+func test_fuel_minutes_left_is_zero_when_the_fuel_ran_out() -> void:
+	_build("fire", CAMPFIRE, Vector2.ZERO)
+	_build("shelter", SHELTER, Vector2(2, 0))
+	_heat.refresh()
+	assert_false(_heat.is_source_lit("fire"))
+	assert_eq(_heat.fuel_minutes_left(STORAGE), 0.0)
+	_fuel(15000)
+	_heat.refresh()
+	assert_almost_eq(_heat.fuel_minutes_left(STORAGE), 10.0, 0.001)
+	_ledger.consume(STORAGE, "wood", 15000)
+	_heat.refresh()
+	assert_eq(_heat.fuel_minutes_left(STORAGE), 0.0, "burned out after burning")
+
+
 func test_result_does_not_depend_on_registration_order() -> void:
 	var outputs: Array[float] = []
 	for order: Array in [["a", "b", "c"], ["c", "a", "b"]]:
