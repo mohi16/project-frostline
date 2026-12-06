@@ -41,6 +41,8 @@ func _ready() -> void:
 	nodes.node_restored.connect(_on_node_restored)
 	Sim.simulation.harvesting.struck.connect(_on_struck)
 	Sim.simulation.harvesting.node_broken.connect(_on_broken)
+	# Phase 10: a loaded save changes amounts after this node drew itself.
+	Sim.loaded.connect(_show.bind(false))
 	_show(false)
 
 

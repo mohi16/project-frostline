@@ -59,6 +59,8 @@ func _ready() -> void:
 	Sim.simulation.cold_surge.ended.connect(_try_open)
 	construction.site_cancelled.connect(_on_site_event)
 	construction.delivered.connect(_on_delivered)
+	# Phase 10: a loaded save changes states after this plot drew itself.
+	Sim.loaded.connect(func() -> void: _refresh(false))
 	for stage: Node in _stages.get_children():
 		(stage as Node3D).visible = false
 	_place_label()

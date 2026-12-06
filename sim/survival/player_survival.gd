@@ -118,7 +118,7 @@ func to_save_data() -> Dictionary:
 	}
 
 
-## shortcut: no validation yet, Phase 10 adds it. The cache contents live in the ledger's save data.
+## SaveFormat.validate checks the data first (Phase 10). The cache contents live in the ledger's save data.
 func load_save_data(data: Dictionary) -> void:
 	health = float(data.get("health", _balance.max_health))
 	warmth = float(data.get("warmth", _balance.max_warmth))

@@ -33,6 +33,11 @@ func _init(balance: Balance) -> void:
 	_enter(balance.starting_weather)
 
 
+## A weather state defined in data (save validation).
+func has_state(state_id: String) -> bool:
+	return _states.has(state_id)
+
+
 func exposure_multiplier() -> float:
 	return state.exposure_multiplier
 
@@ -95,7 +100,7 @@ func to_save_data() -> Dictionary:
 	}
 
 
-## shortcut: no validation yet, Phase 10 adds it. An unknown state id keeps the current state.
+## SaveFormat.validate checks the data first (Phase 10). An unknown state id keeps the current state.
 func load_save_data(data: Dictionary) -> void:
 	state = _states.get(str(data.get("state", state.id)), state)
 	_elapsed_ticks = int(data.get("elapsed_ticks", _elapsed_ticks))

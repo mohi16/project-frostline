@@ -166,7 +166,7 @@ func to_save_data() -> Dictionary:
 	return {"tick": _tick, "next_drop": _next_drop, "ready_tick": _ready_tick.duplicate(), "drops": drops, "falls": falls}
 
 
-## Drop amounts are restored by the ledger. shortcut: no validation yet, Phase 10 adds it.
+## Drop amounts are restored by the ledger. SaveFormat.validate checks the data first (Phase 10).
 func load_save_data(data: Dictionary) -> void:
 	_tick = int(data.get("tick", 0))
 	_next_drop = int(data.get("next_drop", 0))

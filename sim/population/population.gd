@@ -48,6 +48,11 @@ func register_survivor(survivor_id: String, position: Vector2) -> void:
 	_discoveries.register_point(survivor_id, position)
 
 
+## A survivor the world registered (save validation).
+func has_survivor(survivor_id: String) -> bool:
+	return _survivors.has(survivor_id)
+
+
 func get_survivor_position(survivor_id: String) -> Vector2:
 	return _survivors.get(survivor_id, Vector2.ZERO)
 
@@ -163,7 +168,7 @@ func to_save_data() -> Dictionary:
 	return {"members": _members.duplicate(), "food_remainder": _food_remainder, "hunger": _hunger}
 
 
-## Survivor positions come from the world. shortcut: no validation yet, Phase 10 adds it.
+## Survivor positions come from the world. SaveFormat.validate checks the data first (Phase 10).
 func load_save_data(data: Dictionary) -> void:
 	_members.clear()
 	for survivor_id: Variant in data.get("members", []):

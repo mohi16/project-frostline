@@ -48,6 +48,11 @@ func get_state(site_id: String) -> String:
 	return _states.get(site_id, "")
 
 
+## The world registered this site (save validation).
+func has_site(site_id: String) -> bool:
+	return _defs.has(site_id)
+
+
 func get_def(site_id: String) -> BuildingDef:
 	return _defs.get(site_id)
 
@@ -151,7 +156,7 @@ func to_save_data() -> Dictionary:
 
 
 ## Restores states for sites already registered by the world; the ledger restores their stock.
-## shortcut: no validation yet, Phase 10 adds it.
+## SaveFormat.validate checks the data first (Phase 10).
 func load_save_data(data: Dictionary) -> void:
 	_states.clear()
 	var states: Dictionary = data.get("states", {})

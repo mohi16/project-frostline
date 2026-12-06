@@ -35,6 +35,15 @@ func register_point(point_id: String, position: Vector2) -> void:
 	_points[point_id] = position
 
 
+## A registered cache, point or road segment (save validation).
+func has_discovery(discovery_id: String) -> bool:
+	return _caches.has(discovery_id) or _points.has(discovery_id) or _roads.has(discovery_id)
+
+
+func has_cache(cache_id: String) -> bool:
+	return _caches.has(cache_id)
+
+
 func is_revealed(discovery_id: String) -> bool:
 	return _revealed.get(discovery_id, false)
 
@@ -114,7 +123,7 @@ func to_save_data() -> Dictionary:
 	return {"revealed": _revealed.duplicate(), "remaining": _remaining.duplicate(true)}
 
 
-## shortcut: no validation yet, Phase 10 adds it. Registration (positions, defs) comes from the world.
+## SaveFormat.validate checks the data first (Phase 10). Registration (positions, defs) comes from the world.
 func load_save_data(data: Dictionary) -> void:
 	_revealed.clear()
 	var revealed_ids: Dictionary = data.get("revealed", {})

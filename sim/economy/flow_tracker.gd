@@ -51,6 +51,11 @@ func tick() -> void:
 	_index = (_index + 1) % _window
 
 
+## Ticks one ring covers (save validation).
+func window() -> int:
+	return _window
+
+
 func to_save_data() -> Dictionary:
 	var rings: Dictionary = {}
 	for key: String in _rings:
@@ -58,7 +63,7 @@ func to_save_data() -> Dictionary:
 	return {"index": _index, "rings": rings}
 
 
-## shortcut: no validation yet, Phase 10 adds it. Sums are rebuilt from the rings.
+## SaveFormat.validate checks the data first (Phase 10). Sums are rebuilt from the rings.
 func load_save_data(data: Dictionary) -> void:
 	_index = int(data.get("index", 0)) % _window
 	_rings.clear()

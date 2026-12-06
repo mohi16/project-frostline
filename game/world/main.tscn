@@ -1,4 +1,4 @@
-[gd_scene load_steps=52 format=3]
+[gd_scene load_steps=54 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
@@ -43,6 +43,8 @@
 [ext_resource type="Script" path="res://presentation/vfx/building_identity.gd" id="39"]
 [ext_resource type="Script" path="res://game/ui/tips.gd" id="40"]
 [ext_resource type="Script" path="res://presentation/vfx/objective_marker.gd" id="41"]
+[ext_resource type="Script" path="res://game/core/save_loader.gd" id="42"]
+[ext_resource type="Script" path="res://game/core/autosave.gd" id="43"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -104,9 +106,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0, -1.5)
 [node name="CampsiteRespawn" type="Marker3D" parent="."]
 script = ExtResource("11")
 point_id = "campsite"
-
-[node name="DeathCacheMarker" type="Node3D" parent="."]
-script = ExtResource("12")
 
 [node name="CampfireSite" parent="." instance=ExtResource("7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, 3.5)
@@ -216,16 +215,25 @@ survivor_id = "srv_south"
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 7)
 survivor_id = "srv_spring"
 
+[node name="OldRoad" type="Node3D" parent="."]
+script = ExtResource("22")
+points = PackedVector3Array(3, 0, 0.5, 9, 0, 0, 14, 0, -2, 19, 0, -5, 24, 0, -9)
+road_id = "road_east"
+
+[node name="SaveLoader" type="Node" parent="."]
+script = ExtResource("42")
+
+[node name="Autosave" type="Node" parent="."]
+script = ExtResource("43")
+
+[node name="DeathCacheMarker" type="Node3D" parent="."]
+script = ExtResource("12")
+
 [node name="TaskScheduler" type="Node3D" parent="."]
 script = ExtResource("34")
 
 [node name="SettlerFigures" type="Node3D" parent="."]
 script = ExtResource("32")
-
-[node name="OldRoad" type="Node3D" parent="."]
-script = ExtResource("22")
-points = PackedVector3Array(3, 0, 0.5, 9, 0, 0, 14, 0, -2, 19, 0, -5, 24, 0, -9)
-road_id = "road_east"
 
 [node name="FrostLineOutline" type="Node3D" parent="."]
 script = ExtResource("16")

@@ -153,7 +153,7 @@ func to_save_data() -> Dictionary:
 
 
 ## Restores amounts for nodes already registered by the world. Saves from before the gathering
-## redesign have no damage/broken entries and load as undamaged. shortcut: no validation yet, Phase 10.
+## redesign have no damage/broken entries and load as undamaged. SaveFormat.validate checks the data first (Phase 10).
 func load_save_data(data: Dictionary) -> void:
 	var nodes: Dictionary = data.get("nodes", {})
 	for node_id: String in nodes:

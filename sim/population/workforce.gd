@@ -185,7 +185,7 @@ func to_save_data() -> Dictionary:
 	return {"assignments": _assignments.duplicate(), "sheltering": _sheltering.keys(), "kept_idle": _kept_idle.keys()}
 
 
-## Worker inventories come back with the ledger. shortcut: no validation yet, Phase 10 adds it.
+## Worker inventories come back with the ledger. SaveFormat.validate checks the data first (Phase 10).
 func load_save_data(data: Dictionary) -> void:
 	_assignments.clear()
 	var saved: Dictionary = data.get("assignments", {})

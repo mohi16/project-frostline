@@ -12,6 +12,8 @@ extends CanvasLayer
 ## reusable Frostline theme (assets/ui/frostline_theme.tres). While a panel is open the player stands
 ## still. Close with the same key, Esc / gamepad B, or the close button. Keyboard, mouse and gamepad
 ## (focus navigation) all work.
+## Phase 10: Esc with no panel open shows the game menu: save to and load from the fixed slots
+## (SaveGame), when each was saved, Resume and Quit (which autosaves first).
 
 const GROUP: StringName = &"game_menus"
 const LAYER: int = 20
@@ -46,10 +48,17 @@ const OPEN_SCALE: float = 0.96
 const SCRIM_COLOR: Color = Color(0.02, 0.035, 0.06, 0.55)
 const PLOT_ICON_SIZE: int = 20
 const HINT: String = "Click a resource to move it across  ·  Shift-click moves all"
+const SYSTEM_WIDTH: float = 560.0
+const SLOT_NAMES: Dictionary[String, String] = {"slot_1": "Slot 1", "slot_2": "Slot 2", "slot_3": "Slot 3", "autosave": "Autosave"}
+const SAVE_NOTE: String = "The game also saves itself every 3 minutes and when you quit."
 ## More than any inventory holds: "all" in whole units.
 const ALL_UNITS: int = 1000000
 
 var storage_panel: PanelContainer
+var system_panel: PanelContainer
+## slot -> {"info": Label, "load": Button}
+var _slot_rows: Dictionary[String, Dictionary] = {}
+var _system_message: Label
 var _scrim: ColorRect
 var inventory_panel: PanelContainer
 ## Transfer amount for a click, whole units (0 = all).
@@ -93,8 +102,10 @@ func _ready() -> void:
 	add_child(_scrim)
 	storage_panel = _build_storage_panel()
 	inventory_panel = _build_inventory_panel()
+	system_panel = _build_system_panel()
 	storage_panel.visible = false
 	inventory_panel.visible = false
+	system_panel.visible = false
 	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
 	if interaction != null:
 		interaction.storage_requested.connect(func(_depot: Node3D) -> void: open_storage())
@@ -114,6 +125,8 @@ func _process(_delta: float) -> void:
 		elif is_open() and (Input.is_action_just_pressed(&"ui_cancel")
 				or (Input.is_action_just_pressed(&"interact") and not Input.is_action_just_pressed(&"ui_accept"))):
 			close()
+		elif not is_open() and Input.is_action_just_pressed(&"ui_cancel"):
+			open_system()
 	if is_open():
 		refresh()
 
@@ -131,6 +144,38 @@ func open_storage() -> void:
 func open_inventory() -> void:
 	_inventory_message.text = ""
 	_open(inventory_panel)
+
+
+func open_system() -> void:
+	_system_message.text = ""
+	_refresh_slots()
+	_open(system_panel)
+
+
+## Saves the running game into a slot from the game menu; returns "" or why not.
+func save_to(slot: String) -> String:
+	var problem: String = SaveGame.save(get_tree(), slot)
+	_system_message.text = "Saved to %s." % SLOT_NAMES[slot] if problem.is_empty() else "Could not save: " + problem
+	_refresh_slots()
+	return problem
+
+
+## Loads a slot (the level reloads); on failure the game goes on and the menu says why.
+func load_from(slot: String) -> String:
+	var result: Dictionary = SaveGame.load_slot(get_tree(), slot)
+	var problem: String = result["error"]
+	if problem.is_empty():
+		close()
+	else:
+		_system_message.text = "Could not load %s: %s" % [SLOT_NAMES[slot], problem]
+	return problem
+
+
+func quit_game() -> void:
+	var autosave: Node = get_tree().current_scene.get_node_or_null("Autosave") if get_tree().current_scene != null else null
+	if autosave != null and autosave.get(&"enabled"):
+		autosave.call(&"save_now")
+	get_tree().quit()
 
 
 func close() -> void:
@@ -321,7 +366,7 @@ static func _key(side: String, resource_id: String) -> String:
 
 
 func _open(panel: PanelContainer) -> void:
-	for other: PanelContainer in [storage_panel, inventory_panel]:
+	for other: PanelContainer in [storage_panel, inventory_panel, system_panel]:
 		other.visible = other == panel
 	_open_panel = panel
 	_opened_frame = Engine.get_process_frames()
@@ -532,6 +577,72 @@ func _card(side: String, resource_id: String) -> Button:
 	button.add_child(content)
 	_cards[_key(side, resource_id)] = {"button": button, "amount": amount, "capacity": capacity, "content": content}
 	return button
+
+
+func _build_system_panel() -> PanelContainer:
+	var panel: PanelContainer = _panel("SystemPanel")
+	panel.custom_minimum_size.x = SYSTEM_WIDTH
+	var rows: VBoxContainer = panel.get_child(0)
+	var header: HBoxContainer = _row(10)
+	header.add_child(_styled("Game", &"TitleLabel"))
+	header.add_child(_spacer())
+	rows.add_child(header)
+	var note: Label = _styled(SAVE_NOTE, &"CaptionLabel")
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rows.add_child(note)
+	for slot: String in SaveGame.SLOTS:
+		var row: HBoxContainer = _row(10)
+		var name: Label = _styled(SLOT_NAMES[slot], &"HeaderLabel")
+		name.custom_minimum_size.x = 100.0
+		row.add_child(name)
+		var info: Label = _styled("", &"CaptionLabel")
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info)
+		if slot != SaveGame.AUTOSAVE:
+			var save: Button = Button.new()
+			save.name = "Save_" + slot
+			save.text = "Save"
+			save.pressed.connect(save_to.bind(slot))
+			row.add_child(save)
+		var load_button: Button = Button.new()
+		load_button.name = "Load_" + slot
+		load_button.text = "Load"
+		load_button.pressed.connect(load_from.bind(slot))
+		row.add_child(load_button)
+		rows.add_child(row)
+		_slot_rows[slot] = {"info": info, "load": load_button}
+	_system_message = _styled("", &"WarningLabel")
+	_system_message.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_system_message.custom_minimum_size.x = SYSTEM_WIDTH - 60.0
+	rows.add_child(_system_message)
+	var actions: HBoxContainer = _row(12)
+	var resume: Button = Button.new()
+	resume.name = "FocusResume"
+	resume.text = "Resume"
+	resume.theme_type_variation = &"PrimaryButton"
+	resume.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resume.pressed.connect(close)
+	actions.add_child(resume)
+	var quit: Button = Button.new()
+	quit.name = "Quit"
+	quit.text = "Quit"
+	quit.pressed.connect(quit_game)
+	actions.add_child(quit)
+	rows.add_child(actions)
+	return panel
+
+
+func _refresh_slots() -> void:
+	for slot: String in _slot_rows:
+		var at: int = SaveGame.saved_at(slot)
+		(_slot_rows[slot]["info"] as Label).text = _local_time(at) if at > 0 else "Empty"
+		(_slot_rows[slot]["load"] as Button).disabled = not SaveGame.exists(slot)
+
+
+static func _local_time(unix: int) -> String:
+	var bias_minutes: int = int(Time.get_time_zone_from_system().get("bias", 0))
+	var when: Dictionary = Time.get_datetime_dict_from_unix_time(unix + bias_minutes * 60)
+	return "%d-%02d-%02d %02d:%02d" % [when["year"], when["month"], when["day"], when["hour"], when["minute"]]
 
 
 func _build_inventory_panel() -> PanelContainer:

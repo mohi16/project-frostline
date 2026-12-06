@@ -220,7 +220,7 @@ func to_save_data() -> Dictionary:
 	}
 
 
-## Restores state from parsed JSON. shortcut: no schema validation yet, Phase 10 adds it.
+## Restores state from parsed JSON. SaveFormat.validate checks the data first (Phase 10).
 func load_save_data(data: Dictionary) -> void:
 	_stock.clear()
 	_caps.clear()

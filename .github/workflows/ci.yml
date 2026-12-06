@@ -53,3 +53,12 @@ jobs:
           if grep -E '^(WARNING:|ERROR:|SCRIPT ERROR:)' "$RUNNER_TEMP/frostline-launch.log"; then
             exit 1
           fi
+
+      - name: Save and load through the real level (Phase 10)
+        run: |
+          status=0
+          ~/godot/godot --headless --fixed-fps 60 --path . res://tools/save_smoke.tscn > "$RUNNER_TEMP/frostline-save.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/frostline-save.log"
+          if [ $status -ne 0 ] || ! grep -q "Save smoke: OK" "$RUNNER_TEMP/frostline-save.log" || grep -E '^(WARNING:|ERROR:|SCRIPT ERROR:)' "$RUNNER_TEMP/frostline-save.log"; then
+            exit 1
+          fi

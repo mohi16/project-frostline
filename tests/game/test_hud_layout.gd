@@ -63,6 +63,21 @@ func test_storage_panel_fits_every_logical_size() -> void:
 		_viewport.free()
 
 
+func test_game_menu_fits_every_logical_size() -> void:
+	# Phase 10: the Esc menu with a message showing.
+	for size: Vector2i in LOGICAL_SIZES:
+		await _load_busy_game(size)
+		var menus: GameMenus = _main.get_node("GameMenus")
+		menus.open_system()
+		menus._system_message.text = "Could not load Slot 1: save: not valid JSON (line 1); backup: sim.weather.state: unknown weather state"
+		await wait_seconds(GameMenus.OPEN_SECONDS + 0.1)
+		var panel: Rect2 = menus.system_panel.get_global_rect()
+		assert_true(Rect2(Vector2.ZERO, Vector2(size)).encloses(panel), "the game menu fits %s (got %s)" % [size, panel])
+		for control: Control in _visible_leaves(menus.system_panel):
+			assert_true(panel.grow(1.0).encloses(control.get_global_rect()), "%s inside the menu at %s" % [control.name, size])
+		_viewport.free()
+
+
 func test_permanent_hud_is_compact_and_details_wait_for_h() -> void:
 	await _load_busy_game(Vector2i(1280, 800))
 	ViewOptions.heat_overlay = false

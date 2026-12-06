@@ -195,7 +195,7 @@ func to_save_data() -> Dictionary:
 	return {"fuel_remainder": _fuel_remainder.duplicate(), "thaw": thaw}
 
 
-## shortcut: no validation yet, Phase 10 adds it. Everything else is recomputed on the next tick.
+## SaveFormat.validate checks the data first (Phase 10). Everything else is recomputed on the next tick.
 func load_save_data(data: Dictionary) -> void:
 	_fuel_remainder.clear()
 	var remainders: Dictionary = data.get("fuel_remainder", {})
