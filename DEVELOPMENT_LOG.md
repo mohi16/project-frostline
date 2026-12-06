@@ -573,3 +573,17 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Tests:** `test_start_menu.gd` (3: not shown in tests or tools and the simulation runs; opening pauses the level, hides the HUD, Continue only with a valid save; New game resumes; Continue without a save does nothing). `test_hud_layout.gd`: the start menu fits 1280x800, 1422x800 and 1280x1024 with a long error message. Targeted: start menu 3/3, HUD layout 7/7, save/load 5/5 (one earlier local run had the 50 ms save-time check at 63 ms while the user's game was running; passed on two reruns and on `main`), tips 6/6. No save files written by the tests.
 
 **Rendered (standing permission):** `tools/ui_preview.tscn` now also renders the start menu (1280x800, 1920x1080), and a Movie Maker recording of a real launch shows the title over the paused, dimmed level. The user's autosave was untouched.
+
+## 2026-12-06 — Progression update P1-P6 ahead of 13B-13G
+
+**Decision (the user's):** further independent playtests found two problems: input prompts show several devices' controls at once (FB-19), and players reach a point within about 10 minutes where nothing meaningful is left to do and no further resource areas are reachable (FB-20, critical). Both are fixed before heavy visual polish. New build order: ... 10, 13A (done), **P1-P6**, 13B-13G, 12 (remainder), 11, Region 1 completion (final polish), external demo, 15, 14. Spec 18 has the P1-P6 briefs with acceptance criteria.
+
+**Reconciled so nothing is built twice:**
+- P1 takes 13E's HUD target (one objective with the next action, one prompt, one home per piece of information, tips with input glyphs). 13E keeps the backpack slot grid, the settlement overview, UI scale and the settings file. Touch prompts stay a hook until Phase 14.
+- P3 takes Phase 12's Region 1 territory and abandoned structures and most of Region 1 completion. P5 takes Phase 12's workshop and first equipment line. Phase 12 keeps territory beyond Region 1, region-specific conditions, advanced tools, vehicles and further tech. Region 1 completion becomes the final polish pass.
+- 13B-13G run after P6 on the expanded Region 1, so terrain, buildings and lighting are done once (13A's "campsite slice first" no longer needs a second pass). New P3 landmarks follow docs/ART_DIRECTION.md where assets exist.
+- 13A's gameplay layout freeze does not hold for P3: the expansion is an intended layout and balance change (balance report and physics playthrough rerun and recorded, ids kept where practical, otherwise a save version bump with a tested migration).
+- P2 and P6 build on the Phase 9 headless economy simulation (archetypes, step 2 measurements); P6 adds the progression-bottleneck warning.
+- Known gates to check in P2: outposts and the fishing station open only after the first Cold Surge (`requires_surges = 1`, first surge ends at 13:00).
+
+**Next:** P1 after the user's go-ahead. P2 only reads and measures (no game changes), so it could also run before or alongside P1 if the user prefers the diagnosis first.

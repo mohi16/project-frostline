@@ -1,6 +1,6 @@
 # Roadmap
 
-Phases from spec section 18. Each phase stops for approval before the next. Listed in build order (revised 2026-12-06, again for the Immersion update; see the spec and DEVELOPMENT_LOG.md); the numbers are names.
+Phases from spec section 18. Each phase stops for approval before the next. Listed in build order (revised 2026-12-06: Immersion update, then the Progression update P1-P6 ahead of 13B-13G; see the spec and DEVELOPMENT_LOG.md); the numbers are names.
 
 | Phase | Name | Status |
 |---|---|---|
@@ -27,10 +27,16 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | 9A | Economy simulation step 2: archetypes, step 2 measurements and warnings, survivor/worker pacing checks, fisher check | Done; merged at the user's instruction (auto-approve) |
 | 9B | Automation-heavy / over-recruit archetypes, 50-worker stress test (upgrade payback waits for upgrades) | Done; merged at the user's instruction (auto-approve) |
 | 10 | Persistence and reliability (includes the dev quick save/load moved from 8D) | Done; CI 304/304 + save smoke OK, merged with approval |
-| 13 | Immersion update (visual polish and game feel), moved before 12 by the user | 13A done; 13B next |
+| 13 | Immersion update (visual polish and game feel), moved before 12 by the user | 13A done; 13B-13G after P6 |
 | 13A | Art direction, asset strategy, showcase scene, CI rendering spike | Done; CI 304/304, approved, merged (spike merged too) |
-| 13B-13G | Terrain, buildings, lighting/weather, game UI, audio/feel, performance and playtest | Not started; 13B waits for the user to confirm its brief |
-| 12 | Exploration and equipment | Not started |
+| P1 | Input prompt simplification: one binding per action for the active device, keycap/button icons, with the minimalist HUD (takes 13E's HUD target) | Next; waits for the user's go-ahead |
+| P2 | Investigate early progression dead ends: fresh-game scenarios, every bottleneck with cause and length (FB-20) | Not started |
+| P3 | Region 1 expansion: connected areas with distinct purposes and landmarks (takes Phase 12's Region 1 territory and most of R1) | Not started |
+| P4 | Continuous progression: concurrent goals, review the Cold Surge and geothermal gates | Not started |
+| P5 | Workshop and first equipment line (takes Phase 12's equipment) | Not started |
+| P6 | Progression balance and playtest: 45-60 minute Region 1 target, bottleneck warning in the headless reports | Not started |
+| 13B-13G | Terrain, buildings, lighting/weather, game UI (rest of 13E), audio/feel, performance and playtest, on the expanded Region 1 | After P6; each brief confirmed by the user first |
+| 12 | Exploration and equipment: what P3 and P5 do not take (territory beyond Region 1, advanced tools and vehicles, further tech) | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |
 | QOL-A | QOL Update 1: bug investigation (deposit sound, supply cache, settler movement); feedback register | Done; CI 254/254, merged with approval |
 | QOL-B | Intentional interactions (E / Tab / H), no automatic spending | Done; CI 261/261, merged with approval |
@@ -41,8 +47,8 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | QOL-H | Storage panel redesign: Frostline UI theme, click-to-transfer inventories | Done; CI 287/287, merged with approval |
 | Char A | Shared low-poly survivor figure (KayKit, CC0) for player, workers, survivors | Done; CI green, merged with approval |
 | Char B+C | Animation; carried loads, stowed tools, breath | Done; CI 298/298, frames reviewed, merged with approval |
-| QOL-G | New independent playtest and acceptance (current build, in parallel with 13A) | Script updated for the current build (docs/PLAYTEST.md); run by the user |
-| R1 | Region 1 completion: polished vertical slice | Not started |
+| QOL-G | New independent playtest and acceptance (current build, in parallel with 13A) | Playtests running (user); first findings FB-19 (input prompts) and FB-20 (nothing to do after ~10 min) |
+| R1 | Region 1 completion: final polish pass (content moved into P3-P6) | Not started |
 | Demo | External demo testing (longer-term engagement) | Not started |
 | 15 | Content expansion | Not started |
 | 14 | Mobile adaptation (conditional) | Not started |
