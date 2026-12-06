@@ -26,6 +26,9 @@ const DANGER_COLOR: Color = Color(1.0, 0.35, 0.3)
 const DEATH_FADE_SECONDS: float = 1.5
 const DEATH_MESSAGE_SECONDS: float = 6.0
 const TOAST_SECONDS: float = 4.0
+## P3B: the region ends with this plot; its message stays longer.
+const REGION_COMPLETE_SITE: String = "bld_pass_waystation"
+const REGION_COMPLETE_SECONDS: float = 14.0
 ## QOL-B: how long an inspected building's information stays up.
 const INSPECT_SECONDS: float = 6.0
 const ZONE_TEXT: Dictionary[int, String] = {
@@ -88,6 +91,7 @@ func _ready() -> void:
 	ledger.changed.connect(_on_ledger_changed)
 	ledger.capacity_changed.connect(_mark_dirty.unbind(1))
 	Sim.simulation.construction.site_completed.connect(_mark_dirty.unbind(1))
+	Sim.simulation.construction.site_completed.connect(_on_site_completed)
 	Sim.simulation.survival.died.connect(_on_died.unbind(1))
 	Sim.simulation.discoveries.revealed.connect(_on_revealed)
 	Sim.simulation.discoveries.found.connect(_on_found)
@@ -378,6 +382,13 @@ func _on_revealed(discovery_id: String) -> void:
 	_toast_until_msec = Time.get_ticks_msec() + int(TOAST_SECONDS * 1000.0)
 
 
+## P3B: the region's conclusion, said once and plainly.
+func _on_site_completed(site_id: String) -> void:
+	if site_id == REGION_COMPLETE_SITE:
+		_toast_label.text = "REGION 1 RECLAIMED\nThe way through the pass is open. That is all the content there is for now - more regions are coming."
+		_toast_until_msec = Time.get_ticks_msec() + int(REGION_COMPLETE_SECONDS * 1000.0)
+
+
 ## P3: a blueprint or an item found in a salvage site.
 func _on_found(find_id: String) -> void:
 	_toast_label.text = "Found: " + FIND_NAMES.get(find_id, find_id.capitalize())
@@ -431,6 +442,8 @@ func _refresh_storage() -> void:
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	var parts: PackedStringArray = []
 	for resource_id: String in Sim.balance.storage_capacity_milli:
+		if not GameMenus.known(resource_id):
+			continue
 		parts.append("%s %s/%s" % [Icons.bbcode(resource_id, ICON_SIZE), _units(ledger.get_amount(Simulation.STORAGE, resource_id)),
 			_units(ledger.get_capacity(Simulation.STORAGE, resource_id))])
 	var text: String = "   ".join(parts)

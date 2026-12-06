@@ -217,7 +217,7 @@ func _carries_what_a_plot_needs() -> bool:
 
 
 func _storage_has_what_a_plot_needs() -> bool:
-	for resource_id: String in ["wood", "stone", "food"]:
+	for resource_id: String in GameMenus.RESOURCES:
 		var spare: int = Sim.simulation.ledger.get_amount(STORAGE, resource_id) - StorageCommands.reserved(resource_id)
 		if spare >= ResourceLedger.MILLI_PER_UNIT and Sim.simulation.construction.get_outstanding(resource_id) > 0:
 			return true

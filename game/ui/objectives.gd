@@ -20,7 +20,8 @@ const TITLES: Dictionary[String, String] = {
 	"survive_surge": "Get ready for the Cold Surge",
 	"build_geothermal": "Build the geothermal station",
 	"build_fishing_station": "Build the fishing station",
-	"": "Settlement established - look beyond the frost line",
+	"reclaim_pass": "Reclaim the mountain pass",
+	"": "Region 1 reclaimed - the pass is open. You have played all current content.",
 }
 
 

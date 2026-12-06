@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/discoveries/pass_shelter.tres" id="p3_pass"]
 [ext_resource type="Script" path="res://game/world/cold_zone.gd" id="p3_cold"]
 [ext_resource type="Script" path="res://presentation/vfx/landmarks.gd" id="p3_landmarks"]
+[ext_resource type="PackedScene" path="res://game/buildings/pass_waystation_site.tscn" id="p3_waystation"]
 [ext_resource type="Environment" path="res://presentation/environment/frostline_environment.tres" id="env_res"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
 [ext_resource type="Script" path="res://presentation/camera/follow_camera.gd" id="3"]
@@ -334,6 +335,11 @@ cache_id = "salvage_pass_shelter"
 position = Vector3(-9, 0, -5)
 site_id = "bld_bunkhouse"
 requires_site = "bld_relay_west_1"
+
+[node name="PassWaystationSite" parent="." instance=ExtResource("p3_waystation")]
+position = Vector3(-41, 0, -11.5)
+site_id = "bld_pass_waystation"
+requires_site = "bld_relay_west_3"
 
 [node name="Landmarks" type="Node3D" parent="."]
 script = ExtResource("p3_landmarks")

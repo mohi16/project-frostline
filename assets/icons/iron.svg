@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- low-poly: dark ore chunk with rust-red veins and a cold blue sheen -->
+  <polygon points="14,28 30,14 28,32" fill="#6b6f78"/>
+  <polygon points="30,14 48,22 28,32" fill="#585c66"/>
+  <polygon points="48,22 54,40 40,38" fill="#474b54"/>
+  <polygon points="48,22 40,38 28,32" fill="#62666f"/>
+  <polygon points="8,44 14,28 28,32" fill="#50545d"/>
+  <polygon points="8,44 28,32 20,54" fill="#3f434b"/>
+  <polygon points="28,32 40,38 20,54" fill="#4a4e57"/>
+  <polygon points="40,38 44,54 20,54" fill="#363941"/>
+  <polygon points="40,38 54,40 44,54" fill="#2f3239"/>
+  <polygon points="22,26 30,22 33,25 25,30" fill="#b5532f"/>
+  <polygon points="34,34 42,32 44,36 36,38" fill="#a2482a"/>
+  <polygon points="16,40 22,38 24,42 18,44" fill="#c05e36"/>
+  <polygon points="30,14 48,22 40,20 33,18" fill="#9fb4c8"/>
+</svg>

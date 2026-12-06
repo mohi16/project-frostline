@@ -10,7 +10,7 @@ const FONT_SIZE: int = 15
 const FONT_NAMES: PackedStringArray = ["Consolas", "Cascadia Mono", "DejaVu Sans Mono", "Courier New", "monospace"]
 const BACKGROUND: Color = Color(0.02, 0.04, 0.08, 0.78)
 const MARGIN: int = 12
-const RESOURCES: Array[String] = ["wood", "stone", "food"]
+const RESOURCES: Array[String] = ["wood", "stone", "food", "planks", "iron"]
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 
 var _label: Label

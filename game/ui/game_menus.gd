@@ -18,7 +18,9 @@ extends CanvasLayer
 const GROUP: StringName = &"game_menus"
 const LAYER: int = 20
 const THEME: Theme = preload("res://assets/ui/frostline_theme.tres")
-const RESOURCES: Array[String] = ["wood", "stone", "food"]
+const RESOURCES: Array[String] = ["wood", "stone", "food", "planks", "iron"]
+## Always shown; the others (P3B) once the settlement has had any.
+const BASIC_RESOURCES: Array[String] = ["wood", "stone", "food"]
 ## The transfer amounts in whole units; 0 = all.
 const AMOUNTS: Array[int] = [1, 5, 0]
 const SMALL_STEP: int = 1
@@ -68,6 +70,8 @@ var selected_units: int = SMALL_STEP
 ## "side/resource" -> {"button": Button, "amount": Label, "capacity": Label, "content": Control}
 var _cards: Dictionary[String, Dictionary] = {}
 var _inventory_rows: Dictionary[String, Label] = {}
+## P3B: each inventory row's controls (name, amount, buttons), hidden until the resource is known.
+var _inventory_row_controls: Dictionary[String, Array] = {}
 var _storage_message: Label
 var _reserve_button: Button
 ## The refused withdrawal "Take anyway" repeats: resource and milli-units.
@@ -241,6 +245,14 @@ func storage_message() -> String:
 	return _storage_message.text
 
 
+## P3B: whether a resource is shown (the basic three always; planks and iron once there are any).
+static func known(resource_id: String) -> bool:
+	if BASIC_RESOURCES.has(resource_id):
+		return true
+	var ledger: ResourceLedger = Sim.simulation.ledger
+	return ledger.total_produced.get(resource_id, 0) > 0 or ledger.get_resource_total(resource_id) > 0
+
+
 static func hint() -> String:
 	if InputPrompts.device == InputPrompts.Device.GAMEPAD:
 		return HINT_PAD % InputPrompts.key_text(InputPrompts.event_for(&"ui_accept"))
@@ -262,6 +274,11 @@ func refresh() -> void:
 		_set_card(BACKPACK_SIDE, resource_id, _units(carried), "",
 			"" if carried > 0 and store_room else ("Storage full" if carried > 0 else "Not carrying any"))
 		_inventory_rows[resource_id].text = str(_units(carried))
+		var shown: bool = known(resource_id)
+		for side: String in [STORAGE_SIDE, BACKPACK_SIDE]:
+			(_cards[_key(side, resource_id)]["button"] as Button).visible = shown
+		for control: Variant in _inventory_row_controls.get(resource_id, []):
+			(control as Control).visible = shown
 	_refresh_settlers()
 	var total: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
@@ -674,6 +691,7 @@ func _build_inventory_panel() -> PanelContainer:
 		grid.add_child(amount)
 		_inventory_rows[resource_id] = amount
 		var buttons: HBoxContainer = HBoxContainer.new()
+		_inventory_row_controls[resource_id] = [grid.get_child(grid.get_child_count() - 2), amount, buttons]
 		for units: int in [SMALL_STEP, 0]:
 			var drop: Button = _button("Drop %s" % _step_name(units), func() -> void: _drop(resource_id, units))
 			if first:

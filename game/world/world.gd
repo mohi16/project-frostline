@@ -32,18 +32,20 @@ const START_BUSHES: Array[Vector3] = [Vector3(-2, 0, -7), Vector3(7, 0, 5)]
 const START_LOGS: Array[Vector2] = [Vector2(2.5, -3.5), Vector2(3.2, -4.1)]
 const TREE_DEF: GatherNodeDef = preload("res://data/gather_nodes/tree.tres")
 const OLD_PINE_DEF: GatherNodeDef = preload("res://data/gather_nodes/old_pine.tres")
-const GRANITE_DEF: GatherNodeDef = preload("res://data/gather_nodes/granite.tres")
+const IRON_DEF: GatherNodeDef = preload("res://data/gather_nodes/iron_vein.tres")
+## Iron deposits look like rust-streaked dark rock.
+const IRON_COLOR: Color = Color(0.42, 0.33, 0.3)
 ## P3 Region 1 expansion: fixed positions, spawned after the seeded layout and the lake so every older
 ## id stays the same (Phase 10 saves validate ids). Old pines: northern forest, a few by the logging
-## outpost. Trees: the logging outpost's workers. Granite: the mountain pass.
+## outpost. Trees: the logging outpost's workers. Iron deposits: the mountain pass (P3B).
 const EXPANSION_OLD_PINES: Array[Vector3] = [Vector3(-14, 0, -26), Vector3(-6, 0, -37), Vector3(1, 0, -34), Vector3(5, 0, -29),
 	Vector3(-17, 0, -37), Vector3(7, 0, -40), Vector3(-3, 0, -42), Vector3(38, 0, -25), Vector3(26, 0, -24), Vector3(41, 0, -8)]
 const EXPANSION_TREES: Array[Vector3] = [Vector3(27, 0, -19), Vector3(33, 0, -8), Vector3(39, 0, -13), Vector3(31, 0, -25),
 	Vector3(24, 0, -16), Vector3(36, 0, -27)]
-const EXPANSION_GRANITE: Array[Vector3] = [Vector3(-30, 0, -5), Vector3(-34, 0, -23), Vector3(-40, 0, -7), Vector3(-28, 0, -17),
+const EXPANSION_IRON: Array[Vector3] = [Vector3(-30, 0, -5), Vector3(-34, 0, -23), Vector3(-40, 0, -7), Vector3(-28, 0, -17),
 	Vector3(-41, 0, -25), Vector3(-36, 0, -3)]
 const OLD_PINE_SCALE: float = 1.45
-const GRANITE_SCALE: float = 1.6
+const IRON_SCALE: float = 1.3
 
 var _next_id: int = 0
 
@@ -110,11 +112,16 @@ func _build_expansion() -> void:
 		_spawn(TREE_SCENE, EXPANSION_OLD_PINES[i], i * 1.3, OLD_PINE_SCALE, OLD_PINE_DEF)
 	for i: int in EXPANSION_TREES.size():
 		_spawn(TREE_SCENE, EXPANSION_TREES[i], i * 0.9, 1.0)
-	for i: int in EXPANSION_GRANITE.size():
-		_spawn(ROCK_SCENE, EXPANSION_GRANITE[i], i * 1.7, GRANITE_SCALE, GRANITE_DEF)
+	for i: int in EXPANSION_IRON.size():
+		var vein: GatherNode = _spawn(ROCK_SCENE, EXPANSION_IRON[i], i * 1.7, IRON_SCALE, IRON_DEF)
+		var ore: StandardMaterial3D = StandardMaterial3D.new()
+		ore.albedo_color = IRON_COLOR
+		ore.roughness = 0.85
+		for mesh: Node in vein.find_children("*", "MeshInstance3D", true, false):
+			(mesh as MeshInstance3D).material_override = ore
 
 
-func _spawn(scene: PackedScene, pos: Vector3, yaw: float, prop_scale: float, def: GatherNodeDef = null) -> void:
+func _spawn(scene: PackedScene, pos: Vector3, yaw: float, prop_scale: float, def: GatherNodeDef = null) -> GatherNode:
 	var prop: GatherNode = scene.instantiate()
 	if def != null:
 		prop.def = def
@@ -124,6 +131,7 @@ func _spawn(scene: PackedScene, pos: Vector3, yaw: float, prop_scale: float, def
 	prop.rotation.y = yaw
 	prop.scale = Vector3.ONE * prop_scale
 	add_child(prop)
+	return prop
 
 
 # Only into a fresh game; a loaded save restores its own drops. shortcut: keyed on tick 0 until

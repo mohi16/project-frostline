@@ -65,12 +65,12 @@ const COLD_THRESHOLD: float = 35.0
 const WARM_ENOUGH: float = 95.0
 const SAMPLE_SECONDS: float = 10.0
 const MAX_VIOLATIONS: int = 20
-const RESOURCES: Array[String] = ["wood", "stone", "food"]
+const RESOURCES: Array[String] = ["wood", "stone", "food", "planks", "iron"]
 const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fire_south", "bld_reserve_fire_west"]
 ## Tutorial steps from which the scripted players also build the new areas' plots (P3): before that
 ## they follow the objective's main chain, as a player reading the goals does.
 ## P3: nodes that pay off with upgraded tools; the scripted players chop and mine ordinary ones first.
-const ADVANCED_NODES: Array[String] = ["old_pine", "granite"]
+const ADVANCED_NODES: Array[String] = ["old_pine", "iron_vein"]
 const EXPLORING_STEPS: Array[String] = ["survive_surge", "build_geothermal", "build_fishing_station", ""]
 ## The plots the objectives lead through (Region 1 before P3). Like a player following the goals, the
 ## scripted players build these first and the new areas' plots (P3) when none of these is open.
@@ -181,6 +181,8 @@ func setup(parent: Node, policy: Policy) -> void:
 	_sim.ledger.consumed.connect(func(inventory: String, resource_id: String, amount: int) -> void:
 		if inventory == STORAGE and resource_id == Population.FOOD:
 			return # eaten, not burned (Phase 8A)
+		if inventory == Processing.INVENTORY:
+			return # sawn into planks (P3B), neither heating nor construction
 		var totals: Dictionary = _heating_total if inventory == STORAGE else _construction_total
 		totals[resource_id] = totals.get(resource_id, 0) + amount)
 

@@ -21,7 +21,9 @@ backpack_capacity_milli = 24000
 storage_capacity_milli = Dictionary[String, int]({
 "wood": 60000,
 "stone": 40000,
-"food": 40000
+"food": 40000,
+"planks": 30000,
+"iron": 20000
 })
 starting_storage_milli = Dictionary[String, int]({
 "food": 20000

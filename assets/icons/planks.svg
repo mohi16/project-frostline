@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <!-- low-poly: three sawn planks stacked crosswise, light cut faces -->
+  <polygon points="6,42 50,42 56,47 12,47" fill="#e3bd86"/>
+  <polygon points="12,47 56,47 56,53 12,53" fill="#b98a52"/>
+  <polygon points="6,42 12,47 12,53 6,48" fill="#a07444"/>
+  <polygon points="8,30 52,30 58,35 14,35" fill="#ecca98"/>
+  <polygon points="14,35 58,35 58,41 14,41" fill="#c69452"/>
+  <polygon points="8,30 14,35 14,41 8,36" fill="#ac7d48"/>
+  <polygon points="10,18 54,18 60,23 16,23" fill="#f2d6a8"/>
+  <polygon points="16,23 60,23 60,29 16,29" fill="#d1a062"/>
+  <polygon points="10,18 16,23 16,29 10,24" fill="#b5864e"/>
+  <polygon points="24,20 40,20 38,21 26,21" fill="#d6aa72"/>
+  <polygon points="20,32 44,32 42,33 22,33" fill="#cf9f62"/>
+  <polygon points="10,18 24,18 22,16 12,16" fill="#e6eef5"/>
+</svg>

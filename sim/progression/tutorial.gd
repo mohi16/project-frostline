@@ -16,6 +16,7 @@ const STEPS: Array[Dictionary] = [
 	{"id": "survive_surge", "surges": 1},
 	{"id": "build_geothermal", "building": "geothermal_station"},
 	{"id": "build_fishing_station", "building": "fishing_station"},
+	{"id": "reclaim_pass", "building": "pass_waystation"},
 ]
 
 

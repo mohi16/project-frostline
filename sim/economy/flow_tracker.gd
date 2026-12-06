@@ -11,6 +11,8 @@ const CONSTRUCTION: String = "construction"
 const HEATING: String = "heating"
 const LOSSES: String = "losses"
 const EATING: String = "eating"
+## P3B: input used by processing buildings (wood sawn into planks).
+const PROCESSING: String = "processing"
 
 var _window: int
 var _index: int = 0
@@ -93,6 +95,8 @@ func _add(category: String, resource_id: String, amount: int) -> void:
 
 
 static func _consumption_category(inventory: String, resource_id: String) -> String:
+	if inventory == Processing.INVENTORY:
+		return PROCESSING
 	if inventory != Simulation.STORAGE:
 		return CONSTRUCTION
 	return EATING if resource_id == Population.FOOD else HEATING

@@ -78,12 +78,14 @@ func test_without_food_the_survivor_waits_and_says_how_much() -> void:
 	assert_string_contains((spot.get_node("%Label") as Label3D).text, "food in storage")
 
 
-func test_level_has_three_survivors_and_the_shelter_beds_two() -> void:
+func test_level_has_nine_survivors_and_the_shelter_beds_two() -> void:
 	var ids: Array[String] = []
 	for node: Node in get_tree().get_nodes_in_group(SurvivorSpot.GROUP):
 		ids.append((node as SurvivorSpot).survivor_id)
 	ids.sort()
-	assert_eq(ids, ["srv_far_north", "srv_south", "srv_spring"] as Array[String])
+	# Three by the camp, six in the P3 areas.
+	assert_eq(ids, ["srv_far_north", "srv_hunter", "srv_ice_fisher", "srv_logger", "srv_pass_1", "srv_pass_2", "srv_researcher",
+		"srv_south", "srv_spring"] as Array[String])
 	_complete("bld_shelter")
 	assert_eq(_sim.population.housing_capacity(), 2)
 

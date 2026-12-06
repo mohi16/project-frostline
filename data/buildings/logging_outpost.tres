@@ -7,7 +7,7 @@
 script = ExtResource("1")
 id = "logging_outpost"
 display_name = "Logging Outpost"
-purpose = "Restored camp: 2 lumberjacks, 2 beds"
+purpose = "Restored sawmill: 2 lumberjacks saw wood into planks, 2 beds"
 cost_milli = Dictionary[String, int]({"wood": 18000, "stone": 12000})
 storage_bonus_milli = Dictionary[String, int]({})
 heat_demand = 1.0
@@ -16,3 +16,7 @@ housing = 2
 worker_slots = 2
 profession = ExtResource("2")
 work_radius = 18.0
+process_input = "wood"
+process_output = "planks"
+process_input_per_output = 2
+process_per_worker_minute_milli = 3000

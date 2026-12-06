@@ -32,16 +32,16 @@ func test_older_ids_are_unchanged_and_new_nodes_come_after() -> void:
 	assert_almost_eq(tree_000.global_position, Vector3(5, 0, -8), Vector3.ONE * 0.01, "the first start tree keeps its id and place")
 	assert_eq(_node("rock_003").global_position, Vector3(-8, 0, 1), "start rocks follow the start trees")
 	var old_pines: int = 0
-	var granite: int = 0
+	var iron: int = 0
 	for node: Node in get_tree().get_nodes_in_group(GatherNode.GROUP):
 		var gather: GatherNode = node
 		var number: int = int(gather.node_id.get_slice("_", gather.node_id.get_slice_count("_") - 1))
-		if gather.def.id in ["old_pine", "granite"]:
+		if gather.def.id in ["old_pine", "iron_vein"]:
 			assert_gte(number, PRE_P3_NODE_IDS, "%s comes after every older id" % gather.node_id)
 			old_pines += 1 if gather.def.id == "old_pine" else 0
-			granite += 1 if gather.def.id == "granite" else 0
+			iron += 1 if gather.def.id == "iron_vein" else 0
 	assert_eq(old_pines, 10)
-	assert_eq(granite, 6)
+	assert_eq(iron, 6)
 	for site_id: String in P3_SITES:
 		assert_true(_sim.construction.has_site(site_id), site_id)
 	for survivor_id: String in P3_SURVIVORS:

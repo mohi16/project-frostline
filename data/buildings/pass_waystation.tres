@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buildings/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "pass_waystation"
+display_name = "Pass Waystation"
+purpose = "Reclaims the mountain pass: the way out of Region 1"
+cost_milli = Dictionary[String, int]({"planks": 16000, "iron": 10000, "stone": 20000})
+storage_bonus_milli = Dictionary[String, int]({})
+shelter_radius = 1.4
+heat_demand = 1.0
+heat_priority = 0
+housing = 2

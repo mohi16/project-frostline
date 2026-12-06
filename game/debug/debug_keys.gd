@@ -8,7 +8,7 @@ extends Node
 const FAST_SPEED: float = 16.0
 const FAST_FORWARD_SECONDS: float = 300.0
 const GRANT_MILLI: int = 50 * ResourceLedger.MILLI_PER_UNIT
-const GRANT_RESOURCES: Array[String] = ["wood", "stone", "food"]
+const GRANT_RESOURCES: Array[String] = ["wood", "stone", "food", "planks", "iron"]
 ## Where F2's materials come from before they are delivered, so plots complete through the normal command.
 const BUILDER: String = "dbg_builder"
 const BUILDER_CAP_MILLI: int = 1000000 * ResourceLedger.MILLI_PER_UNIT

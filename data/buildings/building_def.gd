@@ -27,3 +27,11 @@ extends Resource
 @export var housing: int = 0
 ## Heated radius (metres) of a heat relay; 0 = not a relay. Upkeep scales with it (Balance).
 @export var relay_radius: float = 0.0
+@export_group("Processing")
+## P3B: stored resource the building turns into process_output while its workers work ("" = none).
+@export var process_input: String = ""
+@export var process_output: String = ""
+## Input milli-units used per output milli-unit.
+@export var process_input_per_output: int = 1
+## Output per minute for each working worker at full productivity, milli-units.
+@export var process_per_worker_minute_milli: int = 0
