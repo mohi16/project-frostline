@@ -1,5 +1,6 @@
 extends Node
 ## Opt-in rendered QA only (QOL-H): opens a window, saves frames of the storage and inventory panels
+## and the game menu (Phase 10)
 ## at the logical sizes the HUD supports, then exits. Run only with user permission (AGENTS.md).
 ## Output stays under ignored .godot/ui_qa/.
 
@@ -49,6 +50,10 @@ func _ready() -> void:
 	await _capture("03_storage_backpack_full", Vector2i(1280, 1024))
 	menus.open_inventory()
 	await _capture("04_inventory", Vector2i(1280, 800))
+	# Phase 10 game menu (Esc). Opened only: saving here would write the user's real save slots.
+	menus.open_system()
+	await _capture("05_game_menu", Vector2i(1280, 800))
+	await _capture("06_game_menu", Vector2i(1920, 1080))
 	print("UI frames saved under .godot/ui_qa/.")
 	get_tree().quit()
 

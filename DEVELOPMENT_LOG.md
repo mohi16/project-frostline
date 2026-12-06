@@ -511,3 +511,41 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Not checked:** the game menu in a window (rendering needs the user's permission); a real power cut during the swap (the crash cases are simulated by leaving the files a crash would leave).
 
 **CI** on `phase-10` (`829bd52`): 304/304, clean launch, save smoke OK. Phase 10 **approved** by the user and merged into `main`. Next in the build order: Phase 12 (exploration and equipment).
+
+## 2026-12-06 — Phase 13A: art direction and asset strategy
+
+**Context:** the Immersion update (13A-13G) now comes before Phase 12 (the user's decision). Step 0 is recorded in the previous entry; its measurements are here.
+
+**Step 0, performance baseline (pre-Immersion):** `tools/perf_probe.tscn` now also reports frame time p95/p99 and the sim tick while rendering, and has a `--scenario=workers50` (the 50-worker stress setup). Windowed at 1920x1080 (the window came out 1920x1071), Mobile renderer, vsync off, on the development PC (GTX 1660 Super; **not** Iris Xe class, which the spec budget names and which has not been measured):
+
+| Scenario | mean fps | frame mean / p95 / p99 | draw calls | primitives | sim tick mean / p99 |
+|---|---|---|---|---|---|
+| Region 1 fully built, Cold Surge | 413.6 | 2.42 / 2.78 / 3.17 ms | 336 | 73,889 | 0.345 / 0.499 ms (surge) |
+| 50 workers | 152.5 | 6.56 / 7.61 / 7.97 ms | 461 | 636,021 | 0.319 / 0.641 ms |
+
+**Both are already over budget before any Immersion work:** draw calls above 300 in both, and 50 workers 4x over 150k triangles (characters, about 7-9k triangles each plus the shadow pass). Not traded away: 13G must solve it (character LOD/impostors, merged building meshes), and the per-category budgets in docs/ART_DIRECTION.md leave room for it.
+
+**Step 0, Git LFS:** 41 + 33 tracked binary files, 8.7 MB per checkout with this phase. About 100 CI runs in the last month = under 1 GB of the 10 GiB monthly free bandwidth (GitHub docs: 10 GiB storage, 10 GiB bandwidth for personal accounts). The account's real usage cannot be read with the CLI token (needs the `user` scope); the user can check github.com/settings/billing. Not at risk now. Proposal for when 13B-13C add assets (above about 50 MB): cache LFS objects in CI (`actions/cache` keyed on a hash of `git lfs ls-files -l`, then `git lfs pull`) instead of `lfs: true` on every checkout.
+
+**Step 0, game menu in a window:** `tools/ui_preview.tscn` now also renders the Esc game menu (opened only, never saved, so the real save slots are untouched) at 1280x800 and 1920x1080: slots, autosave line and buttons fit; no clipping.
+
+**Asset research (with the user's standing permission to download CC0 packs):** seven free KayKit packs downloaded outside the repo and evaluated; Kenney's site hands out download links only to its own page session, so Kenney and Quaternius were listed, not downloaded (style differs from KayKit anyway). Table with licences, sizes, measured costs and a recommendation per category, including kitbash proposals and commission briefs for the fishing station, pipes and geothermal machinery: `docs/ASSET_CANDIDATES.md`. Committed (through LFS): only the 37 models and 4 atlases the showcase uses, 1.2 MB, in `assets/environment/kaykit/` (ASSETS.md). Nothing purchased.
+
+**Built:**
+- `docs/ART_DIRECTION.md`: reference board (no images yet; built on 5B and the characters), camera reality (measured 50 px/m at 1280x800), palette with hex values (wilderness, settlement warmth, ground states, danger, UI), scale table, rules (environment, buildings, materials, textures, snow, lighting), harvestable vs decorative, UI and icons, animation, per-category budgets.
+- `presentation/art/kaykit_winter.gdshader`: one material for every KayKit environment model. Grades the pack atlas to the winter palette, recolours pines to teal, lays snow on upward faces with noise breakup, melts it on thawed ground up to about 1.6 m (roofs and pine tops keep theirs), optional glow for lantern glass.
+- `tools/art_showcase.tscn`: the campsite slice rebuilt with the proposed art on the frozen gameplay layout (same tree, rock and bush positions as `World`, replayed from its seed; depot, campfire and shelter at their plot positions), a fixed thawed circle on the existing thaw shader (palette uniforms only), snowdrifts, clustered decoration with clearings, thawed grass only inside the circle, a kitbashed campfire with flame, smoke and flicker, a cottage shelter with roof snow, lantern and chimney smoke, a storage area (pallet, log stack, crates, barrels, sacks, canopy), the player and a chopping lumberjack (the existing CharacterVisual). Not referenced by the game. `-- --capture` renders 1280x800 and 1920x1080 in clear and heavy snow and measures each budget category by hiding it.
+- `tools/art_compare.tscn`: the same four frames of the real game (campfire and shelter built, ground thawed, HUD hidden) at the same framing; side-by-side images in `.godot/art_qa/compare_*.png`.
+- The main scene's Environment moved unchanged into `presentation/environment/frostline_environment.tres` so the showcase uses the same resource (WeatherPresentation still works on a duplicate).
+
+**Measured (showcase, 1920x1080, clear, shadows included):** 159 draw calls, 76.2k primitives (heavy snow: 163 / 86.2k). Buildings 56 / 26.0k (separate props; 13C merges them per building), gather nodes 50 / 15.9k, decoration 42 / 14.1k (MultiMesh), characters 4 / 19.5k (two figures), terrain 4 / 0.6k, VFX 3 / 0.2k. The current game at the same view: 155 / 49.5k. Within the proposed budgets (250 / 145k).
+
+**Findings:**
+- KayKit Forest's free tier has no conifers; the Halloween Bits pines (318 triangles) recoloured are the pines. Forest `Rock_1/2` read as stacks and cubes at gameplay distance; `Rock_3` are the rounded boulders.
+- **CPUParticles3D per-particle colours (color_ramp) render dark here** (Mobile renderer, Godot 4.7.2): smoke appeared as black discs until the tint moved to the material colour and the fade to the size curve. `BreathPuffs` (Character C) uses the same vertex-colour path; check its frames again in 13D.
+- The existing thaw shader's frost-line edge shows a stair-step pattern up close; 13B.
+- Iterations are in the frames: the first pass (box drifts, pink pines, roofs melted by the thaw, black smoke) was worse than the current game; fixed before review.
+
+**Main game unchanged:** balance report byte-identical on `main` and `phase-13a` (`tools/balance_report.tscn`); the only game file touched is main.tscn (environment now an external resource, same values).
+
+**Not verified:** Iris Xe class performance; motion (flame, smoke, chopping) only as stills, no movie clips yet; the hot spring, relays, frozen survivors and the lake edge are not in the showcase; nothing of the new look in the playable game (by design until approval).
