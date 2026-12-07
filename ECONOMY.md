@@ -340,6 +340,11 @@ Layout and dependencies: docs/REGION1_DESIGN.md. Numbers here are the data as bu
 - Scripted players explore (search salvage) once the tutorial chain is done, as a goal-following player does (open plots first, the regulator before other ruins); before that only with `--loot=1`.
 - Result (efficient player, seed 7): storage expansion 560 s, surge 600-780 s, regulator and geothermal 890 s (spec window 600-900 s still met without the clock gate: preparing for the surge comes first). A player who ignores the warning recovers in 61 s.
 
+## Region 1 pacing, P6 (2026-12-07)
+
+- No costs raised. The sawmill's rate now matches the line above: 3 planks a minute per worker at normal productivity. Before the fix, `Processing` also multiplied the rate by the base worker productivity (0.16), so one worker made 0.5 a minute.
+- Seed 7, 60 minutes, all seven scripted players: Region 1 is reclaimed at 36:44-46:38 scripted (efficient 42:17, about 59 minutes for a person at 1.4x), with all six upgrades and nine settlers, 0% of the time without an objective before the conclusion, and no forced waiting over 2 minutes. Details: docs/PROGRESSION_REPORT.md.
+
 ## Calibration log (spec 16.3)
 
 ### 2026-12-05, Phase 7A: headless runner vs physics bot

@@ -33,5 +33,6 @@ extends Resource
 @export var process_output: String = ""
 ## Input milli-units used per output milli-unit.
 @export var process_input_per_output: int = 1
-## Output per minute for each working worker at full productivity, milli-units.
+## Output per minute for each working worker at normal productivity (weather, food and surge recovery
+## scale it), milli-units.
 @export var process_per_worker_minute_milli: int = 0

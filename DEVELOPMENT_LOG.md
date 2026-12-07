@@ -663,3 +663,23 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Found while testing:** opening the workshop with the storage expansion let it take the stone the geothermal station needed (efficient player's station 890 s -> 953 s, past the spec window); it now opens after the station. The round-trip fixture's always-holding bot stalls at the open workshop plot; the fixture builds it by command.
 
 **Merged** to `main` at the user's request for a playtest before the P5 CI run and the long economy evaluation finished.
+
+## 2026-12-07 — P6: progression balance
+
+**Measured:** all seven scripted players ran 60 minutes (seed 7) on the full Region 1. Results are in the P6 section of docs/PROGRESSION_REPORT.md:
+- every player reclaims the pass, at 36:44-46:38 (efficient 42:17, about 59 minutes for a person)
+- all six upgrades and nine settlers
+- 0% of the time without an objective before the conclusion
+- no forced waiting over 2 minutes
+
+No costs raised.
+
+**Fixed:** the sawmill made 0.5 planks a minute per worker, not 3. `Processing.rate_per_minute` summed worker productivity, which includes the 0.16 base. The data rate is per normal worker, so it now divides by the base. This alone had the waystation waiting about 16 minutes for planks.
+
+**Headless runner:**
+- Scripted players explore at the last tutorial step (`reclaim_pass`), build the workshop right after the geothermal station, and gather what an upgrade lacks (planks from storage).
+- They deliver what they carry to the plot that needs it, count only whole units of room, and skip ruins whose contents have nowhere to go.
+- They drop a load that neither storage nor any plot takes, and deliver a load that finishes a plot before foraging.
+- The report has `region_complete_s` and a "forced waiting" warning for any stretch over 2 minutes without an objective before the conclusion.
+
+**Decision:** the slower player concludes at about 65 minutes for a person, just past the 60-minute target. That is acceptable for a first-time player; the human playtest decides whether to shorten the late iron and plank needs.

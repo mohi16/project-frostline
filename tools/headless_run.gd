@@ -44,6 +44,8 @@ const BOTTLENECK_SHARE: float = 0.1
 const LOW_UTILIZATION: float = 0.5
 ## P2: a stretch this long without meaningful progress is listed in the report.
 const LONG_GAP_SECONDS: float = 120.0
+## The plot that concludes Region 1 (P3B); its time is the region's completion time (P6).
+const REGION_GOAL: String = "bld_pass_waystation"
 ## Only what storage feeds (fuel, eating) can run short; stone goes straight into plots.
 const SHORTAGE_RESOURCES: Array[String] = ["wood", "food"]
 ## Every player keeps the settlement fed (the HUD warns when food runs out): below FOOD_LOW_MINUTES of
@@ -71,7 +73,7 @@ const RESERVE_FIRES: Array[String] = ["bld_reserve_fire_north", "bld_reserve_fir
 ## they follow the objective's main chain, as a player reading the goals does.
 ## P3: nodes that pay off with upgraded tools; the scripted players chop and mine ordinary ones first.
 const ADVANCED_NODES: Array[String] = ["old_pine", "iron_vein"]
-const EXPLORING_STEPS: Array[String] = ["survive_surge", "build_geothermal", "build_fishing_station", ""]
+const EXPLORING_STEPS: Array[String] = ["survive_surge", "build_geothermal", "build_fishing_station", "reclaim_pass", ""]
 ## The find the geothermal station needs (P4); explorers fetch it first.
 const REGULATOR: String = "geothermal_regulator"
 ## The plots the objectives lead through (Region 1 before P3). Like a player following the goals, the
@@ -255,6 +257,7 @@ func _ignores_warning() -> bool:
 func _decide(dt: float) -> void:
 	# P4: after the tutorial chain, a goal-following player also explores (searches salvage sites).
 	_interaction.takes_salvage = loot_caches or _exploring()
+	_make_room()
 	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt) or _food_step(dt) or _rescue_step(dt) or _equip_step(dt) or _loot_step(dt) or _stockpile_step(dt):
 		return
 	var active: Array[String] = _sim.construction.get_active_sites()
@@ -271,14 +274,44 @@ func _decide(dt: float) -> void:
 	if not core.is_empty() or not EXPLORING_STEPS.has(Tutorial.current_step(_sim)):
 		active = core
 	if not active.is_empty():
-		# Like a player: sustainable heat first once it opens, then plots in id order.
-		_build_step("bld_geothermal" if active.has("bld_geothermal") else active[0], dt)
+		# Like a player: sustainable heat first once it opens, then the workshop (upgrades), then plots in id order.
+		var target: String = active[0]
+		for first: String in ["bld_workshop", "bld_geothermal"]:
+			if active.has(first):
+				target = first
+		# Area plots (after the main chain): deliver what is carried first; storage keeps it in the
+		# pack while a plot needs it, so working elsewhere would stall.
+		var carried_for: String = _site_needing_carried(target)
+		if not CORE_SITES.has(target) and active.has(carried_for):
+			target = carried_for
+		_build_step(target, dt)
 	elif _policy == Policy.AUTOMATION_HEAVY:
 		_go_to_heat(dt)
 	elif _sim.ledger.get_free_capacity(PLAYER, "wood") > 0 and _sim.ledger.get_free_capacity(STORAGE, "wood") > 0:
 		_gather_step("wood", dt)
 	else:
 		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
+
+
+func _storage_takes_carried() -> bool:
+	for resource_id: String in _sim.ledger.get_resources(PLAYER):
+		if _sim.ledger.get_amount(PLAYER, resource_id) > 0 and _sim.ledger.get_free_capacity(STORAGE, resource_id) >= ResourceLedger.MILLI_PER_UNIT:
+			return true
+	return false
+
+
+## A pack filling up with what neither storage nor any open plot takes (storage full of wood or
+## food): drop that load on the ground, as a player would from the backpack panel, instead of
+## standing at storage or gathering one unit at a time.
+func _make_room() -> void:
+	if _sim.ledger.get_inventory_total(PLAYER) * 4 < _sim.ledger.get_total_capacity(PLAYER) * 3:
+		return
+	for resource_id: String in _sim.ledger.get_resources(PLAYER):
+		var amount: int = _sim.ledger.get_amount(PLAYER, resource_id)
+		if amount > 0 and not _plot_needs(resource_id) \
+				and _sim.ledger.get_free_capacity(STORAGE, resource_id) < ResourceLedger.MILLI_PER_UNIT:
+			StorageCommands.drop(resource_id, amount, _player)
+			return
 
 
 ## Any player waits out a running surge by a fire.
@@ -313,10 +346,23 @@ func _food_step(dt: float) -> bool:
 		_feeding = true
 	elif stored >= target:
 		_feeding = false
-	if not _feeding:
+	# A pack that (all but) finishes a plot is delivered first, while there is still food in storage.
+	if not _feeding or (stored > 0 and _carries_plot_finish()):
 		return false
 	_haul(Population.FOOD, target, dt)
 	return true
+
+
+## Whether the pack holds all an open plot still needs, short of less than a unit of each resource.
+func _carries_plot_finish() -> bool:
+	for site_id: String in _sim.construction.get_active_sites():
+		var covered: bool = true
+		for resource_id: String in _sim.construction.get_def(site_id).cost_milli:
+			covered = covered and _sim.construction.get_remaining(site_id, resource_id) \
+					- _sim.ledger.get_amount(PLAYER, resource_id) < ResourceLedger.MILLI_PER_UNIT
+		if covered:
+			return true
+	return false
 
 
 ## OVER_RECRUITS: food only while a freed survivor waits for it, and only as much as the rescue needs.
@@ -341,17 +387,29 @@ func _rescue_step(dt: float) -> bool:
 ## P5: an upgrade that can be made now is made at the workshop (walks there, then the command).
 func _equip_step(dt: float) -> bool:
 	# Upgrades come after the camp's heat: the geothermal station first, like the goal recommendation.
-	if _sim.cold_surge.warning or _sim.construction.get_state("bld_geothermal") != ConstructionLedger.COMPLETE:
+	if _sim.cold_surge.warning or not _sim.construction.is_building_complete(Equipment.WORKSHOP) \
+			or _sim.construction.get_state("bld_geothermal") != ConstructionLedger.COMPLETE:
 		return false
 	for def: EquipmentDef in Equipment.DEFS:
-		if not _sim.equipment.blocker(def.id).is_empty():
+		var reason: String = _sim.equipment.blocker(def.id)
+		if reason.is_empty():
+			var workshop: Node3D = _site("bld_workshop")
+			if _distance(workshop.global_position) > _balance.site_range:
+				_go_to(workshop.global_position, _balance.site_range - REACH_MARGIN, dt)
+			else:
+				_sim.equipment.make(def.id)
+			return true
+		if reason != Equipment.REASON_MATERIALS:
 			continue
-		var workshop: Node3D = _site("bld_workshop")
-		if _distance(workshop.global_position) > _balance.site_range:
-			_go_to(workshop.global_position, _balance.site_range - REACH_MARGIN, dt)
-		else:
-			_sim.equipment.make(def.id)
-		return true
+		# Gathers what the upgrade lacks into storage; planks come from the sawmill, not by hand. Storage
+		# keeps in the pack what an open plot needs, so plots come first for a shared material.
+		for resource_id: String in def.cost_milli:
+			var short: int = def.cost_milli[resource_id] - _sim.equipment.spare(resource_id)
+			var target: int = _sim.ledger.get_amount(STORAGE, resource_id) + short
+			if short > 0 and _nearest_gatherable(resource_id) != null and target <= _sim.ledger.get_capacity(STORAGE, resource_id) \
+					and not _plot_needs(resource_id):
+				_haul(resource_id, target, dt)
+				return true
 	return false
 
 
@@ -378,7 +436,10 @@ func _loot_step(dt: float) -> bool:
 	for cache_id: String in _sim.discoveries.get_open_caches():
 		var room: bool = false
 		for resource_id: String in _sim.discoveries.get_cache_resources(cache_id):
-			room = room or _sim.ledger.get_free_capacity(PLAYER, resource_id) > 0
+			# The pickup rule: a whole unit of room in the pack, and somewhere for it to go (a plot or storage).
+			room = room or (_sim.ledger.get_free_capacity(PLAYER, resource_id) >= ResourceLedger.MILLI_PER_UNIT \
+					and _sim.construction.get_outstanding(resource_id) - _sim.ledger.get_amount(PLAYER, resource_id) \
+					+ _sim.ledger.get_free_capacity(STORAGE, resource_id) >= ResourceLedger.MILLI_PER_UNIT)
 		if not room:
 			continue
 		var at: Vector2 = _sim.discoveries.get_cache_position(cache_id)
@@ -459,8 +520,17 @@ func _storage_spare(resource_id: String) -> int:
 
 
 ## An active site that needs something the player carries, or "".
-func _site_needing_carried() -> String:
-	for site_id: String in _sim.construction.get_active_sites():
+func _plot_needs(resource_id: String) -> bool:
+	return _sim.construction.get_active_sites().any(func(site_id: String) -> bool: return _sim.construction.get_remaining(site_id, resource_id) > 0)
+
+
+## The first open plot that needs something in the pack; `preferred` first when it does.
+func _site_needing_carried(preferred: String = "") -> String:
+	var sites: Array[String] = _sim.construction.get_active_sites()
+	if sites.has(preferred):
+		sites.erase(preferred)
+		sites.push_front(preferred)
+	for site_id: String in sites:
 		for resource_id: String in _sim.ledger.get_resources(PLAYER):
 			if _sim.construction.get_remaining(site_id, resource_id) > 0 and _sim.ledger.get_amount(PLAYER, resource_id) > 0:
 				return site_id
@@ -485,14 +555,24 @@ func _build_step(site_id: String, dt: float) -> void:
 	if carries_needed and (at_site or not can_gather):
 		# Once there, stay until everything carried that the site needs is delivered.
 		_go_to(_site(site_id).global_position, _balance.site_range - REACH_MARGIN, dt)
-	elif _policy == Policy.AUTOMATION_HEAVY and can_gather and _storage_spare(lacking) >= ResourceLedger.MILLI_PER_UNIT:
-		# Storage hands out what construction needs above the fuel reserve: the workers' output.
+	elif can_gather and _storage_spare(lacking) >= ResourceLedger.MILLI_PER_UNIT \
+			and (_policy == Policy.AUTOMATION_HEAVY or _nearest_gatherable(lacking) == null):
+		# Storage hands out what construction needs above the fuel reserve: the workers' output, and
+		# what nobody gathers by hand (planks from the sawmill, P3B).
 		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
+	elif can_gather and _nearest_gatherable(lacking) == null:
+		# Nothing to gather and none in storage yet (planks): feed the sawmill with wood meanwhile.
+		_gather_step("wood", dt)
 	elif can_gather and _interaction.action != InteractionComponent.Action.STORAGE:
 		_gather_step(lacking, dt)
 	else:
-		# Backpack full of something else: unload it first.
-		_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
+		# Backpack full of something else: unload it at storage, or, when storage is full, deliver it
+		# to a plot that needs it.
+		var elsewhere: String = "" if _storage_takes_carried() else _site_needing_carried()
+		if not elsewhere.is_empty():
+			_go_to(_site(elsewhere).global_position, _balance.site_range - REACH_MARGIN, dt)
+		else:
+			_go_to(_depot().global_position, _balance.deposit_range - REACH_MARGIN, dt)
 
 
 ## Picks up logs or fragments of the resource first, else walks to the nearest node and, at a tree
@@ -817,6 +897,12 @@ func _warnings(storage: Dictionary, utilization: float) -> Array[String]:
 		warnings.append("bottleneck: food shortage %d%% of the time" % roundi(_share(_food_short_ticks) * 100.0))
 	if _employed_ticks > 0 and utilization < LOW_UTILIZATION:
 		warnings.append("bottleneck: workers working only %d%% of their time" % roundi(utilization * 100.0))
+	# P6: no forced waiting over 2 minutes before the region is reclaimed.
+	var concluded: float = float(_completed.get(REGION_GOAL, INF))
+	for bottleneck: Dictionary in _bottlenecks:
+		if float(bottleneck["seconds"]) > LONG_GAP_SECONDS and float(bottleneck["from_s"]) < concluded:
+			warnings.append("forced waiting: %ds from %ds (%s) before the region's conclusion" % [
+				roundi(float(bottleneck["seconds"])), roundi(float(bottleneck["from_s"])), bottleneck["cause"]])
 	return warnings
 
 
@@ -825,7 +911,8 @@ func _working_buildings() -> Array[String]:
 	var ids: Array[String] = []
 	for node: Node in _main.get_tree().get_nodes_in_group(ConstructionSite.GROUP):
 		var site: ConstructionSite = node
-		if site.def.heat_demand > 0.0 and site.get_state() == ConstructionLedger.COMPLETE 				and _sim.heat.is_building_operating(site.site_id):
+		if site.def.heat_demand > 0.0 and site.get_state() == ConstructionLedger.COMPLETE \
+				and _sim.heat.is_building_operating(site.site_id):
 			ids.append(site.site_id)
 	ids.sort()
 	return ids
@@ -1000,6 +1087,7 @@ func _summarize() -> void:
 	summary["food_shortage_share"] = _share(_food_short_ticks)
 	summary["worker_utilization"] = utilization
 	summary["progression"] = progression_report()
+	summary["region_complete_s"] = _completed.get(REGION_GOAL, -1.0)
 	summary["warnings"] = _warnings(storage, utilization)
 
 
