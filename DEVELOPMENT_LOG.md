@@ -653,3 +653,5 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Measured (seed 7):** the efficient player builds the storage expansion at 560 s, prepares for and survives the surge (600-780 s), fetches the regulator and builds the geothermal station at 890 s, inside the spec window (600-900 s) without the clock gate: the surge is not trivialized, because preparing for it comes first. The player who ignores the warning recovers in 61 s. The physics playthrough fetches the regulator and builds all 14 campsite plots.
 
 **Fixture fix:** the round-trip fixture's player no longer searches ruins while holding interact (it kept stopping at the Hunter's Hut).
+
+**CI** on `p4-continuous-progression`: the first run failed two tests: the heat plot-order test still waited for a Cold Surge before the geothermal station (now: found regulator), and the Tab panel's goal list assigned an untyped empty array to `Array[Dictionary]` before open play. Both fixed; the second run is green. P4 merged at the user's instruction (autonomous P1-P6).
