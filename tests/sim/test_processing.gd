@@ -31,9 +31,9 @@ func test_a_working_crew_saws_wood_into_planks() -> void:
 	_run_minutes(1.0)
 	var planks: int = _sim.ledger.get_amount(STORAGE, "planks")
 	assert_gt(planks, 0, "planks made")
-	assert_lte(planks, 3000, "at most 3 a minute for one worker")
+	assert_between(planks, 2000, 3100, "about 3 a minute for one worker, not scaled down by the base productivity (P6)")
 	assert_eq(_sim.processing.rate_per_minute("mill") > 0, true)
-	assert_eq(_sim.flows.per_minute(FlowTracker.PROCESSING, "wood"), planks * 2, "2 wood per plank, in its own flow")
+	assert_almost_eq(_sim.flows.per_minute(FlowTracker.PROCESSING, "wood"), planks * 2, 20, "2 wood per plank, in its own flow (the last tick may fall outside the minute)")
 	assert_lt(_sim.ledger.get_resource_total("wood"), wood_before, "wood went into the planks")
 
 

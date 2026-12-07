@@ -17,6 +17,7 @@ var _construction: ConstructionLedger
 var _workforce: Workforce
 var _reserve: Callable
 var _ticks_per_minute: int
+var _base_productivity: float
 ## site id -> output milli-units accumulated (x ticks per minute) but not produced yet.
 var _remainder: Dictionary[String, int] = {}
 
@@ -28,6 +29,7 @@ func _init(balance: Balance, ledger: ResourceLedger, construction: ConstructionL
 	_workforce = workforce
 	_reserve = reserve
 	_ticks_per_minute = balance.sim_tick_rate_hz * 60
+	_base_productivity = balance.worker_base_productivity
 	_ledger.add_inventory(INVENTORY, {}, INVENTORY_LIMIT)
 
 
@@ -39,7 +41,8 @@ func rate_per_minute(site_id: String) -> int:
 	var crew: float = 0.0
 	for settler_id: String in _workforce.get_workers_at(site_id):
 		if _workforce.state(settler_id) == Workforce.WORKING:
-			crew += _workforce.productivity(settler_id)
+			# Relative to a normal worker: the data rate is per worker, not per unit of base productivity.
+			crew += _workforce.productivity(settler_id) / _base_productivity
 	return roundi(def.process_per_worker_minute_milli * crew)
 
 
