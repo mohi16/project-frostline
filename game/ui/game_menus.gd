@@ -738,7 +738,9 @@ func _build_inventory_panel() -> PanelContainer:
 func _refresh_goals() -> void:
 	if not inventory_panel.visible:
 		return
-	var goals: Array[Dictionary] = Goals.available(get_tree()) if Goals.is_open_play() else []
+	var goals: Array[Dictionary] = []
+	if Goals.is_open_play():
+		goals = Goals.available(get_tree())
 	var current: String = Goals.current(get_tree()).get("id", "") if Goals.is_open_play() else ""
 	var parts: PackedStringArray = [current, Goals.tracked]
 	for goal: Dictionary in goals:
