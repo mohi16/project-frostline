@@ -23,6 +23,8 @@ signal hit(target: GatherNode)
 signal inspected(site: ConstructionSite)
 ## QOL-C: the player pressed interact at storage; the storage panel opens.
 signal storage_requested(depot: Node3D)
+## P5: interact at the finished workshop.
+signal workshop_requested(site: ConstructionSite)
 
 enum Action { NONE, CANCEL, DELIVER, PICKUP, STORAGE, GATHER, COLLECT, RESCUE, INSPECT }
 
@@ -134,7 +136,10 @@ func step(delta: float, interact_held: bool, interact_pressed: bool, cancel_held
 		Action.STORAGE:
 			_step_units(delta, balance.deposit_seconds_per_unit, _storage_one.bind(true))
 		Action.INSPECT:
-			inspected.emit(target as ConstructionSite)
+			if (target as ConstructionSite).def.id == Equipment.WORKSHOP:
+				workshop_requested.emit(target as ConstructionSite)
+			else:
+				inspected.emit(target as ConstructionSite)
 		Action.GATHER:
 			_step_gather(delta)
 	_update_site_hint(site)
@@ -248,7 +253,7 @@ func _prompt_for(node: Node3D, kind: Action) -> Array:
 		if kind == Action.DELIVER:
 			return ["Build " + name, true, ""]
 		if kind == Action.INSPECT:
-			return ["Inspect " + name, false, ""]
+			return ["Make equipment" if site.def.id == Equipment.WORKSHOP else "Inspect " + name, false, ""]
 		return ["", false, "%s needs %s" % [name, " and ".join(_site_needs(site))]]
 	if node is BuriedCache:
 		var cache_def: BuriedCacheDef = (node as BuriedCache).def

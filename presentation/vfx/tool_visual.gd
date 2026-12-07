@@ -35,19 +35,12 @@ var _hint: Label3D
 var _hint_glyph: Sprite3D
 var _glyph_revision: int = -1
 var _well_timed_seen: bool = false
+## P5: which tools are workshop upgrades; the models are rebuilt when this changes.
+var _reinforced_signature: String = ""
 
 
 func _ready() -> void:
-	var hand: BoneAttachment3D = body.attachment("RightHand")
-	_axe = _hold(hand, "axe")
-	_pickaxe = _hold(hand, "pickaxe")
-	_rod = _hold(hand, "rod")
-	# Character C: the last tool used hangs on the back while the hands are free.
-	for kind: String in ["axe", "pickaxe", "rod"]:
-		var stowed: Node3D = ToolModels.make(kind)
-		stowed.visible = kind == _last_kind
-		body.stow(stowed)
-		_stowed[kind] = stowed
+	_build_tools()
 	_ring = _make_ring(RING_COLOR)
 	_closing = _make_ring(RING_COLOR)
 	_closing_material = _closing.mesh.surface_get_material(0)
@@ -68,6 +61,8 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	if _reinforced_signature != _reinforced():
+		_build_tools()
 	var target: GatherNode = harvest.target
 	var tool: ToolDef = harvest.tool
 	var active: bool = target != null and tool != null
@@ -111,8 +106,34 @@ func _hint_text(tool: ToolDef) -> String:
 	return ""
 
 
+# The held and stowed models, reinforced where the player owns the upgrade.
+func _build_tools() -> void:
+	_reinforced_signature = _reinforced()
+	for old: Node3D in [_axe, _pickaxe, _rod] + _stowed.values():
+		if old != null:
+			old.queue_free()
+	var hand: BoneAttachment3D = body.attachment("RightHand")
+	_axe = _hold(hand, "axe")
+	_pickaxe = _hold(hand, "pickaxe")
+	_rod = _hold(hand, "rod")
+	# Character C: the last tool used hangs on the back while the hands are free.
+	for kind: String in ["axe", "pickaxe", "rod"]:
+		var stowed: Node3D = ToolModels.make(kind, _reinforced_signature.contains(kind))
+		stowed.visible = kind == _last_kind
+		body.stow(stowed)
+		_stowed[kind] = stowed
+
+
+func _reinforced() -> String:
+	var kinds: PackedStringArray = []
+	for kind: String in ["axe", "pickaxe"]:
+		if Sim.simulation.equipment.tool_for(kind) != null:
+			kinds.append(kind)
+	return ",".join(kinds)
+
+
 func _hold(hand: Node3D, kind: String) -> Node3D:
-	var tool: Node3D = ToolModels.make(kind)
+	var tool: Node3D = ToolModels.make(kind, _reinforced_signature.contains(kind))
 	tool.visible = false
 	hand.add_child(tool)
 	return tool

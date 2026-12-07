@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EquipmentDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/equipment/equipment_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/clothing/insulated_clothing.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "insulated_clothing"
+display_name = "Insulated Clothing"
+effect = "Warmth lasts twice as long in the cold"
+blueprint = "blueprint_winter_clothing"
+cost_milli = Dictionary[String, int]({"food": 12000, "planks": 2000})
+order = 3
+clothing = ExtResource("2")

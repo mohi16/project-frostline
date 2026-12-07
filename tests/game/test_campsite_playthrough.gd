@@ -123,6 +123,8 @@ func test_warning_allows_manual_fuel_stockpile_and_both_reserve_fires() -> void:
 
 func test_manual_round_trip_rates() -> void:
 	_finish_campsite_by_command()
+	# P5: the workshop opens after the geothermal station; open, the holding bot stalls at its plot.
+	_build_by_command("bld_workshop")
 	for resource_id: String in ["wood", "stone"]:
 		var delivered_before: int = _sim.ledger.get_amount(STORAGE, resource_id)
 		var start: float = _clock
@@ -291,19 +293,23 @@ func _finish_campsite_by_command(include_reserves: bool = true) -> void:
 		# A pre-surge fixture leaves out its heat demand (in play it opens from its relay, P4).
 		if not include_reserves and site_id == "bld_fishing_station":
 			continue
-		var def: BuildingDef = _sim.construction.get_def(site_id)
-		# Fixtures build in any order; plot unlocking (game layer) is tested separately.
-		if _sim.construction.get_state(site_id).is_empty():
-			_sim.construction.start_site(site_id)
-		for resource_id: String in def.cost_milli:
-			var amount: int = _sim.construction.get_remaining(site_id, resource_id)
-			while amount > 0:
-				var chunk: int = mini(amount, Sim.balance.backpack_capacity_milli)
-				_sim.ledger.produce(PLAYER, resource_id, chunk)
-				_sim.construction.deliver(site_id, PLAYER, resource_id, chunk)
-				amount -= chunk
+		_build_by_command(site_id)
 	# Fixture players walk past ruins without searching them (P3 salvage sites).
 	_interaction().takes_salvage = false
+
+
+func _build_by_command(site_id: String) -> void:
+	var def: BuildingDef = _sim.construction.get_def(site_id)
+	# Fixtures build in any order; plot unlocking (game layer) is tested separately.
+	if _sim.construction.get_state(site_id).is_empty():
+		_sim.construction.start_site(site_id)
+	for resource_id: String in def.cost_milli:
+		var amount: int = _sim.construction.get_remaining(site_id, resource_id)
+		while amount > 0:
+			var chunk: int = mini(amount, Sim.balance.backpack_capacity_milli)
+			_sim.ledger.produce(PLAYER, resource_id, chunk)
+			_sim.construction.deliver(site_id, PLAYER, resource_id, chunk)
+			amount -= chunk
 
 
 # The engine's own frame counter: one awaited wait can span more than one physics frame.

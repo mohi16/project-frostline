@@ -70,9 +70,12 @@ func step(delta: float, held: bool, just_pressed: bool) -> void:
 		_swing(not _pressed_early and (_queued_well_timed or late_press))
 
 
-## The starting tool of a kind ("axe", "pickaxe"), or null. shortcut: starting tools only; equipment
-## progression (Phase 12) replaces this with the player's own tools.
+## The player's tool of a kind ("axe", "pickaxe"): an upgrade made at the workshop (P5), else the
+## starting tool; null if none.
 static func tool_for(kind: String) -> ToolDef:
+	var upgraded: ToolDef = Sim.simulation.equipment.tool_for(kind)
+	if upgraded != null:
+		return upgraded
 	for entry: Variant in Sim.balance.starting_tools:
 		var candidate: ToolDef = entry
 		if candidate.kind == kind:

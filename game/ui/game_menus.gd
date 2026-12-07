@@ -54,6 +54,7 @@ const HINT_MOUSE: String = "Click a resource to move it across  ·  Shift-click 
 const HINT_PAD: String = "%s moves the chosen amount across"
 const SYSTEM_WIDTH: float = 560.0
 const GOALS_WIDTH: float = 300.0
+const WORKSHOP_WIDTH: float = 620.0
 const SLOT_NAMES: Dictionary[String, String] = {"slot_1": "Slot 1", "slot_2": "Slot 2", "slot_3": "Slot 3", "autosave": "Autosave"}
 const SAVE_NOTE: String = "The game also saves itself every 3 minutes and when you quit."
 ## More than any inventory holds: "all" in whole units.
@@ -92,6 +93,10 @@ var _settler_labels: Dictionary[String, Label] = {}
 ## P4: the goals list (Tab panel) and what it last showed.
 var _goals_box: VBoxContainer
 var _goals_signature: String = ""
+## P5: the workshop panel and its rows.
+var workshop_panel: PanelContainer
+var _workshop_rows: Dictionary[String, Dictionary] = {}
+var _workshop_message: Label
 ## Members, jobs and workplaces the overview was built for; rebuilt when it changes.
 var _settlers_signature: String = ""
 ## Frame a panel opened in: the key press that opened it must not close it in the same frame.
@@ -113,12 +118,15 @@ func _ready() -> void:
 	storage_panel = _build_storage_panel()
 	inventory_panel = _build_inventory_panel()
 	system_panel = _build_system_panel()
+	workshop_panel = _build_workshop_panel()
+	workshop_panel.visible = false
 	storage_panel.visible = false
 	inventory_panel.visible = false
 	system_panel.visible = false
 	var interaction: InteractionComponent = get_tree().get_first_node_in_group(&"player_interaction")
 	if interaction != null:
 		interaction.storage_requested.connect(func(_depot: Node3D) -> void: open_storage())
+		interaction.workshop_requested.connect(func(_site: ConstructionSite) -> void: open_workshop())
 
 
 func _process(_delta: float) -> void:
@@ -154,6 +162,20 @@ func open_storage() -> void:
 func open_inventory() -> void:
 	_inventory_message.text = ""
 	_open(inventory_panel)
+
+
+## P5: E at the finished workshop.
+func open_workshop() -> void:
+	_workshop_message.text = ""
+	_open(workshop_panel)
+
+
+## P5: make an upgrade (the simulation checks and spends); says why not when it cannot.
+func make_equipment(equipment_id: String) -> String:
+	var reason: String = Sim.simulation.equipment.make(equipment_id)
+	_workshop_message.text = "Made: " + Equipment.get_def(equipment_id).display_name if reason.is_empty() else WorkshopUi.REASONS.get(reason, reason)
+	refresh()
+	return reason
 
 
 func open_system() -> void:
@@ -285,6 +307,8 @@ func refresh() -> void:
 			(control as Control).visible = shown
 	_refresh_settlers()
 	_refresh_goals()
+	if _open_panel == workshop_panel:
+		WorkshopUi.refresh(_workshop_rows)
 	var total: int = ledger.get_inventory_total(PLAYER)
 	var capacity: int = ledger.get_total_capacity(PLAYER)
 	_storage_capacity.text = "%d / %d" % [_units(total), _units(capacity)]
@@ -400,7 +424,7 @@ static func _key(side: String, resource_id: String) -> String:
 
 
 func _open(panel: PanelContainer) -> void:
-	for other: PanelContainer in [storage_panel, inventory_panel, system_panel]:
+	for other: PanelContainer in [storage_panel, inventory_panel, system_panel, workshop_panel]:
 		other.visible = other == panel
 	_open_panel = panel
 	_opened_frame = Engine.get_process_frames()
@@ -612,6 +636,25 @@ func _card(side: String, resource_id: String) -> Button:
 	button.add_child(content)
 	_cards[_key(side, resource_id)] = {"button": button, "amount": amount, "capacity": capacity, "content": content}
 	return button
+
+
+func _build_workshop_panel() -> PanelContainer:
+	var panel: PanelContainer = _panel("WorkshopPanel")
+	panel.custom_minimum_size.x = WORKSHOP_WIDTH
+	var rows: VBoxContainer = panel.get_child(0)
+	rows.add_child(_styled("Workshop", &"TitleLabel"))
+	_workshop_rows = WorkshopUi.build(rows, make_equipment)
+	_workshop_message = _styled("", &"WarningLabel")
+	rows.add_child(_workshop_message)
+	var close_row: HBoxContainer = _row(12)
+	var done: Button = Button.new()
+	done.name = "FocusClose"
+	done.text = "Close"
+	done.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	done.pressed.connect(close)
+	close_row.add_child(done)
+	rows.add_child(close_row)
+	return panel
 
 
 func _build_system_panel() -> PanelContainer:

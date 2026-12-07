@@ -56,6 +56,14 @@ Permanent HUD (P1): top bar (wood, stone, food in storage, heat used/capacity, w
 
 Icons live in `assets/icons/` (original SVG) and are read through `Icons` (`game/core/icons.gd`): `texture()` for 3D sprites, `bbcode()` for rich-text HUD lines. Plot rows are built by `ConstructionSite` (`Needs/Need_<resource>`, `Needs/Need_heat`, `Needs/Hint`). Objectives come from `Tutorial.STEPS` (sim, derived from state); `Objectives` (`game/ui/objectives.gd`) turns the step into a title, sub-objectives with quantities, the next priority and its place, which `ObjectiveMarker` (presentation) highlights (O) and points to off screen. QOL-F: `Tips` (`game/ui/tips.gd`) shows one contextual tip at a time, once, closed by doing it or X; tests reading a fresh game should expect the first tip.
 
+## Goals (P4: game/ui/goals.gd)
+
+No plot waits for a Cold Surge (`requires_surges` stays for later regions; Region 1 uses none). After the tutorial chain (to the storage expansion) `Goals.available` lists every open goal (surge, settlement, economy, exploration, equipment, region), each pointing at real content; `Goals.current` is the tracked goal, else the recommendation (category priority, kept until done, never by distance). Tab lists them; pressing one calls `Goals.track`.
+
+## Equipment (P5: sim/progression/equipment.gd, data/equipment/)
+
+`Equipment.make(id)` (blueprint found, workshop built, materials spare in storage) spends through the ledger and applies effects in one place: tools via `HarvestComponent.tool_for` -> `Equipment.tool_for`, backpack via `ResourceLedger.set_total_capacity`, clothing via `PlayerSurvival.equip`, the heater via `PlayerSurvival.equipment_exposure` (burns backpack wood each tick), the sled via `Simulation.player_movement_multiplier` (the player only; workers use `movement_multiplier`). The workshop panel (`WorkshopUi`, opened by interact at the finished workshop) only calls `make`. `EquipmentVisual` and `ToolVisual` show owned upgrades on the figure.
+
 ## Population (sim/population/population.gd)
 
 Survivors register with `Population` (positions become `ThawDiscoveries` points). `rescue_blocker` / `rescue` decide joining (bed, food); `tick` eats from storage; workers read `food_efficiency()` and `is_starving()`. Eating is ledger consumption from storage of `Population.FOOD` and the `eating` flow, never heating.
@@ -70,7 +78,7 @@ Plots register their position with the network; it recomputes zones, allocation 
 
 ## Frost line (sim/heat/heat_network.gd thaw, sim/frostline/thaw_discoveries.gd)
 
-Thawed ground (`is_point_thawed`, `is_building_operating`) is what gameplay reads; allocation (`is_point_heated`, `is_building_heated`) drives fuel. Movement speed comes only from `Simulation.movement_multiplier`.
+Thawed ground (`is_point_thawed`, `is_building_operating`) is what gameplay reads; allocation (`is_point_heated`, `is_building_heated`) drives fuel. Movement speed comes only from `Simulation.movement_multiplier` (the player: `player_movement_multiplier`, which adds equipment).
 
 ## Weather (sim/weather/weather.gd)
 

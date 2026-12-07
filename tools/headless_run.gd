@@ -255,7 +255,7 @@ func _ignores_warning() -> bool:
 func _decide(dt: float) -> void:
 	# P4: after the tutorial chain, a goal-following player also explores (searches salvage sites).
 	_interaction.takes_salvage = loot_caches or _exploring()
-	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt) or _food_step(dt) or _rescue_step(dt) or _loot_step(dt) or _stockpile_step(dt):
+	if _shelter_step(dt) or _warm_up_step(dt) or _prepare_step(dt) or _fuel_step(dt) or _food_step(dt) or _rescue_step(dt) or _equip_step(dt) or _loot_step(dt) or _stockpile_step(dt):
 		return
 	var active: Array[String] = _sim.construction.get_active_sites()
 	if _ignores_warning() and not _surge.has("ended_s"):
@@ -335,6 +335,23 @@ func _rescue_step(dt: float) -> bool:
 		if _sim.population.rescue_blocker(spot.survivor_id).is_empty():
 			_go_to(spot.global_position, _balance.rescue_range - REACH_MARGIN, dt)
 			return true
+	return false
+
+
+## P5: an upgrade that can be made now is made at the workshop (walks there, then the command).
+func _equip_step(dt: float) -> bool:
+	# Upgrades come after the camp's heat: the geothermal station first, like the goal recommendation.
+	if _sim.cold_surge.warning or _sim.construction.get_state("bld_geothermal") != ConstructionLedger.COMPLETE:
+		return false
+	for def: EquipmentDef in Equipment.DEFS:
+		if not _sim.equipment.blocker(def.id).is_empty():
+			continue
+		var workshop: Node3D = _site("bld_workshop")
+		if _distance(workshop.global_position) > _balance.site_range:
+			_go_to(workshop.global_position, _balance.site_range - REACH_MARGIN, dt)
+		else:
+			_sim.equipment.make(def.id)
+		return true
 	return false
 
 
@@ -520,7 +537,7 @@ func _go_to(point: Vector3, stop_distance: float, dt: float) -> void:
 	var distance: float = offset.length()
 	if distance <= stop_distance:
 		return
-	var speed: float = _balance.player_move_speed * _sim.movement_multiplier(Vector2(from.x, from.z)) \
+	var speed: float = _balance.player_move_speed * _sim.player_movement_multiplier(Vector2(from.x, from.z)) \
 		* (CASUAL_SPEED if _policy == Policy.CASUAL else 1.0)
 	var step: float = minf(speed * dt, distance - stop_distance)
 	var move: Vector2 = offset / distance * step
@@ -636,6 +653,9 @@ func _track_objectives() -> void:
 		if not open_caches.has(cache_id):
 			_progress_events.append({"t": snappedf(_seconds(), 0.1), "what": "emptied " + cache_id})
 	_open_caches_seen = open_caches
+	for equipment_id: String in _sim.equipment.get_owned():
+		if not _progress_events.any(func(event: Dictionary) -> bool: return event["what"] == "made " + equipment_id):
+			_progress_events.append({"t": snappedf(_seconds(), 0.1), "what": "made " + equipment_id})
 	if _surge.has("ended_s") and not _surge_end_seen:
 		_surge_end_seen = true
 		_progress_events.append({"t": snappedf(float(_surge["ended_s"]), 0.1), "what": "survived the Cold Surge"})
@@ -668,7 +688,19 @@ func meaningful_options() -> Array[String]:
 			options.append("rescue " + survivor_id)
 	for cache_id: String in _sim.discoveries.get_open_caches():
 		options.append("loot " + cache_id)
+	for def: EquipmentDef in Equipment.DEFS:
+		var blocker: String = _sim.equipment.blocker(def.id)
+		if blocker.is_empty() or (blocker == Equipment.REASON_MATERIALS and _materials_obtainable(def)):
+			options.append("make " + def.id)
 	return options
+
+
+# Materials the player can gather or produce now (wood, stone, food; planks once the sawmill stands; iron).
+func _materials_obtainable(def: EquipmentDef) -> bool:
+	for resource_id: String in def.cost_milli:
+		if resource_id == "planks" and not _sim.construction.is_building_complete("logging_outpost"):
+			return false
+	return true
 
 
 ## Why nothing meaningful is achievable: plots waiting for a Cold Surge, survivors waiting for a bed

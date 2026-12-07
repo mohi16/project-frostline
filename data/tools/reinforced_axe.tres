@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ToolDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/tools/tool_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "reinforced_axe"
+display_name = "Reinforced Axe"
+kind = "axe"
+damage = 2.5
+swing_seconds = 0.8
+timing_window_seconds = 0.25
+timing_damage_multiplier = 1.5
+yield_multiplier = 1.0

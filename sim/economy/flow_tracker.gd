@@ -97,6 +97,8 @@ func _add(category: String, resource_id: String, amount: int) -> void:
 static func _consumption_category(inventory: String, resource_id: String) -> String:
 	if inventory == Processing.INVENTORY:
 		return PROCESSING
+	if inventory == Simulation.PLAYER_INVENTORY:
+		return HEATING # the portable heater (P5) is the only thing that burns backpack contents
 	if inventory != Simulation.STORAGE:
 		return CONSTRUCTION
 	return EATING if resource_id == Population.FOOD else HEATING
