@@ -12,17 +12,24 @@ const HEAD_COLOR: Color = Color(0.62, 0.66, 0.7)
 const LINE_COLOR: Color = Color(0.85, 0.85, 0.8)
 const PICK_LENGTH: float = 1.0
 const ROD_LENGTH: float = 1.7
+## P5: reinforced tools carry a dark iron band and (pickaxe) a heavier head.
+const IRON_COLOR: Color = Color(0.22, 0.23, 0.26)
 
 
 ## A tool model for a tool kind ("axe", "pickaxe", "rod"); an empty node for anything else.
-static func make(kind: String) -> Node3D:
+## reinforced: the workshop upgrade's look (P5).
+static func make(kind: String, reinforced: bool = false) -> Node3D:
 	match kind:
 		"axe":
-			return (load(AXE) as PackedScene).instantiate()
+			var axe: Node3D = (load(AXE) as PackedScene).instantiate()
+			if reinforced:
+				_box(axe, Vector3(0.09, 0.14, 0.09), Vector3(0, 0.3, 0), IRON_COLOR)
+			return axe
 		"pickaxe":
 			var pick: Node3D = Node3D.new()
 			_box(pick, Vector3(0.07, PICK_LENGTH, 0.07), Vector3(0, PICK_LENGTH * 0.5 - 0.2, 0), HANDLE_COLOR)
-			_box(pick, Vector3(0.75, 0.1, 0.1), Vector3(0, PICK_LENGTH - 0.25, 0), HEAD_COLOR)
+			var head: Vector3 = Vector3(0.9, 0.14, 0.14) if reinforced else Vector3(0.75, 0.1, 0.1)
+			_box(pick, head, Vector3(0, PICK_LENGTH - 0.25, 0), IRON_COLOR if reinforced else HEAD_COLOR)
 			return pick
 		"rod":
 			var rod: Node3D = Node3D.new()

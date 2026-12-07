@@ -43,6 +43,14 @@ func add_inventory(id: String, caps: Dictionary[String, int], total_cap: int = N
 		starting_stock[resource_id] = starting_stock.get(resource_id, 0) + initial[resource_id]
 
 
+## P5: sets an inventory's total capacity (the backpack with upgrades). Never below what it holds.
+func set_total_capacity(inventory_id: String, total_cap: int) -> void:
+	if not _total_caps.has(inventory_id):
+		return
+	_total_caps[inventory_id] = maxi(total_cap, get_inventory_total(inventory_id))
+	capacity_changed.emit(inventory_id)
+
+
 ## Removes an empty inventory. Returns false (and keeps it) if it still holds anything.
 func remove_inventory(id: String) -> bool:
 	if not _stock.has(id) or get_inventory_total(id) > 0:

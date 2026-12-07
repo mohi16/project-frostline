@@ -653,3 +653,11 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Measured (seed 7):** the efficient player builds the storage expansion at 560 s, prepares for and survives the surge (600-780 s), fetches the regulator and builds the geothermal station at 890 s, inside the spec window (600-900 s) without the clock gate: the surge is not trivialized, because preparing for it comes first. The player who ignores the warning recovers in 61 s. The physics playthrough fetches the regulator and builds all 14 campsite plots.
 
 **Fixture fix:** the round-trip fixture's player no longer searches ruins while holding interact (it kept stopping at the Hunter's Hut).
+
+## 2026-12-07 — P5: workshop and first equipment line
+
+**Built (branch `p5-workshop-equipment`):** the Workshop plot (20 wood, 12 stone) opens after the geothermal station; interact at the finished workshop opens its panel. `Equipment` (`sim/progression/equipment.gd`, data in `data/equipment/`) makes six upgrades once each from spare stored materials after their blueprint is found: larger backpack, reinforced axe, reinforced pickaxe, insulated clothing, portable heater, transport sled. Effects apply in one place (tools, backpack capacity, clothing, heater exposure, the player's movement only). Saved and validated (`equipment` section). Shown on the figure (`EquipmentVisual`, `ToolVisual`). Equipment goals join the goal list.
+
+**Found while testing:** opening the workshop with the storage expansion let it take the stone the geothermal station needed (efficient player's station 890 s -> 953 s, past the spec window); it now opens after the station. The round-trip fixture's always-holding bot stalls at the open workshop plot; the fixture builds it by command.
+
+**Merged** to `main` at the user's request for a playtest before the P5 CI run and the long economy evaluation finished.

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EquipmentDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/equipment/equipment_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "portable_heater"
+display_name = "Portable Heater"
+effect = "Burns 1 wood a minute from the backpack to keep you warm away from fires"
+blueprint = "blueprint_portable_heater"
+cost_milli = Dictionary[String, int]({"iron": 6000, "stone": 8000})
+order = 4
+exposure_multiplier = 0.3
+fuel_per_minute_milli = 1000

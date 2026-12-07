@@ -52,6 +52,11 @@ static func available(tree: SceneTree) -> Array[Dictionary]:
 		var spot: SurvivorSpot = node
 		if sim.discoveries.is_revealed(spot.survivor_id) and not sim.population.is_rescued(spot.survivor_id):
 			goals.append({"id": "rescue:" + spot.survivor_id, "title": "Rescue a survivor", "category": SETTLEMENT, "target": spot})
+	var workshop: Node3D = _site_of(tree, Equipment.WORKSHOP)
+	for def: EquipmentDef in Equipment.DEFS:
+		var blocker: String = sim.equipment.blocker(def.id)
+		if blocker.is_empty() or blocker == Equipment.REASON_MATERIALS:
+			goals.append({"id": "equip:" + def.id, "title": "Make the " + def.display_name, "category": EQUIPMENT, "target": workshop})
 	return goals
 
 

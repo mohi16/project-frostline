@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://game/world/cold_zone.gd" id="p3_cold"]
 [ext_resource type="Script" path="res://presentation/vfx/landmarks.gd" id="p3_landmarks"]
 [ext_resource type="PackedScene" path="res://game/buildings/pass_waystation_site.tscn" id="p3_waystation"]
+[ext_resource type="PackedScene" path="res://game/buildings/workshop_site.tscn" id="p5_workshop"]
 [ext_resource type="Environment" path="res://presentation/environment/frostline_environment.tres" id="env_res"]
 [ext_resource type="PackedScene" path="res://game/player/player.tscn" id="2"]
 [ext_resource type="Script" path="res://presentation/camera/follow_camera.gd" id="3"]
@@ -337,6 +338,11 @@ requires_site = "bld_relay_west_1"
 position = Vector3(-41, 0, -11.5)
 site_id = "bld_pass_waystation"
 requires_site = "bld_relay_west_3"
+
+[node name="WorkshopSite" parent="." instance=ExtResource("p5_workshop")]
+position = Vector3(8, 0, 4)
+site_id = "bld_workshop"
+requires_site = "bld_geothermal"
 
 [node name="Landmarks" type="Node3D" parent="."]
 script = ExtResource("p3_landmarks")

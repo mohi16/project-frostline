@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="BuildingDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/buildings/building_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = "workshop"
+display_name = "Workshop"
+purpose = "Make equipment from blueprints"
+cost_milli = Dictionary[String, int]({"wood": 20000, "stone": 12000})
+storage_bonus_milli = Dictionary[String, int]({})

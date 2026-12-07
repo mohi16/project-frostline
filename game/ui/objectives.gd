@@ -126,6 +126,17 @@ static func goal_lines(tree: SceneTree, goal: Dictionary) -> PackedStringArray:
 		return lines(tree, "rescue_survivor")
 	if goal_id == "surge":
 		return lines(tree, "survive_surge")
+	if goal_id.begins_with("equip:"):
+		var def: EquipmentDef = Equipment.get_def(goal_id.trim_prefix("equip:"))
+		var missing: PackedStringArray = []
+		for resource_id: String in def.cost_milli:
+			var short: int = def.cost_milli[resource_id] - Sim.simulation.equipment.spare(resource_id)
+			if short > 0:
+				missing.append("%d %s %s" % [ceili(short / 1000.0), resource_id, Icons.bbcode(resource_id, ICON_SIZE)])
+		if not missing.is_empty():
+			return [_next("Store " + " and ".join(missing))]
+		var make: String = InputPrompts.line(&"interact", "at the workshop", false, ICON_SIZE)
+		return [_next(make if not make.is_empty() else "Make it at the workshop")]
 	return []
 
 

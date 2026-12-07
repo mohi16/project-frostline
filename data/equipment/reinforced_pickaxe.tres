@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EquipmentDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/equipment/equipment_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/tools/reinforced_pickaxe.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "reinforced_pickaxe"
+display_name = "Reinforced Pickaxe"
+effect = "Breaks rock and iron in under half the strikes"
+blueprint = "blueprint_improved_pickaxe"
+cost_milli = Dictionary[String, int]({"planks": 4000, "iron": 6000})
+order = 2
+tool = ExtResource("2")

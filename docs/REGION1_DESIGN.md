@@ -22,7 +22,7 @@ Natural routes: the relay chains follow the open ground between the scattered fo
 ```
 campfire -> shelter -> relay 1 -> (first rescue) -> lumber camp -> storage expansion        tutorial
                          |-> relay 2 (far north), relay 3 (south)
-storage expansion -> workshop, reserve fires, geothermal (+ regulator)                      opens the paths
+storage expansion -> reserve fires, geothermal (+ regulator) -> workshop                     opens the paths
 relay 3 -> fishing station, south outpost        relay 2 -> north outpost                    economy
 search Hunter's Hut  -> forest relays -> hunter                                               exploration
 search Log Pile      -> east relay -> sawmill (planks) -> logger

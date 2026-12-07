@@ -31,6 +31,8 @@ var weather_multiplier: float = 1.0
 ## P3 region condition: deep-cold zones, id -> {"center": Vector2, "radius": float, "multiplier": float}.
 ## Level data registered by the world (game/world/cold_zone.gd); not saved.
 var _cold_zones: Dictionary[String, Dictionary] = {}
+## P5: exposure multiplier from equipment (the portable heater), set by Equipment every tick.
+var equipment_exposure: float = 1.0
 var _balance: Balance
 var _ledger: ResourceLedger
 var _tick_seconds: float
@@ -83,7 +85,7 @@ func set_respawn_point(point_id: String) -> void:
 func warmth_rate() -> float:
 	match zone:
 		Zone.EXPOSED:
-			return -_balance.base_exposure * weather_multiplier * _balance.region_multiplier * local_cold() * insulation
+			return -_balance.base_exposure * weather_multiplier * _balance.region_multiplier * local_cold() * insulation * equipment_exposure
 		Zone.HEATED:
 			return _balance.warmth_recovery_heated
 		Zone.NEAR_SOURCE, Zone.SHELTER_HEATED:

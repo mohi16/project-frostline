@@ -357,3 +357,17 @@ Layout and dependencies: docs/REGION1_DESIGN.md. Numbers here are the data as bu
 Within 2% through the first five buildings: obstacles and acceleration barely matter at this layout's distances. Later milestones diverge more because the two runners pick different plots once several are open (the bot follows plot order; the headless runner prepares for the surge). Recalibrate when the layout or player speed changes (Phase 7B tuning).
 
 The flows behind the debug overlay and the runner's samples come from `sim/economy/flow_tracker.gd` (last-minute sums of production, construction, heating and documented losses per resource).
+
+## Equipment, P5 (2026-12-06)
+
+| Upgrade | Blueprint (salvage site) | Cost | Effect |
+|---|---|---|---|
+| Larger backpack | none | 12 wood, 8 food | backpack 24 -> 36 |
+| Reinforced axe | Log Pile | 6 planks, 4 iron | damage 2.5 (starting 1.0) |
+| Reinforced pickaxe | Pass Shelter | 4 planks, 6 iron | damage 2.5 |
+| Insulated clothing | Hunter's Hut | 12 food, 2 planks | insulation 0.5 |
+| Portable heater | Research Station | 6 iron, 8 stone | exposure x0.3 while it has backpack wood; 1 wood/min |
+| Transport sled | Sled Wreck | 10 planks, 2 iron | +24 capacity; x0.9 speed while carrying more than 24 |
+
+- Materials come from storage, never from the fire's reserve (`Equipment.spare`), and are consumed through the `workshop_materials` inventory (construction-like spending). The heater's wood counts as heating.
+- No circular dependency: planks (sawmill, no upgrade) and iron (worn pickaxe) are reachable without any upgrade (`test_equipment.gd::test_no_upgrade_needs_what_only_it_makes_reachable`).

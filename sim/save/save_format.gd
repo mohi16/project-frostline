@@ -75,6 +75,9 @@ static func validate(data: Dictionary, sim: Simulation, balance: Balance) -> Str
 	# P3B (optional: saves from before P3B have none).
 	if sim_data.has("processing"):
 		check.processing(check.dict(sim_data.get("processing"), "sim.processing"))
+	# P5 (optional: saves from before P5 have none).
+	if sim_data.has("equipment"):
+		check.equipment(check.dict(sim_data.get("equipment"), "sim.equipment"))
 	check.weather(sim_data["weather"])
 	check.cold_surge(sim_data["cold_surge"])
 	check.population(sim_data["population"])
@@ -239,7 +242,7 @@ class Check:
 			amounts(data.get(key), "%s.%s" % [path, key])
 
 	func is_inventory(candidate: String) -> bool:
-		if candidate in [Simulation.PLAYER_INVENTORY, Simulation.STORAGE, PlayerSurvival.CACHE, Processing.INVENTORY]:
+		if candidate in [Simulation.PLAYER_INVENTORY, Simulation.STORAGE, PlayerSurvival.CACHE, Processing.INVENTORY, Equipment.INVENTORY]:
 			return true
 		if candidate.begins_with(Harvesting.DROP_PREFIX):
 			return _drops.has(candidate)
@@ -297,6 +300,15 @@ class Check:
 			number(entry.get("y"), where + ".y", -MAX_COORDINATE, MAX_COORDINATE)
 			number(entry.get("radius"), where + ".radius", 0.0, MAX_COORDINATE)
 			number(entry.get("level"), where + ".level", 0.0, 1.0)
+
+	func equipment(data: Dictionary) -> void:
+		var owned: Variant = data.get("owned", [])
+		if not owned is Array or (owned as Array).size() > Equipment.DEFS.size():
+			fail("sim.equipment.owned", "not a list of equipment")
+			return
+		for equipment_id: Variant in owned:
+			id(equipment_id, "sim.equipment.owned", Equipment.has_def, "equipment")
+		integer(data.get("heater_remainder", 0), "sim.equipment.heater_remainder", 0, MAX_TICKS)
 
 	func processing(data: Dictionary) -> void:
 		var remainder: Dictionary = dict(data.get("remainder", {}), "sim.processing.remainder")

@@ -205,3 +205,18 @@ func _site(site_id: String) -> ConstructionSite:
 		if (node as ConstructionSite).site_id == site_id:
 			return node
 	return null
+
+
+func test_workshop_panel_fits_every_logical_size() -> void:
+	# P5: every upgrade row with a cost and a status, and a message.
+	for size: Vector2i in LOGICAL_SIZES:
+		await _load_busy_game(size)
+		var menus: GameMenus = _main.get_node("GameMenus")
+		menus.open_workshop()
+		menus._workshop_message.text = "Not enough in storage"
+		await wait_seconds(GameMenus.OPEN_SECONDS + 0.1)
+		var panel: Rect2 = menus.workshop_panel.get_global_rect()
+		assert_true(Rect2(Vector2.ZERO, Vector2(size)).encloses(panel), "the workshop panel fits %s (got %s)" % [size, panel])
+		for control: Control in _visible_leaves(menus.workshop_panel):
+			assert_true(panel.grow(1.0).encloses(control.get_global_rect()), "%s inside the workshop at %s" % [control.name, size])
+		_viewport.free()

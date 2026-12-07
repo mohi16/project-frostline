@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EquipmentDef" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://data/equipment/equipment_def.gd" id="1"]
+[ext_resource type="Resource" path="res://data/tools/reinforced_axe.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+id = "reinforced_axe"
+display_name = "Reinforced Axe"
+effect = "Fells trees and ancient pines in under half the strikes"
+blueprint = "blueprint_reinforced_axe"
+cost_milli = Dictionary[String, int]({"planks": 6000, "iron": 4000})
+order = 1
+tool = ExtResource("2")

@@ -25,6 +25,8 @@ var population: Population
 var workforce: Workforce
 ## P3B: buildings that turn stored resources into others (the sawmill).
 var processing: Processing
+## P5: the player's equipment (workshop upgrades).
+var equipment: Equipment
 ## Per-minute flows for the debug overlay and the headless simulation (spec 15).
 var flows: FlowTracker
 
@@ -44,6 +46,7 @@ func _init(balance: Balance) -> void:
 	workforce = Workforce.new(balance, ledger, construction, population, heat, cold_surge)
 	_apply_weather()
 	processing = Processing.new(balance, ledger, construction, workforce, fuel_reserve_milli)
+	equipment = Equipment.new(balance, ledger, construction, discoveries, survival, fuel_reserve_milli)
 	flows = FlowTracker.new(ledger, balance.sim_tick_rate_hz)
 	ledger.add_inventory(PLAYER_INVENTORY, {}, balance.backpack_capacity_milli)
 	ledger.add_inventory(STORAGE, balance.storage_capacity_milli, ResourceLedger.NO_LIMIT, balance.starting_storage_milli)
@@ -62,6 +65,7 @@ func tick() -> void:
 	heat.tick()
 	cold_surge.observe_heat(heat)
 	discoveries.tick(heat)
+	equipment.tick()
 	survival.tick()
 	population.tick()
 	workforce.tick()
@@ -86,6 +90,7 @@ func to_save_data() -> Dictionary:
 		"workforce": workforce.to_save_data(),
 		"flows": flows.to_save_data(),
 		"processing": processing.to_save_data(),
+		"equipment": equipment.to_save_data(),
 	}
 
 
@@ -105,6 +110,7 @@ func load_save_data(data: Dictionary) -> void:
 	workforce.load_save_data(data.get("workforce", {}))
 	flows.load_save_data(data.get("flows", {}))
 	processing.load_save_data(data.get("processing", {}))
+	equipment.load_save_data(data.get("equipment", {}))
 	_apply_weather()
 
 
@@ -117,6 +123,12 @@ func movement_multiplier(point: Vector2) -> float:
 	if discoveries.is_on_revealed_road(point, _balance.road_width):
 		return _balance.path_speed_multiplier * _weather_movement_multiplier
 	return _balance.thawed_speed_multiplier * _weather_movement_multiplier
+
+
+## The player's speed multiplier at a ground point: the ground's, times equipment (P5: the sled
+## slows a heavy load). Workers use movement_multiplier.
+func player_movement_multiplier(point: Vector2) -> float:
+	return movement_multiplier(point) * equipment.movement_multiplier()
 
 
 ## Wood kept for fuel instead of handed out for construction, in milli-units.
