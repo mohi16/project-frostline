@@ -654,6 +654,8 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 
 **Fixture fix:** the round-trip fixture's player no longer searches ruins while holding interact (it kept stopping at the Hunter's Hut).
 
+**CI** on `p4-continuous-progression`: the first run failed two tests: the heat plot-order test still waited for a Cold Surge before the geothermal station (now: found regulator), and the Tab panel's goal list assigned an untyped empty array to `Array[Dictionary]` before open play. Both fixed; the second run is green. P4 merged at the user's instruction (autonomous P1-P6).
+
 ## 2026-12-07 — P5: workshop and first equipment line
 
 **Built (branch `p5-workshop-equipment`):** the Workshop plot (20 wood, 12 stone) opens after the geothermal station; interact at the finished workshop opens its panel. `Equipment` (`sim/progression/equipment.gd`, data in `data/equipment/`) makes six upgrades once each from spare stored materials after their blueprint is found: larger backpack, reinforced axe, reinforced pickaxe, insulated clothing, portable heater, transport sled. Effects apply in one place (tools, backpack capacity, clothing, heater exposure, the player's movement only). Saved and validated (`equipment` section). Shown on the figure (`EquipmentVisual`, `ToolVisual`). Equipment goals join the goal list.

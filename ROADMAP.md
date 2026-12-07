@@ -34,7 +34,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | P3 | Region 1 expansion: connected areas with distinct purposes and landmarks (takes Phase 12's Region 1 territory and most of R1); design in docs/REGION1_DESIGN.md | Done; merged at the user's instruction (autonomous P1-P6) |
 | P3A | World layout, area definitions, landmarks, salvage sites, deep cold, find-gated heat routes, progression dependency design | Done |
 | P3B | Sawmill and planks (processed wood), iron deposits, Pass Waystation and the Region 1 conclusion | Done |
-| P4 | Continuous progression: concurrent goals, review the Cold Surge and geothermal gates | Built; CI pending |
+| P4 | Continuous progression: concurrent goals, review the Cold Surge and geothermal gates | Done; merged at the user's instruction (autonomous P1-P6) |
 | P5 | Workshop and first equipment line (takes Phase 12's equipment) | Built; merged for the user's playtest before CI |
 | P6 | Progression balance and playtest: 45-60 minute Region 1 target, bottleneck warning in the headless reports | Not started |
 | 13B-13G | Terrain, buildings, lighting/weather, game UI (rest of 13E), audio/feel, performance and playtest, on the expanded Region 1 | After P6; each brief confirmed by the user first |
