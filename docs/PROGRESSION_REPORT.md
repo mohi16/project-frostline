@@ -72,3 +72,48 @@ A combination, in this order of weight:
 - **P6:** re-run this report after P3-P5; target: no bottleneck longer than about 2 minutes before the 45-60 minute mark, and the warning in every headless report.
 
 Raw data: `.godot/sim_reports/p2/<player>.json` (`summary.progression`) and `.csv` (per-sample `options`).
+
+## P6 re-run after P3-P5 (2026-12-07)
+
+Same method: 60 game minutes, seed 7, all seven scripted players, on the expanded Region 1 (P3), without time gates and with goals (P4), with the workshop and equipment (P5). No costs were raised. The report now records `region_complete_s` (the Pass Waystation, which concludes Region 1) and adds a `warnings` entry, "forced waiting", for every stretch over 2 minutes without a meaningful objective that starts before the conclusion.
+
+| Player | Region reclaimed | Upgrades (first-last) | Ruins/caches emptied | Population | Longest gap without progress before the conclusion | Forced waiting > 2 min | No objective before the conclusion | Worker utilisation | Progress after the conclusion |
+|---|---|---|---|---|---|---|---|---|---|
+| prepares (efficient) | 42:17 | 6 (19:50-39:50) | 9 | 9 | 200 s | none | 0% | 89% | last survivor |
+| casual (slower, 0.7x walk) | 46:38 | 6 (33:10-45:00) | 9 | 9 | 320 s | none | 0% | 92% | last survivor |
+| over_recruits | 43:41 | 6 (24:40-41:00) | 9 | 9 | 240 s | none | 0% | 70% | - |
+| automation_heavy | 40:18 | 6 (20:20-39:40) | 9 | 9 | 580 s (includes the 30:00 Cold Surge) | none | 0% | 85% | last survivor |
+| ignores_heating | 36:44 | 6 (20:20-37:00) | 9 | 9 | 380 s | none | 0% | 84% | portable heater |
+| stockpiles | 37:10 | 6 (19:20-34:00) | 9 | 9 | 230 s | none | 0% | 90% | last survivor |
+| ignores_warning | 39:28 | 6 (17:30-38:30) | 9 | 9 | 310 s | none | 0% | 89% | three survivors |
+
+0 deaths and 0 invariant violations in every run. Times are scripted; people are about 1.3-1.5x slower (spec 14), so the efficient path is about 55-63 minutes for a person (1.4x: 59 min), inside the 45-60 minute target at its upper end. The slower player at 1.4x is about 65 minutes: a first-time player can run past the hour, which is acceptable for a first region but worth watching in the playtest.
+
+- **Time between milestones:** 45-48 progress events (plots, rescues, ruins, upgrades, surges) before the conclusion; median spacing 30-40 s, mean 48-60 s.
+- **Forced waiting:** none. Every stretch over 2 minutes before the conclusion had an achievable goal (in practice: a Cold Surge being sheltered from, food for a grown settlement, iron mined with the worn pickaxe, planks from the sawmill). The P2 waits (4-6 minutes for the first surge, then nothing after minute 17-25) are gone.
+- **Time without objectives:** 0% before the conclusion in every run (P2: 68-82% of the hour).
+- **Exploration:** the 9 ruins and caches are emptied between 4:10-5:20 and 22:10-34:50, one every 2-3 minutes in the middle third of the region; the regulator at the research station comes first (geothermal station 14:50-18:05).
+- **Equipment:** the larger backpack follows the workshop (17:30-33:10); the five blueprint upgrades follow as planks and iron come in, the last at 34:00-45:00, all before the conclusion.
+- **Worker utilisation:** 84-92% (70% for over_recruits, whose crowded settlement goes hungry 36% of the time). Automation saves about 2 minutes on the region (automation_heavy 40:18 against prepares 42:17).
+- **Voluntary continuation:** after the waystation, 1-3 survivors and the odd upgrade remain, then the report's only bottleneck: "everything built, nothing left to find", with the in-game message that Region 1 is reclaimed and this is all the current content.
+- **Repetition:** wood stays the main hand resource until the sawmill and workers take over; storage for planks is full 26-34% of the time late in the region (a surplus, not a wait).
+
+**Fixed on the way (P6):**
+- The sawmill made 0.5 planks a minute per worker instead of 3. Its rate was multiplied by the base worker productivity (0.16) as well as the modifiers. Planks alone kept the waystation waiting about 16 minutes. The rate is now relative to a normal worker.
+- Scripted-player stalls:
+  - It did not explore at the last tutorial step.
+  - It carried a plot's materials to storage, which keeps them in the pack.
+  - It counted less than one unit of room as room.
+  - It walked to ruins whose contents had nowhere to go.
+  - It kept a pack full of food when storage was full; it now drops it, as a person would from the backpack panel.
+  - It foraged instead of delivering a load that finishes a plot.
+
+None of these were player-facing.
+
+**Human playtest (efficient vs inexperienced):** play a fresh game twice, once following the recommended goal and once wandering. In each run, write down:
+- the time of the geothermal station, the workshop, the first upgrade, the sawmill and the waystation
+- any minute where you did not know what to do or were waiting
+
+The scripted reference is in the table above.
+
+Raw data: `.godot/sim_reports/p6/<player>.json`, `.csv`, `.log`.
