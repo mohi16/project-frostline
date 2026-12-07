@@ -36,7 +36,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | P3B | Sawmill and planks (processed wood), iron deposits, Pass Waystation and the Region 1 conclusion | Done |
 | P4 | Continuous progression: concurrent goals, review the Cold Surge and geothermal gates | Done; merged at the user's instruction (autonomous P1-P6) |
 | P5 | Workshop and first equipment line (takes Phase 12's equipment) | Done; merged at the user's request for a playtest, CI green after |
-| P6 | Progression balance and playtest: 45-60 minute Region 1 target, bottleneck warning in the headless reports | Built (docs/PROGRESSION_REPORT.md, P6 section); human playtest pending |
+| P6 | Progression balance and playtest: 45-60 minute Region 1 target, bottleneck warning in the headless reports | Done (docs/PROGRESSION_REPORT.md, P6 section); merged at the user's instruction (autonomous P1-P6); human playtest pending |
 | 13B-13G | Terrain, buildings, lighting/weather, game UI (rest of 13E), audio/feel, performance and playtest, on the expanded Region 1 | After P6; each brief confirmed by the user first |
 | 12 | Exploration and equipment: what P3 and P5 do not take (territory beyond Region 1, advanced tools and vehicles, further tech) | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |

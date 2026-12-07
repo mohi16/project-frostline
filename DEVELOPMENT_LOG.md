@@ -683,3 +683,5 @@ No costs raised.
 - The report has `region_complete_s` and a "forced waiting" warning for any stretch over 2 minutes without an objective before the conclusion.
 
 **Decision:** the slower player concludes at about 65 minutes for a person, just past the 60-minute target. That is acceptable for a first-time player; the human playtest decides whether to shorten the late iron and plank needs.
+
+**CI** on `p6-progression-balance`: green on the first run. P6 merged at the user's instruction (autonomous P1-P6).
