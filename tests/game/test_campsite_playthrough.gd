@@ -143,7 +143,7 @@ func test_manual_round_trip_rates() -> void:
 		var rate: float = units / (_clock - start) * 60.0
 		var report: String = "%s: %d units in %.1fs = %.1f/min; round trips %s (warming included; %.1fs warming so far, %d deaths)" % [
 			resource_id, units, _clock - start, rate, ", ".join(trips), _warming_seconds, _sim.survival.deaths]
-		print("ROUND TRIPS: ", report, ")
+		print("ROUND TRIPS: ", report)
 		gut.p(report)
 		assert_gt(rate, 0.0, resource_id)
 		assert_eq(_sim.survival.deaths, 0)
