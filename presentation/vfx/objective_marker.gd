@@ -54,12 +54,14 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var step: String = Objectives.current_step()
-	if step != _step:
-		_step = step
+	var goal: Dictionary = Goals.current(get_tree()) if Goals.is_open_play() and step != "" else {}
+	var key: String = goal.get("id", step)
+	if key != _step:
+		_step = key
 		_show_until_msec = Time.get_ticks_msec() + int(SHOW_SECONDS * 1000.0)
 	if Input.is_action_just_pressed(&"highlight_objective"):
 		_show_until_msec = Time.get_ticks_msec() + int(SHOW_SECONDS * 1000.0)
-	target = Objectives.target(get_tree(), step)
+	target = goal.get("target") if not goal.is_empty() else Objectives.target(get_tree(), step)
 	_column.visible = target != null and is_highlighted()
 	if _column.visible:
 		_column.global_position = target.global_position + Vector3.UP * COLUMN_HEIGHT * 0.5

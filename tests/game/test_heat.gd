@@ -26,7 +26,7 @@ func before_each() -> void:
 	await wait_physics_frames(2)
 
 
-func test_plot_order_relays_after_shelter_geothermal_after_the_first_surge() -> void:
+func test_plot_order_relays_after_shelter_geothermal_after_the_regulator() -> void:
 	_complete("bld_campfire")
 	assert_eq(_sim.construction.get_state("bld_relay_1"), "")
 	_complete("bld_shelter")
@@ -34,10 +34,10 @@ func test_plot_order_relays_after_shelter_geothermal_after_the_first_surge() -> 
 	assert_eq(_sim.construction.get_state("bld_relay_3"), ConstructionLedger.ACTIVE)
 	assert_eq(_sim.construction.get_state("bld_relay_2"), "")
 	_complete("bld_storage_expansion")
-	assert_eq(_sim.construction.get_state("bld_geothermal"), "", "closed until a Cold Surge has passed")
-	_sim.cold_surge.schedule_next_in(0.0)
-	while _sim.cold_surge.completed_count == 0:
-		_sim.tick()
+	await wait_physics_frames(2)
+	assert_eq(_sim.construction.get_state("bld_geothermal"), "", "closed until the regulator is found (P4)")
+	_sim.discoveries.search("salvage_research_lab")
+	await wait_physics_frames(2)
 	assert_eq(_sim.construction.get_state("bld_geothermal"), ConstructionLedger.ACTIVE)
 	_complete("bld_relay_1")
 	assert_eq(_sim.construction.get_state("bld_relay_2"), ConstructionLedger.ACTIVE)

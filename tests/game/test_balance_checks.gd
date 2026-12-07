@@ -57,5 +57,7 @@ func test_pacing_of_an_efficient_player_fits_the_spec_windows() -> void:
 		var window: Array = BalanceChecks.PACING[key]
 		var human: float = float(pacing[key]) * BalanceChecks.HUMAN_SLOWDOWN
 		assert_between(human, float(window[0]), float(window[1]), key + " at human speed")
+	# P4: no clock gate any more; the regulator search opens with the storage expansion, so the
+	# station still follows the first surge for a player who prepares for it.
 	for key: String in ["surge_warning_s", "first_surge_s", "geothermal_s"]:
 		assert_gte(float(pacing[key]), float(BalanceChecks.PACING[key][0]), key + " not earlier than the spec window")

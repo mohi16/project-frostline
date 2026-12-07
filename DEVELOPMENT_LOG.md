@@ -636,3 +636,22 @@ The first outside tester's feedback became "Frostline QOL Update 1" (user plan, 
 **Known, not P3:** the physics bot's stone round trips stall (2.1/min here, 1.8/min on `main` in the last CI run): a pre-existing bot pathing issue; the test asserts only that stone arrives.
 
 **Tests:** new `test_region_expansion.gd` (7: older ids unchanged; salvage searchable from the start, finds granted once; searching from the hut with storage full; a pre-P3 save validates and loads; deep cold x3; a relay chain thaws the northern survivor once there is heat for it; ancient pines hold more but take longer). Targeted: region 7/7, balance checks 5/5, campsite playthrough 3/3, headless run 6/6, interaction 7/7, interaction bugs 5/5, storage 10/10, objectives and tips 6/6, save/load 5/5.
+
+## 2026-12-06 — P3B: planks, iron, the Pass Waystation
+
+**Built:** the Logging Outpost is a restored sawmill: while its lumberjacks are WORKING it turns stored wood into planks (2:1, 3 a minute per worker; `sim/economy/processing.gd`, its own flow category, never the fire's reserve). Six iron deposits at the pass (worn pickaxe works, slowly). The Pass Waystation (16 planks, 10 iron, 20 stone, after the third west relay) concludes Region 1: a long toast and the objective say the region is reclaimed and that this is all the current content. Planks and iron appear in the storage panel and top bar only once the settlement has any (`GameMenus.known`).
+
+**CI** on `p3-region-expansion`: the first run failed one stale assertion (the tutorial step list now ends with `reclaim_pass`); fixed. P3 merged at the user's instruction (autonomous P1-P6) after green CI.
+
+## 2026-12-06 — P4: no time gates, concurrent goals
+
+**Built (branch `p4-continuous-progression`):**
+- Removed every `requires_surges` gate (outposts, fishing station, geothermal station). The geothermal station now needs the storage expansion and the geothermal regulator found at the Research Station (deep cold). Cold Surges stay events (10:00, then every 20 minutes); nothing waits for them.
+- `Goals` (`game/ui/goals.gd`): after the tutorial chain (up to the storage expansion) the objective shows one goal out of everything open: the Cold Surge while announced or on, settlement (free survivors, beds), economy (open plots), exploration (unsearched salvage), equipment (P5), the region's conclusion. One is recommended by a fixed category priority and kept until it is done (a surge goal pre-empts it); distance never switches it. Tab lists all open goals in a second column; pressing one tracks it, pressing it again returns to the recommendation. The objective marker points at the tracked goal's target.
+- Scripted players explore once the tutorial chain is done: open plots first, the regulator before other ruins.
+
+**Measured (seed 7):** the efficient player builds the storage expansion at 560 s, prepares for and survives the surge (600-780 s), fetches the regulator and builds the geothermal station at 890 s, inside the spec window (600-900 s) without the clock gate: the surge is not trivialized, because preparing for it comes first. The player who ignores the warning recovers in 61 s. The physics playthrough fetches the regulator and builds all 14 campsite plots.
+
+**Fixture fix:** the round-trip fixture's player no longer searches ruins while holding interact (it kept stopping at the Hunter's Hut).
+
+**CI** on `p4-continuous-progression`: the first run failed two tests: the heat plot-order test still waited for a Cold Surge before the geothermal station (now: found regulator), and the Tab panel's goal list assigned an untyped empty array to `Array[Dictionary]` before open play. Both fixed; the second run is green. P4 merged at the user's instruction (autonomous P1-P6).

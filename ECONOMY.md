@@ -328,6 +328,18 @@ Layout and dependencies: docs/REGION1_DESIGN.md. Numbers here are the data as bu
 - **Deep cold:** exposure x3 inside the research outpost's 9 m (about 33 s of warmth from full instead of 100).
 - **Scripted players:** follow the objective's main chain first (the 14 pre-P3 plots), build area plots only from the Cold Surge step on, chop and mine ordinary nodes before ancient pines and deposits, and search salvage only when asked to explore (`--loot=1`). Without this the bots' deterministic "nearest node, every open plot, every interaction" behaviour treated the new areas as detours a goal-following player does not take.
 
+## Processed wood, iron and the region's conclusion, P3B (2026-12-06)
+
+- **Planks:** the Logging Outpost (restored sawmill) converts 2 stored wood into 1 plank, 3 planks a minute per working lumberjack at full productivity (`process_per_worker_minute_milli`), so a full crew makes up to 6 a minute from 12 wood. Processing only runs while a worker there is WORKING (heated, thawed, fed), never uses the fire's reserve, stops when storage has no room for planks, and its own flow category (`FlowTracker.PROCESSING`) keeps it out of heating and construction. Storage: planks 30.
+- **Iron:** 6 deposits at the pass, 8 iron each in 4 pieces, durability 16, regrow 0.5/min; the worn pickaxe mines them (the reinforced pickaxe in P5 is 2.5x faster). Storage: iron 20.
+- **Pass Waystation:** 16 planks, 10 iron, 20 stone, after the third west relay; 1 heat, 2 beds; completing it concludes Region 1.
+
+## Progression freedom, P4 (2026-12-06)
+
+- Removed `requires_surges` from the outposts and the fishing station; the geothermal station needs the storage expansion and the regulator (Research Station salvage).
+- Scripted players explore (search salvage) once the tutorial chain is done, as a goal-following player does (open plots first, the regulator before other ruins); before that only with `--loot=1`.
+- Result (efficient player, seed 7): storage expansion 560 s, surge 600-780 s, regulator and geothermal 890 s (spec window 600-900 s still met without the clock gate: preparing for the surge comes first). A player who ignores the warning recovers in 61 s.
+
 ## Calibration log (spec 16.3)
 
 ### 2026-12-05, Phase 7A: headless runner vs physics bot
