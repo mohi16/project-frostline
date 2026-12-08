@@ -1,5 +1,5 @@
 extends MeshInstance3D
-## Feeds the thawed circles of the heat network to the ground shader every frame. Read-only.
+## Feeds the thawed circles of the heat network to the ground and KayKit shaders every frame. Read-only.
 
 const MAX_ZONES: int = 24
 
@@ -15,3 +15,5 @@ func _process(_delta: float) -> void:
 	var material: ShaderMaterial = material_override
 	material.set_shader_parameter(&"zones", zones)
 	material.set_shader_parameter(&"zone_count", count)
+	# 13B: the props' snow and the decoration on the relief melt with the same circles.
+	KayKit.set_zones(zones, count)
