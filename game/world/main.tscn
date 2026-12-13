@@ -1,4 +1,4 @@
-[gd_scene load_steps=54 format=3]
+[gd_scene load_steps=55 format=3]
 
 [ext_resource type="Script" path="res://game/world/world.gd" id="1"]
 [ext_resource type="Script" path="res://game/ui/start_menu.gd" id="start_menu"]
@@ -12,6 +12,7 @@
 [ext_resource type="Resource" path="res://data/discoveries/pass_shelter.tres" id="p3_pass"]
 [ext_resource type="Script" path="res://game/world/cold_zone.gd" id="p3_cold"]
 [ext_resource type="Script" path="res://presentation/vfx/landmarks.gd" id="p3_landmarks"]
+[ext_resource type="Script" path="res://presentation/environment/terrain.gd" id="b13_terrain"]
 [ext_resource type="PackedScene" path="res://game/buildings/pass_waystation_site.tscn" id="p3_waystation"]
 [ext_resource type="PackedScene" path="res://game/buildings/workshop_site.tscn" id="p5_workshop"]
 [ext_resource type="Environment" path="res://presentation/environment/frostline_environment.tres" id="env_res"]
@@ -346,6 +347,9 @@ requires_site = "bld_geothermal"
 
 [node name="Landmarks" type="Node3D" parent="."]
 script = ExtResource("p3_landmarks")
+
+[node name="Terrain" type="Node3D" parent="."]
+script = ExtResource("b13_terrain")
 
 [node name="SaveLoader" type="Node" parent="."]
 script = ExtResource("42")

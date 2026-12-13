@@ -685,3 +685,39 @@ No costs raised.
 **Decision:** the slower player concludes at about 65 minutes for a person, just past the 60-minute target. That is acceptable for a first-time player; the human playtest decides whether to shorten the late iron and plank needs.
 
 **CI** on `p6-progression-balance`: green on the first run. P6 merged at the user's instruction (autonomous P1-P6).
+
+## 2026-12-08 — 13B: terrain
+
+**Brief** confirmed by the user, from my draft:
+- a snow relief you only see, with flat collision
+- hills beyond the walls
+- decoration, drifts and area identity across Region 1
+- thawed grass along the frost line
+- the frost-line edge fix
+- the budget
+
+**Built (branch `phase-13b`):** `Terrain` (`presentation/environment/terrain.gd`, a node after Landmarks in main.tscn) does five things:
+- builds the ground as 25 chunks of 32 m with 1 m quads over ±80 m
+- holds the relief at zero within reach of every usable thing, from the gameplay groups, landmarks, roads, lake and spawn clearing
+- raises hills beyond the walls, capped on the camera's side by the line of sight
+- places decoration as MultiMeshes, 13A rules per area
+- rebuilds thawed grass when the thawed circles change
+
+`presentation/art/thaw.gdshaderinc` is shared by the ground and KayKit shaders. With it the relief melts flat where the ground thaws, decoration on the relief sinks with it (per-instance height), and the KayKit props' snow follows the same circles in the game. Before, only the showcase fed them. `KayKit` gained the showcase's decoration variants, `set_zones` and `mesh_of`.
+
+**Frost-line edge:** the stair-step seen in 13A came from the glints. They were square cells with a sin() hash. They are now small round sparkles, with a sin-free hash for all thaw noise. The close-up frame shows a smooth edge.
+
+**Measured** with `tools/terrain_preview.tscn`: 11 views, 1280x800, clear weather, three announced bounded runs.
+- Terrain plus decoration: 31-40 draw calls and 14-29k primitives per view; whole frames 72-190 draw calls, 36-90k primitives.
+- Splitting the beyond-wall pines per side made it worse (+25 draw calls), because the shadow pass draws them all anyway. They now cast no shadow instead.
+- Terrain builds in about 0.36 s at level load (headless).
+
+**Tests:** new `test_terrain.gd`, 6 tests:
+- no collision and no gameplay role
+- flat on everything usable and on the road
+- relief low but present
+- nothing beyond the camera-side walls above the line of sight, decoration included
+- decoration at least 0.9 m from usable things
+- grass only on thawed ground, thickest at the edge
+
+Full suite 345/345 locally.

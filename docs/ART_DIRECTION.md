@@ -94,6 +94,11 @@ Characters are 1.7 m (player) and 1.6 m (settlers). Everything is sized to them;
 - Decoration never sits within 0.9 m of a gameplay object and never inside a plot or the spawn clearing.
 - Thawed vegetation (grass) only inside thawed ground, thickest just inside the frost line, so pushing the frost line outward visibly greens the edge.
 - Terrain rule (spec, brief): collision stays flat. Unevenness comes from collision-free drift meshes and, in 13B, from visual ground displacement and hills beyond the walls.
+- 13B (`presentation/environment/terrain.gd`):
+  - **Snow relief:** at most 0.2 m, zero within reach of anything usable (nodes 1.8 m, plots 3.5 m, depot and fires 2.5 m, survivors 1.8 m, caches 2.2 m, landmarks 5.5 m, roads, the lake, the spawn clearing), rising over 2 m beyond that. It is snow: it melts flat across the slush band where the ground thaws (shader, `thaw.gdshaderinc`), and decoration standing on it sinks with it.
+  - **Hills beyond the walls:** from 46 m, up to about 9 m, higher behind the scene (x−, z−, the pass). On the camera's side (+x, +z) nothing rises above 0.6 m per metre beyond the wall, so the play area is never hidden. Steep faces show rock.
+  - **Decoration:** placed at least 1.2 m clear of anything usable. Each area has its own props: northern forest denser snags and saplings, logs at the logging outpost, debris at the research station, a pebble field at the pass, low snow mounds along the lake shore.
+  - **Thawed grass:** grows only inside the frost line, thickest within about 2.6 m of it, and is rebuilt when the thawed circles change.
 
 **Buildings**
 - Built from KayKit pieces, footprint inside the plot circle, door facing the camp centre or the camera.
@@ -146,6 +151,11 @@ Spec 5.1: 60 fps at 1080p on Iris Xe class graphics, under 300 draw calls, under
 **Baseline before 13A** (perf probe, GTX 1660 Super, not yet measured on Iris Xe): Region 1 fully built during a Cold Surge 336 draw calls, 74k primitives, 414 fps; 50 workers 461 draw calls, 636k primitives, 153 fps. **Both are already over the draw-call budget, and 50 workers are 4x over the triangle budget** (characters are 7-9k triangles each, plus their shadow).
 
 **Showcase measured** (campsite view, clear weather): 159 draw calls, 76k primitives. Per category: buildings 56 / 26.0k, gather nodes 50 / 15.9k, decoration (MultiMesh) 42 / 14.1k, characters (2) 4 / 19.5k, terrain 4 / 0.6k, VFX 3 / 0.2k. The current game at the same view: 155 draw calls, 49.5k primitives.
+
+**Measured 13B** (`tools/terrain_preview.tscn`, 1280x800, clear, 11 views of the real level):
+- Terrain and decoration together: 31-40 draw calls and 14-29k primitives per view, inside the combined 50 / 30k of the two budgets below.
+- Whole frames: 72-190 draw calls and 36-90k primitives.
+- Everything beyond the walls casts no shadow. The moon's shadow pass covers about 60 m whatever the view, so splitting those pines per side only added draw calls.
 
 **Proposed budgets** (any single view of Region 1, 1080p, shadows included):
 

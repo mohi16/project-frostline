@@ -5,7 +5,7 @@ render_mode diffuse_lambert, specular_disabled;
 // tint), and lays snow on upward faces. Snow melts off inside thawed circles (same data as the ground
 // shader), so props agree with the frost line.
 
-const int MAX_ZONES = 24;
+#include "res://presentation/art/thaw.gdshaderinc"
 
 uniform sampler2D atlas : source_color, filter_nearest_mipmap, repeat_disable;
 // 0 = grey, 1 = the pack's own colours.
@@ -24,9 +24,9 @@ uniform float snow_amount : hint_range(0.0, 1.0) = 1.0;
 // 1 = covered everywhere (snowdrifts).
 uniform float snow_full : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 snow_color : source_color = vec3(0.9, 0.94, 0.99);
-// Thawed circles: centre x/z, radius (metres).
-uniform vec4 zones[24];
-uniform int zone_count = 0;
+// 13B: decoration standing on the snow relief (MultiMesh, INSTANCE_CUSTOM.r = relief height at its
+// origin) sinks with the relief as it thaws.
+uniform bool on_relief = false;
 // Warm emissive parts of the atlas (lantern glass, embers): brightness above this glows.
 uniform float glow_threshold : hint_range(0.0, 1.0) = 1.0;
 uniform vec3 glow_color : source_color = vec3(1.0, 0.62, 0.25);
@@ -35,18 +35,11 @@ uniform float glow_energy = 0.0;
 varying vec3 world_pos;
 varying vec3 world_normal;
 
-float hash(vec2 p) {
-	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-
-float value_noise(vec2 p) {
-	vec2 i = floor(p);
-	vec2 f = fract(p);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-
 void vertex() {
+	if (on_relief) {
+		vec3 origin = MODEL_MATRIX[3].xyz;
+		VERTEX.y -= INSTANCE_CUSTOM.r * (1.0 - snow_left(origin.xz)) / length(MODEL_MATRIX[1].xyz);
+	}
 	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	world_normal = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
@@ -60,16 +53,10 @@ void fragment() {
 	float needles = step(bark_luma, luma) * pine_recolor;
 	graded = mix(graded, foliage_teal * (0.5 + luma * 0.8), needles);
 	graded *= tint;
-	float inside = -1000.0;
-	for (int i = 0; i < MAX_ZONES; i++) {
-		if (i >= zone_count) {
-			break;
-		}
-		inside = max(inside, zones[i].z - distance(world_pos.xz, zones[i].xy));
-	}
+	float inside = thaw_inside(world_pos.xz);
 	// Only what lies on the thawed ground melts: roofs and pine tops keep their snow.
 	float melt = smoothstep(-0.6, 0.6, inside) * (1.0 - smoothstep(0.8, 1.6, world_pos.y));
-	float breakup = (value_noise(world_pos.xz * 1.7 + world_pos.y) - 0.5) * 0.3;
+	float breakup = (thaw_noise(world_pos.xz * 1.7 + world_pos.y) - 0.5) * 0.3;
 	float snow = smoothstep(snow_from, snow_from + snow_softness, world_normal.y + breakup);
 	snow = max(snow, snow_full) * snow_amount * (1.0 - melt);
 	ALBEDO = mix(graded, snow_color, snow);

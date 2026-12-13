@@ -80,6 +80,10 @@ Plots register their position with the network; it recomputes zones, allocation 
 
 Thawed ground (`is_point_thawed`, `is_building_operating`) is what gameplay reads; allocation (`is_point_heated`, `is_building_heated`) drives fuel. Movement speed comes only from `Simulation.movement_multiplier` (the player: `player_movement_multiplier`, which adds equipment).
 
+## Terrain (13B: presentation/environment/terrain.gd)
+
+Presentation only; collision stays the flat ground box. The snow relief is zero within reach of every node in the groups of `Terrain.CLEARANCE`, and of the landmarks, roads, the lake and the spawn clearing. A new kind of usable object joins one of those groups, or gets a clearance there. The relief melts flat in the shader where the ground thaws (`presentation/art/thaw.gdshaderinc`, shared with the KayKit shader). Decoration goes through `Terrain._decor`, at least 0.9 m from anything usable. Beyond the camera-side walls (+x, +z) nothing rises above `LINE_OF_SIGHT` per metre beyond the wall. `tests/game/test_terrain.gd` checks all of this.
+
 ## Weather (sim/weather/weather.gd)
 
 Seeded, fixed-tick weather states with transition rules from `data/weather/`. Only `Simulation._apply_weather()` applies weather to gameplay (survival exposure, heat demand, cached movement multiplier); never multiply by weather anywhere else. Movement still comes only from `Simulation.movement_multiplier`. Presentation reads weather definitions and must not change simulation state.
@@ -100,6 +104,7 @@ A save is the envelope `SaveFormat.envelope(Simulation.to_save_data(), game data
 - Plots: `ConstructionSite.requires_site` and `requires_surges` decide when a plot opens (game layer). Test fixtures that build by command open the plot with `construction.start_site` first.
 - `tools/perf_probe.tscn`: headless, times the simulation tick in the fully built camp during a Cold Surge; with a window (ask first) also frame rate, draw calls and primitives.
 - `tools/weather_preview.tscn`: rendered weather comparison frames; opens a window, so ask first.
+- `tools/terrain_preview.tscn`: rendered frames of the terrain (camp, frost line close-up, pass, camera-side walls, the areas) with each view's draw calls and primitives, with and without the terrain, into `.godot/terrain_qa/`; opens a window, so ask first (13A-13D: announced bounded runs are allowed).
 - `tools/ui_preview.tscn`: rendered frames of the storage and inventory panels at the three logical sizes into `.godot/ui_qa/`; opens a window, so ask first.
 
 ## Workflow
