@@ -721,3 +721,5 @@ No costs raised.
 - grass only on thawed ground, thickest at the edge
 
 Full suite 345/345 locally.
+
+**CI** on `phase-13b`: green on the first run. 13B **approved** by the user from the six frames and merged into `main` (2026-12-13).
