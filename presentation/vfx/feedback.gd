@@ -38,6 +38,8 @@ const DEATH_RUMBLE_SECONDS: float = 0.6
 # shortcut: distance-based, not synced to the gait's foot contacts; sync to the animation if it reads off.
 const STRIDE_METERS: float = 1.4
 const STEP_VOLUME_DB: float = -9.0
+## A jump longer than this (loading a save, respawning) is no walk: no step plays.
+const TELEPORT_METERS: float = 4.0
 
 ## CC0 recordings (ASSETS.md); `.tres` entries are AudioStreamRandomizer variant sets.
 var _hit_sounds: Dictionary[String, AudioStream] = {
@@ -95,9 +97,13 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	var walked: Vector3 = player.global_position - _step_from
-	if Vector2(walked.x, walked.z).length() >= STRIDE_METERS:
+	var distance: float = Vector2(walked.x, walked.z).length()
+	if distance >= STRIDE_METERS:
 		_step_from = player.global_position
-		_step_voice.play()
+		# Like the wind and music, no steps without an audio device: one still playing at quit is
+		# reported as a leak (save smoke, merge of 13F).
+		if distance < TELEPORT_METERS and AudioServer.get_driver_name() != WeatherAudio.NO_AUDIO_DRIVER:
+			_step_voice.play()
 	var survival: PlayerSurvival = Sim.simulation.survival
 	var cold: bool = survival.zone == PlayerSurvival.Zone.EXPOSED and survival.warmth <= Sim.balance.warmth_critical
 	if cold and not _was_cold:
