@@ -741,3 +741,5 @@ Full suite 345/345 locally.
 **Not verified:** nothing was listened to (no window, no audio here): mix levels, whether the chosen recordings fit (especially the jingles and the surge pieces), footstep rhythm against the gait, and whether `calm_track`'s loop seam is clean. Needs a listening pass by the user. Skipped: volume settings / audio buses, fire crackle and worker sounds, footsteps for workers.
 
 **Merged (2026-12-13)** into `main` at the user's request, from `audio-13f` (built on main from before P1-P6) through `merge-13f-audio`. Conflicts were only in ASSETS.md and this log; both sides were kept. The Music node joins `HeadlessRun.SOUND_NODES`, so the later tools that remove sound nodes (including `terrain_preview`) leave it out too. The listening pass is still open.
+
+**CI** on `merge-13f-audio`: the first run failed in the save smoke step. A snow footstep was still playing at quit, because loading moves the player and that counted as walking. Footsteps now skip teleports (over 4 m) and, like the wind and music, never start without an audio device. The second run is green; merged.
