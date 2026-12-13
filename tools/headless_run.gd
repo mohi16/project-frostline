@@ -83,7 +83,7 @@ const CORE_SITES: Array[String] = ["bld_campfire", "bld_shelter", "bld_storage_e
 	"bld_outpost_north", "bld_outpost_south"]
 ## Sound-making presentation nodes. Removed: the runner needs rules, not sound, and a cue still
 ## playing when the run quits is reported as a leaked playback.
-const SOUND_NODES: Array[String] = ["Feedback", "HarvestFeedback", "WeatherAudio"]
+const SOUND_NODES: Array[String] = ["Feedback", "HarvestFeedback", "WeatherAudio", "Music"]
 const PLAYER: String = Simulation.PLAYER_INVENTORY
 const STORAGE: String = Simulation.STORAGE
 

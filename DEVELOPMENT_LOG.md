@@ -723,3 +723,21 @@ No costs raised.
 Full suite 345/345 locally.
 
 **CI** on `phase-13b`: green on the first run. 13B **approved** by the user from the six frames and merged into `main` (2026-12-13).
+
+## 2026-12-06 — Audio: CC0 sound effects and soundtrack (early 13F slice)
+
+**Why:** the user asked for real sound effects and music, all free to use, worked on its own branch (`audio-13f`, a separate worktree) while another session works on `progression-roadmap`. Presentation only: no simulation, balance or layout change.
+
+**Sources:** everything CC0, downloaded from OpenGameArt (Kenney's own site gives download links only to its page session, as in 13A): Kenney RPG Audio and Music Jingles, qubodup Impact and dry snow steps, six music tracks. Full register with authors and links in ASSETS.md. Short SFX converted to mono 44.1 kHz WAV (spec: `.wav` for SFX, `.ogg` for music) and levelled to about -20 dB mean (peak at most -1 dB); music re-encoded to Vorbis q5 at the same loudness (the originals differed by 20 dB). Total 1.3 MB SFX + 8 MB music, through LFS.
+
+**Built:**
+- Variant sets are Godot's own `AudioStreamRandomizer` resources (`assets/audio/sfx/*.tres`: axe, cloth, creak, place, pickup, snow_step), no new code for variation.
+- `HarvestFeedback`: axe = chop/wood impact, pickaxe = stone impact, rod = cloth, crack/thud/smash = the impacts pitched. Well-timed hits play the same sound 15 % higher (the procedural set had a second sound).
+- `Feedback`: forage = cloth rustle, pickup = leather handling, deposit = wooden placing, delivery = wood impact, plot opened = door, cancel = latch, completion and discovery = pizzicato jingles; player footsteps in snow every 1.4 m walked on their own voice (-9 dB). Death, heartbeat, cold warning, surge cues and wind stay procedural (no fitting recording yet).
+- `Music` (`presentation/audio/music.gd`, after WeatherAudio in main.tscn): four calm tracks in turn with 45-120 s quiet gaps (first after 4 s, so it also plays over the start menu); a Cold Surge warning fades to "A Blizzard For Two", then "Insistent" repeats until the surge ends; a save loaded during a surge resumes the surge music. Like the wind, nothing starts with the Dummy audio driver (the CI leak race); `track` still follows, so tests read it. Removed by the headless runner, perf probe and art compare like the other sound nodes.
+
+**Tests:** `test_music.gd` (2): calm track after the opening gap; warning, surge, end switch the tracks.
+
+**Not verified:** nothing was listened to (no window, no audio here): mix levels, whether the chosen recordings fit (especially the jingles and the surge pieces), footstep rhythm against the gait, and whether `calm_track`'s loop seam is clean. Needs a listening pass by the user. Skipped: volume settings / audio buses, fire crackle and worker sounds, footsteps for workers.
+
+**Merged (2026-12-13)** into `main` at the user's request, from `audio-13f` (built on main from before P1-P6) through `merge-13f-audio`. Conflicts were only in ASSETS.md and this log; both sides were kept. The Music node joins `HeadlessRun.SOUND_NODES`, so the later tools that remove sound nodes (including `terrain_preview`) leave it out too. The listening pass is still open.

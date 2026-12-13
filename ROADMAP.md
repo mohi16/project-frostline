@@ -38,7 +38,7 @@ Phases from spec section 18. Each phase stops for approval before the next. List
 | P5 | Workshop and first equipment line (takes Phase 12's equipment) | Done; merged at the user's request for a playtest, CI green after |
 | P6 | Progression balance and playtest: 45-60 minute Region 1 target, bottleneck warning in the headless reports | Done (docs/PROGRESSION_REPORT.md, P6 section); merged at the user's instruction (autonomous P1-P6); human playtest pending |
 | 13B | Terrain: snow relief (flat collision), hills beyond the walls, area decoration and drifts, thawed grass along the frost line, frost-line edge fix | Done (brief confirmed 2026-12-08); CI green, approved by the user, merged |
-| 13C-13G | Buildings, lighting/weather, game UI (rest of 13E), audio/feel, performance and playtest, on the expanded Region 1 | Each brief confirmed by the user first |
+| 13C-13G | Buildings, lighting/weather, game UI (rest of 13E), audio/feel, performance and playtest, on the expanded Region 1 | Each brief confirmed by the user first. 13F: an early audio slice (CC0 effects, footsteps, music) merged at the user's request on 2026-12-13; listening pass pending |
 | 12 | Exploration and equipment: what P3 and P5 do not take (territory beyond Region 1, advanced tools and vehicles, further tech) | Not started |
 | 11 | Wildlife and defense | Not started (only if it improves the core loop) |
 | QOL-A | QOL Update 1: bug investigation (deposit sound, supply cache, settler movement); feedback register | Done; CI 254/254, merged with approval |

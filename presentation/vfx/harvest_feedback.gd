@@ -29,17 +29,18 @@ const PITCH_JITTER: float = 0.08
 @export var harvest: HarvestComponent
 @export var camera: FollowCamera
 
-var _sounds: Dictionary[String, AudioStreamWAV] = {
-	"axe": PlaceholderSfx.make(180.0, 90.0, 0.12, 0.65, 7.0),
-	"axe_well_timed": PlaceholderSfx.make(300.0, 130.0, 0.15, 0.5, 6.0),
-	"pickaxe": PlaceholderSfx.make(1100.0, 700.0, 0.07, 0.45, 10.0),
-	"pickaxe_well_timed": PlaceholderSfx.make(1600.0, 950.0, 0.09, 0.4, 8.0),
-	"rod": PlaceholderSfx.make(520.0, 260.0, 0.1, 0.8, 9.0),
-	"rod_well_timed": PlaceholderSfx.make(700.0, 320.0, 0.12, 0.75, 8.0),
-	"crack": PlaceholderSfx.make(700.0, 300.0, 0.18, 0.7, 6.0),
-	"creak": PlaceholderSfx.make(150.0, 95.0, 0.55, 0.25, 2.5),
-	"thud": PlaceholderSfx.make(75.0, 40.0, 0.35, 0.6, 5.0),
-	"smash": PlaceholderSfx.make(420.0, 120.0, 0.35, 0.8, 4.0),
+## Well-timed hits sound brighter (pitch) on top of their sparks and punch.
+const WELL_TIMED_PITCH: float = 1.15
+
+## CC0 recordings (ASSETS.md); `.tres` entries are AudioStreamRandomizer variant sets.
+var _sounds: Dictionary[String, AudioStream] = {
+	"axe": preload("res://assets/audio/sfx/axe.tres"),
+	"pickaxe": preload("res://assets/audio/sfx/impact_stone.wav"),
+	"rod": preload("res://assets/audio/sfx/cloth.tres"),
+	"crack": preload("res://assets/audio/sfx/crack.wav"),
+	"creak": preload("res://assets/audio/sfx/creak.tres"),
+	"thud": preload("res://assets/audio/sfx/thud.wav"),
+	"smash": preload("res://assets/audio/sfx/smash.wav"),
 }
 var _voices: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
@@ -59,7 +60,7 @@ func _ready() -> void:
 func _on_swung(target: GatherNode, tool: ToolDef, well_timed: bool, landed: bool) -> void:
 	if target == null or not landed:
 		return
-	_play(tool.kind + ("_well_timed" if well_timed else ""))
+	_play(tool.kind, WELL_TIMED_PITCH if well_timed else 1.0)
 	var wood: bool = tool.kind == "axe"
 	var at: Vector3 = target.global_position + Vector3.UP * (CHIP_HEIGHT if wood else DUST_HEIGHT)
 	Burst.spawn(self, at, WOOD_COLOR if wood else STONE_COLOR, CHIPS_WELL_TIMED if well_timed else CHIPS, CHIP_SPEED, CHIP_SIZE, CHIP_LIFETIME)
@@ -98,11 +99,11 @@ func _impact(punch: float, weak: float, strong: float, seconds: float) -> void:
 		Input.start_joy_vibration(device, weak, strong, seconds)
 
 
-func _play(sound: String) -> void:
+func _play(sound: String, pitch: float = 1.0) -> void:
 	var voice: AudioStreamPlayer = _voices[_next_voice]
 	_next_voice = (_next_voice + 1) % VOICES
 	voice.stream = _sounds[sound]
-	voice.pitch_scale = randf_range(1.0 - PITCH_JITTER, 1.0 + PITCH_JITTER)
+	voice.pitch_scale = pitch * randf_range(1.0 - PITCH_JITTER, 1.0 + PITCH_JITTER)
 	voice.play()
 
 

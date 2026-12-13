@@ -34,21 +34,31 @@ const DEATH_RUMBLE_SECONDS: float = 0.6
 @export var player: Node3D
 @export var camera: FollowCamera
 
-var _hit_sounds: Dictionary[String, AudioStreamWAV] = {
-	"wood": PlaceholderSfx.make(150.0, 70.0, 0.13, 0.6, 6.0),
-	"stone": PlaceholderSfx.make(900.0, 480.0, 0.08, 0.5, 9.0),
-	"food": PlaceholderSfx.make(420.0, 300.0, 0.08, 0.35, 7.0),
+## Player footsteps: one snow step per this much walked ground.
+# shortcut: distance-based, not synced to the gait's foot contacts; sync to the animation if it reads off.
+const STRIDE_METERS: float = 1.4
+const STEP_VOLUME_DB: float = -9.0
+
+## CC0 recordings (ASSETS.md); `.tres` entries are AudioStreamRandomizer variant sets.
+var _hit_sounds: Dictionary[String, AudioStream] = {
+	"wood": preload("res://assets/audio/sfx/axe.tres"),
+	"stone": preload("res://assets/audio/sfx/impact_stone.wav"),
+	"food": preload("res://assets/audio/sfx/cloth.tres"),
 }
-var _pickup_sound: AudioStreamWAV = PlaceholderSfx.make(520.0, 1040.0, 0.09, 0.0, 4.0)
-var _deposit_sound: AudioStreamWAV = PlaceholderSfx.make(660.0, 880.0, 0.07, 0.0, 5.0)
-var _deliver_sound: AudioStreamWAV = PlaceholderSfx.make(220.0, 160.0, 0.1, 0.35, 6.0)
-var _complete_sound: AudioStreamWAV = PlaceholderSfx.make(523.0, 1047.0, 0.45, 0.0, 3.0)
-var _cancel_sound: AudioStreamWAV = PlaceholderSfx.make(600.0, 200.0, 0.3, 0.1, 3.0)
-var _open_sound: AudioStreamWAV = PlaceholderSfx.make(400.0, 600.0, 0.2, 0.0, 4.0)
+var _pickup_sound: AudioStream = preload("res://assets/audio/sfx/pickup.tres")
+var _deposit_sound: AudioStream = preload("res://assets/audio/sfx/place.tres")
+var _deliver_sound: AudioStream = preload("res://assets/audio/sfx/impact_wood.wav")
+var _complete_sound: AudioStream = preload("res://assets/audio/sfx/complete.wav")
+var _cancel_sound: AudioStream = preload("res://assets/audio/sfx/latch.wav")
+var _open_sound: AudioStream = preload("res://assets/audio/sfx/door_open.wav")
+var _reveal_sound: AudioStream = preload("res://assets/audio/sfx/reveal.wav")
+var _step_sound: AudioStream = preload("res://assets/audio/sfx/snow_step.tres")
+# Body signals with no fitting recording yet stay procedural.
 var _death_sound: AudioStreamWAV = PlaceholderSfx.make(500.0, 90.0, 1.2, 0.3, 2.0)
 var _heartbeat_sound: AudioStreamWAV = PlaceholderSfx.make(70.0, 50.0, 0.18, 0.1, 8.0)
 var _cold_sound: AudioStreamWAV = PlaceholderSfx.make(1400.0, 1100.0, 0.25, 0.2, 5.0)
-var _reveal_sound: AudioStreamWAV = PlaceholderSfx.make(660.0, 1320.0, 0.35, 0.05, 3.0)
+var _step_voice: AudioStreamPlayer
+var _step_from: Vector3
 var _next_heartbeat_msec: int = 0
 var _was_cold: bool = false
 var _voices: Array[AudioStreamPlayer] = []
@@ -65,6 +75,12 @@ func _ready() -> void:
 		var voice: AudioStreamPlayer = AudioStreamPlayer.new()
 		add_child(voice)
 		_voices.append(voice)
+	_step_voice = AudioStreamPlayer.new()
+	_step_voice.name = "Steps"
+	_step_voice.stream = _step_sound
+	_step_voice.volume_db = STEP_VOLUME_DB
+	add_child(_step_voice)
+	_step_from = player.global_position
 	var ledger: ResourceLedger = Sim.simulation.ledger
 	ledger.produced.connect(_on_produced)
 	ledger.transferred.connect(_on_transferred)
@@ -78,6 +94,10 @@ func _ready() -> void:
 
 
 func _process(_delta: float) -> void:
+	var walked: Vector3 = player.global_position - _step_from
+	if Vector2(walked.x, walked.z).length() >= STRIDE_METERS:
+		_step_from = player.global_position
+		_step_voice.play()
 	var survival: PlayerSurvival = Sim.simulation.survival
 	var cold: bool = survival.zone == PlayerSurvival.Zone.EXPOSED and survival.warmth <= Sim.balance.warmth_critical
 	if cold and not _was_cold:
